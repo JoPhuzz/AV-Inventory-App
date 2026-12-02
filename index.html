@@ -301,9 +301,9 @@ const ANC={hl:'Home/Charging',d:'2 microphones, 2 speaker stands, 2 microphone s
 const CHECKS=[
  ...[1,2,3,4,5,6].map(n=>A('laptop-'+n,'Laptops','',`Laptop locker ${n}, Fitzsimons Building`,'Laptop '+n)),
  A('lect-ahsb-seal','Lecterns','AHSB','AHSB, AV Storage Room #2202','Wooden lectern with Anschutz seal on the front'),
- A('lect-ahsb-1203','Lecterns','AHSB','AHSB, Conference Room #1203','White metal and wooden lectern'),
- A('lect-ahsb-1204','Lecterns','AHSB','AHSB, Conference Room #1204','White metal and wooden lectern'),
- A('lect-ahsb-2201w','Lecterns','AHSB','AHSB, AV Storage Room #2202','White metal and wooden lectern'),
+ A('lect-ahsb-1203','Lecterns','AHSB','AHSB, Conference Room #1203','White Metal and Wooden Lectern'),
+ A('lect-ahsb-1204','Lecterns','AHSB','AHSB, Conference Room #1204','White Metal and Wooden Lectern'),
+ A('lect-ahsb-2201w','Lecterns','AHSB','AHSB, AV Storage Room #2202','White Metal and Wooden Lectern'),
  A('lect-ed2n-1','Lecterns','ED2N','ED2N, AV Storage Room #1304','Wooden Lectern 1'),
  A('lect-ed2n-2','Lecterns','ED2N','ED2N, AV Storage Room #1304','Wooden Lectern 2'),
  A('lect-nac-3','Lecterns','NAC','NAC, AV Storage Room, 2nd floor','Wooden Lectern 3'),
@@ -317,6 +317,7 @@ const CATS=[...new Set(CHECKS.map(a=>a.cat))];
 // Reference photos for weekly-check items, stored in the private data repo.
 const REF={
  'lect-ahsb-seal':[['reference/lect-ahsb-seal.jpg','Front']],
+ ...Object.fromEntries(['lect-ahsb-1203','lect-ahsb-1204','lect-ahsb-2201w'].map(id=>[id,[['reference/lect-white-front.jpg','Front'],['reference/lect-white-back.jpg','Back (speaker side)']]])),
  'sign-1':[['reference/sign-1-front.jpg','Front'],['reference/sign-1-back.jpg','Back'],['reference/sign-1-remote.jpg','Remote']],
 };
 const REASONS=[['staged','Staged for an event'],['inuse','Currently in use'],['rented','Rented to client'],['unfound','Unfound']];
