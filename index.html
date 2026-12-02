@@ -110,7 +110,7 @@ button.shot{font:inherit;font-weight:600;color:inherit;padding:0;width:100%}butt
 .ini{border:2px solid var(--ink);border-radius:8px;min-height:48px;width:100%;text-align:center;font:700 17px "Inter Tight";text-transform:uppercase;background:var(--card);padding:0 4px}
 .ini::placeholder{font:500 13px Inter;text-transform:none;color:var(--mute)}
 .nm{font-weight:600;font-size:16px}
-.rthumb{float:left;width:64px;height:64px;margin:2px 12px 4px 0;border-radius:8px;border:1px solid var(--line);overflow:hidden;padding:0;background:var(--soft);font-size:11px;color:var(--mute);cursor:zoom-in}.rthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.rthumb{float:left;width:64px;height:64px;margin:2px 12px 4px 0;border-radius:8px;border:1px solid var(--line);overflow:hidden;padding:0;background:var(--soft);font-size:11px;color:var(--mute);cursor:zoom-in}.rthumb{position:relative}.rthumb img{width:100%;height:100%;object-fit:cover;display:block}.rthumb .cnt{position:absolute;right:3px;bottom:3px;background:var(--hdr);color:#fff;font-size:10px;font-weight:700;border-radius:4px;padding:0 4px;line-height:16px}
 .sub,.hm,.last{font-size:13px;color:var(--mute)}
 .last{margin-top:2px}.last.out{color:var(--red)}
 .hb{display:flex;gap:6px}
@@ -315,7 +315,10 @@ const CHECKS=[
 ];
 const CATS=[...new Set(CHECKS.map(a=>a.cat))];
 // Reference photos for weekly-check items, stored in the private data repo.
-const REF={'lect-ahsb-seal':'reference/lect-ahsb-seal.jpg'};
+const REF={
+ 'lect-ahsb-seal':[['reference/lect-ahsb-seal.jpg','Front']],
+ 'sign-1':[['reference/sign-1-front.jpg','Front'],['reference/sign-1-back.jpg','Back'],['reference/sign-1-remote.jpg','Remote']],
+};
 const REASONS=[['staged','Staged for an event'],['inuse','Currently in use'],['rented','Rented to client'],['unfound','Unfound']];
 const RL=Object.fromEntries(REASONS);
 
@@ -598,12 +601,22 @@ function outHTML(c){let f='';
  return `<div class="out"><div class="reasons">${REASONS.map(([k,l])=>`<button type="button" data-act="reason" data-r="${k}" class="${c.reason===k?'on':''}">${l}</button>`).join('')}</div>${f}</div>`}
 function rowHTML(a){const c=cs[a.id],dis=c.ini.trim()?'':'disabled';
  return `<div class="ck-row" data-id="${a.id}"><input class="ini" value="${h(c.ini)}" maxlength="4" placeholder="Initials" aria-label="Tech initials for ${h(a.name)}" autocapitalize="characters" autocomplete="off" spellcheck="false">
- <div class="what">${REF[a.id]&&S.mode!=='claude'?`<button type="button" class="rthumb" data-ref="${a.id}" aria-label="See photo of ${h(a.name)}">Photo</button>`:''}<div class="nm">${h(a.name)}</div>${a.detail?`<div class="sub">${h(a.detail)}</div>`:''}<div class="hm">Home: ${h(a.home)}</div><div class="last"></div></div>
+ <div class="what">${REF[a.id]&&S.mode!=='claude'?`<button type="button" class="rthumb" data-ref="${a.id}" data-n="${REF[a.id].length}" aria-label="See ${REF[a.id].length>1?REF[a.id].length+' photos':'photo'} of ${h(a.name)}">Photo</button>`:''}<div class="nm">${h(a.name)}</div>${a.detail?`<div class="sub">${h(a.detail)}</div>`:''}<div class="hm">Home: ${h(a.home)}</div><div class="last"></div></div>
  <div class="hb"><button type="button" class="b-home ${c.state==='home'?'on':''}" data-act="home" ${dis}>${h(a.homeLabel)}</button><button type="button" class="b-out ${c.state==='out'?'on':''}" data-act="out" ${dis}>Not home</button></div>
  ${c.state?`<div class="stamp">Checked by <b>${h(c.by)}</b> at ${fmtT(c.at)}${c.state==='home'?(c.method==='scanned'?' <span class="mth sc">Scanned ✓</span>':' <span class="mth">Manual input</span>'):''} · not sent to the log until Checks complete</div>`:''}${c.state==='out'?outHTML(c):''}</div>`}
-function loadRefs(root=document){$$('.rthumb',root).forEach(async b=>{if(b.dataset.ok)return;try{const u=await photoSrc({path:REF[b.dataset.ref]});b.innerHTML='';const im=new Image();im.alt='';im.src=u;b.append(im);b.dataset.ok='1'}catch(e){b.textContent=S.mode==='github'&&G.cfg?'No photo':'Photo'}})}
-function openRef(id){const a=CHECKS.find(x=>x.id===id);const b=openOv(a.name,`<div class="pv" id="pv"><p style="margin:auto;padding:40px">Loading photo…</p></div><p class="note">Home: ${h(a.home)}${a.detail?' · '+h(a.detail):''}</p><div class="actions"><button class="btn" id="rfClose">Close</button></div>`);$('#rfClose',b).onclick=closeOv;
- photoSrc({path:REF[id]}).then(u=>{const pv=$('#pv');if(!pv)return;pv.innerHTML='';const im=new Image();im.alt='Photo of '+a.name;im.src=u;im.onclick=()=>pv.classList.toggle('zoom');pv.append(im)}).catch(()=>{const pv=$('#pv');if(pv)pv.innerHTML='<p style="margin:auto;padding:40px">The photo couldn\'t be loaded. Enter the access token, or check the connection.</p>'})}
+function loadRefs(root=document){$$('.rthumb',root).forEach(async b=>{if(b.dataset.ok)return;try{const u=await photoSrc({path:REF[b.dataset.ref][0][0]});b.innerHTML='';const im=new Image();im.alt='';im.src=u;b.append(im);if(+b.dataset.n>1)b.insertAdjacentHTML('beforeend',`<span class="cnt">1/${b.dataset.n}</span>`);b.dataset.ok='1'}catch(e){b.textContent=S.mode==='github'&&G.cfg?'No photo':'Photo'}})}
+function openRef(id,at=0){const a=CHECKS.find(x=>x.id===id),list=REF[id],n=list.length,i=((at%n)+n)%n,[path,cap]=list[i];
+ const b=openOv(a.name,`<div class="pv" id="pv"><p style="margin:auto;padding:40px">Loading photo…</p></div>
+ <div class="pvnav"><span class="sp">${h(cap)}${n>1?` · ${i+1} of ${n}`:''}</span>${n>1?`<button type="button" class="btn ghost" id="rfPrev">‹ ${h(list[(i-1+n)%n][1])}</button><button type="button" class="btn ghost" id="rfNext">${h(list[(i+1)%n][1])} ›</button>`:''}<button type="button" class="btn" id="rfClose">Close</button></div>
+ <p class="note">Home: ${h(a.home)}${a.detail?' · '+h(a.detail):''}. Tap the photo to zoom${n>1?', swipe or use the arrow keys for the others':''}.</p>`);
+ $('#rfClose',b).onclick=closeOv;
+ if(n>1){$('#rfPrev',b).onclick=()=>openRef(id,i-1);$('#rfNext',b).onclick=()=>openRef(id,i+1);
+  const pv=$('#pv',b);let x0=null;pv.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+  pv.addEventListener('touchend',e=>{if(x0===null||pv.classList.contains('zoom'))return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50)openRef(id,dx<0?i+1:i-1)});
+  b.tabIndex=-1;b.onkeydown=e=>{if(e.key==='ArrowRight')openRef(id,i+1);if(e.key==='ArrowLeft')openRef(id,i-1)};b.focus()}
+ photoSrc({path}).then(u=>{const pv=$('#pv');if(!pv)return;pv.innerHTML='';const im=new Image();im.alt=`${cap} photo of ${a.name}`;im.src=u;im.onclick=()=>pv.classList.toggle('zoom');pv.append(im)})
+  .catch(()=>{const pv=$('#pv');if(pv)pv.innerHTML='<p style="margin:auto;padding:40px">The photo couldn\'t be loaded. Enter the access token, or check the connection.</p>'});
+ if(n>1)list.forEach(([p])=>photoSrc({path:p}).catch(()=>{}))}
 function setLast(row){const a=CHECKS.find(x=>x.id===row.dataset.id),s=S.status[a.id],el=$('.last',row);
  if(!s){el.textContent='Not logged yet';el.className='last';return}
  el.textContent=`Last logged ${fmtDT(s.at)} by ${s.initials}: ${describe(s,a)}`;el.className='last'+(s.state==='out'?' out':'')}
