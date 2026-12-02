@@ -244,7 +244,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
    <label class="f full" id="issueWrap" hidden>What's wrong? <em>Required for Needs repair and Broken, so the next tech knows</em><textarea class="t" id="fIssue" rows="2" placeholder="e.g. Crackles when the cable moves, battery door missing"></textarea></label>
    <fieldset class="full"><legend>Location</legend>
     <div class="grid"><label class="f">Building<input class="t" id="fBld" list="bldList" autocomplete="off" placeholder="e.g. AHSB"></label>
-    <label class="f">Storage / room #<input class="t" id="fRoom" autocomplete="off" placeholder="e.g. AV Storage #2201"></label></div>
+    <label class="f">Storage / room #<input class="t" id="fRoom" autocomplete="off" placeholder="e.g. AV Storage #2202"></label></div>
     <datalist id="bldList"></datalist></fieldset>
    <fieldset class="full"><legend>Pictures</legend>
     <div class="shots" id="shots"></div>
@@ -294,17 +294,17 @@ const A=(id,cat,sub,home,name,o={})=>({id,cat,sub,home,name,homeLabel:o.hl||'Hom
 const ANC={hl:'Home/Charging',d:'2 microphones, 2 speaker stands, 2 microphone stands'};
 const CHECKS=[
  ...[1,2,3,4,5,6].map(n=>A('laptop-'+n,'Laptops','',`Laptop locker ${n}, Fitzsimons Building`,'Laptop '+n)),
- A('lect-ahsb-seal','Lecterns','AHSB','AHSB, AV Storage Room #2201','Wooden lectern with Anschutz seal on the front'),
+ A('lect-ahsb-seal','Lecterns','AHSB','AHSB, AV Storage Room #2202','Wooden lectern with Anschutz seal on the front'),
  A('lect-ahsb-1203','Lecterns','AHSB','AHSB, Conference Room #1203','White metal and wooden lectern'),
  A('lect-ahsb-1204','Lecterns','AHSB','AHSB, Conference Room #1204','White metal and wooden lectern'),
- A('lect-ahsb-2201w','Lecterns','AHSB','AHSB, AV Storage Room #2201','White metal and wooden lectern'),
+ A('lect-ahsb-2201w','Lecterns','AHSB','AHSB, AV Storage Room #2202','White metal and wooden lectern'),
  A('lect-ed2n-1','Lecterns','ED2N','ED2N, AV Storage Room #1304','Wooden Lectern 1'),
  A('lect-ed2n-2','Lecterns','ED2N','ED2N, AV Storage Room #1304','Wooden Lectern 2'),
  A('lect-nac-3','Lecterns','NAC','NAC, AV Storage Room, 2nd floor','Wooden Lectern 3'),
  A('lect-nac-4','Lecterns','NAC','NAC, AV Storage Room, 2nd floor','Wooden Lectern 4'),
  A('anchor-1','Anchor Systems','','ED2N, AV Storage Room, 5th floor','Anchor Speakers set 1',ANC),
  A('anchor-2','Anchor Systems','','ED2N, AV Storage Room, 5th floor','Anchor Speakers set 2',ANC),
- A('pav-1','Portable AV Units','AHSB','AHSB, AV Storage Room #2201','Portable Conferencing System 1'),
+ A('pav-1','Portable AV Units','AHSB','AHSB, AV Storage Room #2202','Portable Conferencing System 1'),
  A('sign-1','Digital Sign','AHSB','AHSB, AV Storage Room #2200','Digital Sign & Remote'),
 ];
 const CATS=[...new Set(CHECKS.map(a=>a.cat))];
