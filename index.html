@@ -144,7 +144,7 @@ button.shot{font:inherit;font-weight:600;color:inherit;padding:0;width:100%}butt
 .x{border:1px solid var(--line);background:transparent;border-radius:8px;width:44px;height:44px;font-size:22px;line-height:1}
 dl.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 14px;margin:0}
 dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;overflow-wrap:anywhere}
-.pics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:16px}
 .pic{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
 .pic .im{aspect-ratio:4/3;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px}
 .pic img{width:100%;height:100%;object-fit:cover;display:block}
@@ -457,7 +457,7 @@ async function ghImg(path,el){try{const u=await photoSrc({path});el.innerHTML=''
 function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
  const rows=[['Item type',it.type],[it.type==='Other'?'Kind of item':'Accessory type',it.subtype||''],['Condition',it.condition||'Not set'],["What's wrong",BADC.includes(it.condition)?it.issue:''],['Make',it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Date logged',it.createdAt?fmtDT(it.createdAt):''],['Last updated',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt):'']].filter(r=>r[1]);
  const b=openOv([it.make,it.model].filter(Boolean).join(' ')||it.type,`<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
- <div class="pics">${SLOTS.map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
+ <div class="pics">${SLOTS.filter(([k])=>k!=='tag'||it.cuTag||(it.photos&&it.photos.tag)).map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
  <div class="actions" id="itAct"><button class="btn del" id="itDel">Delete</button><button class="btn" id="itEdit">Edit</button></div>`);
  SLOTS.forEach(([k])=>{const p=it.photos&&it.photos[k],el=$(`[data-slot="${k}"]`,b);if(!p)return;
   if(p.path){if(G.cfg)ghImg(p.path,el);else el.textContent='Connect GitHub to view'}
