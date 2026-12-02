@@ -315,7 +315,7 @@ const SUBGROUPS={'Rack Gear':{
  'Power':['Power Conditioner','UPS','Rack PDU / Power Strip']}};
 const subGroupOf=(t,v)=>{const g=SUBGROUPS[t];if(!g||!v)return'';for(const[k,l]of Object.entries(g))if(l.some(o=>norm(o)===norm(v)))return k;return'Other'};
 const ADMIN_PW='1234'; // admin password for editing and deleting items
-const TYPES=['Audio Accessory','Audio Interface','Cable','Camera','Computer','Computer Accessory','Computer Monitor','Digital Sign','Lectern','Microphone','Microphone Accessory','Mixer','Projector','Rack Gear','Speaker','Speaker Accessory','Tool','Touch Pad','T.V.','Video Accessory','Video Conferencing System','Video Switcher','Other'];
+const TYPES=['Audio Accessory','Audio Interface','Cable','Camera','Computer','Computer Accessory','Computer Monitor','Digital Sign','Lectern','Microphone','Microphone Accessory','Mixer','Projector','Rack Gear','Remote','Slide Advancer','Speaker','Speaker Accessory','Tool','Touch Pad','T.V.','Video Accessory','Video Conferencing System','Video Switcher','Other'];
 const BLDS=['AHSB','ED2N','NAC','Fitzsimons'];
 const SLOTS=[['front','Front'],['back','Back'],['itemtag','Item tag'],['tag','CU asset tag']];
 const FIELDS=[['type','Item type'],['make','Make'],['model','Model'],['serial','Serial number'],['assetTag','CU asset tag'],['subtype','Accessory / kind of item'],['condition','Condition'],['issue',"What's wrong"],['description','Description'],['building','Building'],['room','Storage / room #'],['photos','Photo links'],['createdAt','Date logged']];
