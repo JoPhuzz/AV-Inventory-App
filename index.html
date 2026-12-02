@@ -291,9 +291,9 @@ const BLDS=['AHSB','ED2N','NAC','Fitzsimons'];
 const SLOTS=[['front','Front'],['back','Back'],['itemtag','Item tag'],['tag','CU asset tag']];
 const FIELDS=[['type','Item type'],['make','Make'],['model','Model'],['serial','Serial number'],['assetTag','CU asset tag'],['subtype','Accessory / kind of item'],['condition','Condition'],['issue',"What's wrong"],['description','Description'],['building','Building'],['room','Storage / room #'],['photos','Photo links'],['createdAt','Date logged']];
 const A=(id,cat,sub,home,name,o={})=>({id,cat,sub,home,name,homeLabel:o.hl||'Home',detail:o.d||''});
-const LT='Laptop locker, Fitzsimons Building',ANC={hl:'Home/Charging',d:'2 microphones, 2 speaker stands, 2 microphone stands'};
+const ANC={hl:'Home/Charging',d:'2 microphones, 2 speaker stands, 2 microphone stands'};
 const CHECKS=[
- ...[1,2,3,4,5,6].map(n=>A('laptop-'+n,'Laptops','',LT,'Laptop '+n)),
+ ...[1,2,3,4,5,6].map(n=>A('laptop-'+n,'Laptops','',`Laptop locker ${n}, Fitzsimons Building`,'Laptop '+n)),
  A('lect-ahsb-seal','Lecterns','AHSB','AHSB, AV Storage Room #2201','Wooden lectern with Anschutz seal on the front'),
  A('lect-ahsb-1203','Lecterns','AHSB','AHSB, Conference Room #1203','White metal and wooden lectern'),
  A('lect-ahsb-1204','Lecterns','AHSB','AHSB, Conference Room #1204','White metal and wooden lectern'),
