@@ -98,6 +98,11 @@ legend{font-family:"Inter Tight";font-weight:700;padding:0 6px}
 .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .shot .cap{position:absolute;left:6px;bottom:6px;background:var(--hdr);color:#fff;font-size:12px;padding:2px 7px;border-radius:4px;z-index:1}
 .shot.has{border-style:solid;border-color:var(--ink)}
+.shotw{display:flex;flex-direction:column;gap:6px}
+.camb{display:none;align-items:center;justify-content:center;gap:6px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;font-weight:600}
+.camb:hover{border-color:var(--ink)}
+body.camok .camb{display:flex}
+.cam.wide{aspect-ratio:4/3;width:100%;max-width:640px}.cam.wide img{width:100%;height:100%;object-fit:cover;display:block}
 .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
 .ckhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .cat{margin-top:22px}
@@ -313,8 +318,8 @@ const S={mode:null,ready:false,loaded:false,items:[],logs:[],status:{},q:'',type
 
 /* ---------- UI helpers ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3600)}
-function openOv(title,html){stopScan();$('#ovTitle').textContent=title;$('#ovBody').innerHTML=html;$('#ov').hidden=false;document.body.style.overflow='hidden';return $('#ovBody')}
-function closeOv(){stopScan();$('#ov').hidden=true;document.body.style.overflow=''}
+function openOv(title,html){stopScan();stopCam();$('#ovTitle').textContent=title;$('#ovBody').innerHTML=html;$('#ov').hidden=false;document.body.style.overflow='hidden';return $('#ovBody')}
+function closeOv(){stopScan();stopCam();$('#ov').hidden=true;document.body.style.overflow=''}
 $('#ovX').onclick=closeOv;$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeOv()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeOv()});
 function setMode(txt,cls='ok'){$('#modeTxt').textContent=txt;$('#mode').className='mode '+cls}
@@ -367,7 +372,7 @@ function photoLink(p){if(!p)return'';if(p.path&&G.cfg)return G.fileURL(p.path);c
 
 /* ---------- Claude-hosted mode ---------- */
 async function initClaude(){
- S.mode='claude';setMode('Connecting…','');
+ S.mode='claude';document.body.classList.remove('camok');setMode('Connecting…','');
  const use=n=>claude.use(n).catch(()=>null);
  [db,assets,downloads]=await Promise.all([use('db'),use('assets'),use('downloads')]);
  if(!db){setMode('Sign in to see shared data','warn');S.ready=false;renderAll();return}
@@ -490,7 +495,27 @@ function fillBlds(){$('#bldList').innerHTML=[...new Set([...BLDS,...S.items.map(
 const activeSlots=()=>SLOTS.filter(([k])=>k!=='tag'||($('#fCU').checked&&$('#fCUTag').value.trim()));
 let shotKey='';function syncShots(){const k=activeSlots().map(x=>x[0]).join();if(k!==shotKey)renderShots()}
 function renderShots(){shotKey=activeSlots().map(x=>x[0]).join();$('#shots').innerHTML=activeSlots().map(([k,l])=>{const nf=S.photos[k],old=S.keep[k];
- return `<label class="shot ${nf||old?'has':''}">${nf?`<img src="${nf.url}" alt=""><span class="cap">${l}</span>`:old?`<span>${l}</span><small>Saved photo kept<br>Tap to replace</small>`:`<span>+ ${l}</span><small>Required · tap to add</small>`}<input type="file" accept="image/*" data-slot="${k}" aria-label="${l} photo"></label>`}).join('')}
+ return `<div class="shotw"><label class="shot ${nf||old?'has':''}">${nf?`<img src="${nf.url}" alt=""><span class="cap">${l}</span>`:old?`<span>${l}</span><small>Saved photo kept<br>Tap to replace</small>`:`<span>+ ${l}</span><small>Required · tap to add</small>`}<input type="file" accept="image/*" data-slot="${k}" aria-label="${l} photo"></label><button type="button" class="camb" data-cam="${k}" aria-label="Use camera for ${l} photo"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h2.5l1.2-2h4.6l1.2 2H14v8H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Use camera</button></div>`}).join('')}
+const CAM={stream:null};
+function stopCam(){if(CAM.stream)CAM.stream.getTracks().forEach(t=>t.stop());CAM.stream=null}
+async function openCam(k,l,dev){
+ const b=openOv(`Take ${l.startsWith('CU')?l:l.toLowerCase()} photo`,`<div class="cam wide"><video id="cmV" playsinline muted autoplay></video><img id="cmImg" alt="" hidden></div>
+ <label class="f" id="cmDevW" hidden style="margin-top:12px">Camera<select class="t" id="cmDev"></select></label>
+ <p class="note" id="cmMsg" role="status"></p>
+ <div class="actions"><button type="button" class="btn ghost" id="cmRe" hidden>Retake</button><button type="button" class="btn" id="cmSnap">Take photo</button><button type="button" class="btn" id="cmUse" hidden>Use photo</button></div>`);
+ let blob=null;const v=$('#cmV',b),img=$('#cmImg',b);
+ try{const vid={width:{ideal:1920},height:{ideal:1080}};if(dev)vid.deviceId={exact:dev};CAM.stream=await navigator.mediaDevices.getUserMedia({video:vid,audio:false})}
+ catch(e){$('.cam',b).hidden=true;$('#cmSnap',b).hidden=true;$('#cmMsg',b).textContent=S.mode==='claude'?'The camera only works in the GitHub Pages version. Close this and choose a file instead.':'Allow camera access for this site in your browser settings, then try again. You can also close this and choose a file.';return}
+ if($('#ov').hidden){stopCam();return}
+ v.srcObject=CAM.stream;try{await v.play()}catch(e){}
+ try{const cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');if(cams.length>1){const cur=CAM.stream.getVideoTracks()[0].getSettings().deviceId;
+  $('#cmDev',b).innerHTML=cams.map((c,i)=>`<option value="${h(c.deviceId)}" ${c.deviceId===cur?'selected':''}>${h(c.label||'Camera '+(i+1))}</option>`).join('');$('#cmDevW',b).hidden=false;$('#cmDev',b).onchange=e=>openCam(k,l,e.target.value)}}catch(e){}
+ $('#cmSnap',b).onclick=()=>{if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  c.toBlob(bl=>{if(!bl)return;blob=bl;if(img.src)URL.revokeObjectURL(img.src);img.src=URL.createObjectURL(bl);img.hidden=false;v.hidden=true;$('#cmSnap',b).hidden=true;$('#cmRe',b).hidden=false;$('#cmUse',b).hidden=false},'image/jpeg',.9)};
+ $('#cmRe',b).onclick=()=>{blob=null;img.hidden=true;v.hidden=false;$('#cmSnap',b).hidden=false;$('#cmRe',b).hidden=true;$('#cmUse',b).hidden=true};
+ $('#cmUse',b).onclick=()=>{if(!blob)return;if(S.photos[k])URL.revokeObjectURL(S.photos[k].url);S.photos[k]={file:blob,url:img.src};closeOv();renderShots()}}
+$('#shots').addEventListener('click',e=>{const bt=e.target.closest('[data-cam]');if(!bt)return;e.preventDefault();const sl=SLOTS.find(x=>x[0]===bt.dataset.cam);if(sl)openCam(sl[0],sl[1])});
+try{if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&matchMedia('(hover: hover) and (pointer: fine)').matches)document.body.classList.add('camok')}catch(e){}
 $('#shots').addEventListener('change',e=>{const i=e.target,f=i.files&&i.files[0];if(!f)return;const k=i.dataset.slot;if(S.photos[k])URL.revokeObjectURL(S.photos[k].url);S.photos[k]={file:f,url:URL.createObjectURL(f)};renderShots()});
 async function shrink(file){try{const bm=await createImageBitmap(file),s=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.82))}catch(e){return file}}
 const subLabel=t=>t==='Other'?'What kind of item?':/Accessory/.test(t)?'Accessory type':'';
