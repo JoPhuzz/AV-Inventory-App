@@ -98,10 +98,7 @@ legend{font-family:"Inter Tight";font-weight:700;padding:0 6px}
 .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .shot .cap{position:absolute;left:6px;bottom:6px;background:var(--hdr);color:#fff;font-size:12px;padding:2px 7px;border-radius:4px;z-index:1}
 .shot.has{border-style:solid;border-color:var(--ink)}
-.shotw{display:flex;flex-direction:column;gap:6px}
-.camb{display:none;align-items:center;justify-content:center;gap:6px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;font-weight:600}
-.camb:hover{border-color:var(--ink)}
-body.camok .camb{display:flex}
+button.shot{font:inherit;font-weight:600;color:inherit;padding:0;width:100%}button.shot:hover{border-color:var(--ink)}
 .cam.wide{aspect-ratio:4/3;width:100%;max-width:640px}.cam.wide img{width:100%;height:100%;object-fit:cover;display:block}
 .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
 .ckhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
@@ -251,7 +248,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
     <datalist id="bldList"></datalist></fieldset>
    <fieldset class="full"><legend>Pictures</legend>
     <div class="shots" id="shots"></div>
-    <p class="note">Front, back and item tag (the manufacturer's label) photos are required. The CU asset tag photo box appears, and is required, once a CU asset tag number is entered. Tap a box to take or choose a photo.</p></fieldset>
+    <p class="note">Front, back and item tag (the manufacturer's label) photos are required. The CU asset tag photo box appears, and is required, once a CU asset tag number is entered. Tap a box to take a photo with the camera. Uploading saved files isn't allowed.</p></fieldset>
   </div>
   <div class="actions"><button type="button" class="btn ghost" id="cancelEdit" hidden>Cancel edit</button><button type="button" class="btn ghost" id="clearForm">Clear</button><button class="btn" id="saveBtn">Save item</button></div>
  </form>
@@ -372,7 +369,7 @@ function photoLink(p){if(!p)return'';if(p.path&&G.cfg)return G.fileURL(p.path);c
 
 /* ---------- Claude-hosted mode ---------- */
 async function initClaude(){
- S.mode='claude';document.body.classList.remove('camok');setMode('Connecting…','');
+ S.mode='claude';document.body.classList.remove('camok');renderShots();setMode('Connecting…','');
  const use=n=>claude.use(n).catch(()=>null);
  [db,assets,downloads]=await Promise.all([use('db'),use('assets'),use('downloads')]);
  if(!db){setMode('Sign in to see shared data','warn');S.ready=false;renderAll();return}
@@ -495,7 +492,10 @@ function fillBlds(){$('#bldList').innerHTML=[...new Set([...BLDS,...S.items.map(
 const activeSlots=()=>SLOTS.filter(([k])=>k!=='tag'||($('#fCU').checked&&$('#fCUTag').value.trim()));
 let shotKey='';function syncShots(){const k=activeSlots().map(x=>x[0]).join();if(k!==shotKey)renderShots()}
 function renderShots(){shotKey=activeSlots().map(x=>x[0]).join();$('#shots').innerHTML=activeSlots().map(([k,l])=>{const nf=S.photos[k],old=S.keep[k];
- return `<div class="shotw"><label class="shot ${nf||old?'has':''}">${nf?`<img src="${nf.url}" alt=""><span class="cap">${l}</span>`:old?`<span>${l}</span><small>Saved photo kept<br>Tap to replace</small>`:`<span>+ ${l}</span><small>Required · tap to add</small>`}<input type="file" accept="image/*" data-slot="${k}" aria-label="${l} photo"></label><button type="button" class="camb" data-cam="${k}" aria-label="Use camera for ${l} photo"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h2.5l1.2-2h4.6l1.2 2H14v8H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Use camera</button></div>`}).join('')}
+ const desk=document.body.classList.contains('camok'),act=desk?'Click to take photo':'Tap to take photo',
+  inner=nf?`<img src="${nf.url}" alt=""><span class="cap">${l}</span>`:old?`<span>${l}</span><small>Saved photo kept<br>${desk?'Click':'Tap'} to retake</small>`:`<span>+ ${l}</span><small>Required · ${act.toLowerCase()}</small>`;
+ return desk?`<button type="button" class="shot ${nf||old?'has':''}" data-cam="${k}" aria-label="Take ${l} photo">${inner}</button>`
+  :`<label class="shot ${nf||old?'has':''}">${inner}<input type="file" accept="image/*" capture="environment" data-slot="${k}" aria-label="Take ${l} photo"></label>`}).join('')}
 const CAM={stream:null};
 function stopCam(){if(CAM.stream)CAM.stream.getTracks().forEach(t=>t.stop());CAM.stream=null}
 async function openCam(k,l,dev){
@@ -504,12 +504,12 @@ async function openCam(k,l,dev){
  <p class="note" id="cmMsg" role="status"></p>
  <div class="actions"><button type="button" class="btn ghost" id="cmRe" hidden>Retake</button><button type="button" class="btn" id="cmSnap">Take photo</button><button type="button" class="btn" id="cmUse" hidden>Use photo</button></div>`);
  let blob=null;const v=$('#cmV',b),img=$('#cmImg',b);
- try{const vid={width:{ideal:1920},height:{ideal:1080}};if(dev)vid.deviceId={exact:dev};CAM.stream=await navigator.mediaDevices.getUserMedia({video:vid,audio:false})}
+ const want=dev||ls.get('avinv.camId','');try{const vid={width:{ideal:1920},height:{ideal:1080}};if(want)vid.deviceId={exact:want};try{CAM.stream=await navigator.mediaDevices.getUserMedia({video:vid,audio:false})}catch(e1){if(!want||dev)throw e1;delete vid.deviceId;CAM.stream=await navigator.mediaDevices.getUserMedia({video:vid,audio:false})}}
  catch(e){$('.cam',b).hidden=true;$('#cmSnap',b).hidden=true;$('#cmMsg',b).textContent=S.mode==='claude'?'The camera only works in the GitHub Pages version. Close this and choose a file instead.':'Allow camera access for this site in your browser settings, then try again. You can also close this and choose a file.';return}
  if($('#ov').hidden){stopCam();return}
  v.srcObject=CAM.stream;try{await v.play()}catch(e){}
  try{const cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');if(cams.length>1){const cur=CAM.stream.getVideoTracks()[0].getSettings().deviceId;
-  $('#cmDev',b).innerHTML=cams.map((c,i)=>`<option value="${h(c.deviceId)}" ${c.deviceId===cur?'selected':''}>${h(c.label||'Camera '+(i+1))}</option>`).join('');$('#cmDevW',b).hidden=false;$('#cmDev',b).onchange=e=>openCam(k,l,e.target.value)}}catch(e){}
+  $('#cmDev',b).innerHTML=cams.map((c,i)=>`<option value="${h(c.deviceId)}" ${c.deviceId===cur?'selected':''}>${h(c.label||'Camera '+(i+1))}</option>`).join('');$('#cmDevW',b).hidden=false;$('#cmDev',b).onchange=e=>{ls.set('avinv.camId',e.target.value);openCam(k,l,e.target.value)}}}catch(e){}
  $('#cmSnap',b).onclick=()=>{if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
   c.toBlob(bl=>{if(!bl)return;blob=bl;if(img.src)URL.revokeObjectURL(img.src);img.src=URL.createObjectURL(bl);img.hidden=false;v.hidden=true;$('#cmSnap',b).hidden=true;$('#cmRe',b).hidden=false;$('#cmUse',b).hidden=false},'image/jpeg',.9)};
  $('#cmRe',b).onclick=()=>{blob=null;img.hidden=true;v.hidden=false;$('#cmSnap',b).hidden=false;$('#cmRe',b).hidden=true;$('#cmUse',b).hidden=true};
