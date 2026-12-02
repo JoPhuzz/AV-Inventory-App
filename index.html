@@ -103,6 +103,7 @@ button.shot{font:inherit;font-weight:600;color:inherit;padding:0;width:100%}butt
 .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
 .ckhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .cat{margin-top:22px}
+.cat>h3 .gp{font:500 14px Inter;color:var(--mute);margin-left:8px}.cat>h3 .gp.done{color:var(--ink)}
 .cat>h3{font-size:22px;letter-spacing:-.01em;padding-bottom:6px;border-bottom:2px solid var(--ink)}
 .cat h4{font-size:14px;color:var(--mute);margin:14px 0 2px;text-transform:none}
 .ck-row{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:6px 14px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
@@ -274,6 +275,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
  <div class="ph"><div><h2>Weekly checks</h2><p id="weekNow"></p></div>
   <button class="btn ghost" id="logBtn">Weekly checks log</button><button class="btn" id="scanBtn">Scan items</button></div>
  <div class="panel"><p class="note" style="margin:0">Enter your initials beside each item you check. Home and Not home unlock once initials are in. Only items with initials are sent to the log.</p>
+  <div class="bar" style="margin:12px 0 0"><span style="font-size:14px;color:var(--mute)">Show:</span><div class="seg" role="group" aria-label="Group weekly checks"><button type="button" data-cg="type">By type</button><button type="button" data-cg="loc">By location</button></div></div>
   <div id="attn"></div>
   <div id="checks"></div>
   <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn ghost" id="clearAll">Clear all</button><button class="btn" id="completeBtn">Checks complete</button></div>
@@ -662,8 +664,17 @@ function fillPB(row){const id=row.dataset.id,c=cs[id],p=S.status[id]&&S.status[i
 function setLast(row){fillPB(row);const a=CHECKS.find(x=>x.id===row.dataset.id),s=S.status[a.id],el=$('.last',row);
  if(!s){el.textContent='Not logged yet';el.className='last';return}
  el.textContent=`Last logged ${fmtDT(s.at)} by ${s.initials}: ${describe(s,a)}`;el.className='last'+(s.state==='out'?' out':'')}
-function renderChecks(full=true){if(full){let o='';CATS.forEach(cat=>{o+=`<section class="cat"><h3>${h(cat)}</h3>`;let sub=null;
-  CHECKS.filter(a=>a.cat===cat).forEach(a=>{if(a.sub&&a.sub!==sub){sub=a.sub;o+=`<h4>${h(sub)}</h4>`}o+=rowHTML(a)});o+='</section>'});$('#checks').innerHTML=o}
+const bldOf=a=>/Fitzsimons/.test(a.home)?'Fitzsimons':a.sub||a.home.split(',')[0].trim();
+const roomOf=a=>/Laptop locker/.test(a.home)?'Laptop lockers':a.home.split(',').slice(1).join(',').trim()||a.home;
+S.ckGroup=ls.get('avinv.ckGroup','type');
+const gp=list=>`<span class="gp" data-ids="${list.map(a=>a.id).join(',')}"></span>`;
+function renderChecks(full=true){if(full){let o='';
+ if(S.ckGroup==='loc'){const blds=[...new Set(CHECKS.map(bldOf))].sort(cmp);
+  blds.forEach(bd=>{const inB=CHECKS.filter(a=>bldOf(a)===bd);o+=`<section class="cat"><h3>${h(bd)}${gp(inB)}</h3>`;
+   [...new Set(inB.map(roomOf))].sort(cmp).forEach(rm=>{o+=`<h4>${h(rm)}</h4>`+inB.filter(a=>roomOf(a)===rm).map(rowHTML).join('')});o+='</section>'})}
+ else CATS.forEach(cat=>{const inC=CHECKS.filter(a=>a.cat===cat);o+=`<section class="cat"><h3>${h(cat)}${gp(inC)}</h3>`;let sub=null;
+  inC.forEach(a=>{if(a.sub&&a.sub!==sub){sub=a.sub;o+=`<h4>${h(sub)}</h4>`}o+=rowHTML(a)});o+='</section>'});
+ $('#checks').innerHTML=o;$$('[data-cg]').forEach(b=>b.classList.toggle('on',b.dataset.cg===S.ckGroup))}
  $$('.ck-row').forEach(setLast);loadRefs($('#checks'));summary()}
 function rerow(id,focusSel){const row=$(`.ck-row[data-id="${id}"]`),t=document.createElement('div');t.innerHTML=rowHTML(CHECKS.find(a=>a.id===id));const n=t.firstElementChild;row.replaceWith(n);setLast(n);loadRefs(n);saveDraft();if(focusSel){const f=$(focusSel,n);if(f)f.focus()}}
 let compVis=false;
@@ -674,7 +685,9 @@ $('#pill').onclick=()=>{const c=$('.complete');c.scrollIntoView({behavior:matchM
 function attn(){const list=CHECKS.filter(a=>S.status[a.id]&&S.status[a.id].problem);const el=$('#attn');if(!el)return;
  el.innerHTML=list.length?`<div class="attn"><b>${list.length} item${list.length===1?' needs':'s need'} attention:</b> ${list.map(a=>`<button type="button" class="link" data-jump="${a.id}">${h(a.name)}${a.sub?' ('+h(a.sub)+')':''}</button>`).join(', ')}</div>`:''}
 $('#attn').addEventListener('click',e=>{const j=e.target.closest('[data-jump]');if(j)focusRow(j.dataset.jump)});
-function summary(){updatePill();attn();const n=CHECKS.filter(a=>cs[a.id].ini.trim()).length,d=CHECKS.filter(a=>cs[a.id].ini.trim()&&cs[a.id].state).length;$('#ckSummary').textContent=n?`${n} item${n===1?'':'s'} with initials · ${d} marked`:'No items checked yet'}
+$$('[data-cg]').forEach(b=>b.onclick=()=>{S.ckGroup=b.dataset.cg;ls.set('avinv.ckGroup',S.ckGroup);renderChecks()});
+function groupProgress(){$$('.gp').forEach(g=>{const ids=g.dataset.ids.split(','),n=ids.filter(id=>cs[id]&&cs[id].ini.trim()&&cs[id].state).length;g.textContent=`${n} of ${ids.length} checked`;g.classList.toggle('done',n===ids.length)})}
+function summary(){updatePill();attn();groupProgress();const n=CHECKS.filter(a=>cs[a.id].ini.trim()).length,d=CHECKS.filter(a=>cs[a.id].ini.trim()&&cs[a.id].state).length;$('#ckSummary').textContent=n?`${n} item${n===1?'':'s'} with initials · ${d} marked`:'No items checked yet'}
 $('#checks').addEventListener('input',e=>{const row=e.target.closest('.ck-row');if(!row)return;const c=cs[row.dataset.id],t=e.target;row.classList.remove('bad');
  if(t.classList.contains('ini')){c.ini=t.value.toUpperCase();$$('.hb button',row).forEach(b=>b.disabled=!c.ini.trim())}
  else if(t.dataset.f==='ab'||t.dataset.f==='ar'){const i=+t.closest('.area').dataset.i;c.areas[i][t.dataset.f==='ab'?'b':'r']=t.value;const last=c.areas[c.areas.length-1];
