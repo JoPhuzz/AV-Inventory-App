@@ -148,6 +148,11 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 .pic{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
 .pic .im{aspect-ratio:4/3;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px}
 .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic .im{cursor:pointer}.pic button.vp{border:0;background:none;text-align:left;font:inherit;font-weight:600;font-size:14px;padding:8px 10px;min-height:40px;color:inherit;text-decoration:underline;cursor:pointer}
+.pv{background:#000;border-radius:10px;overflow:auto;max-height:72vh;display:flex;align-items:flex-start;justify-content:center;min-height:200px;color:#cfd6dc}
+.pv img{max-width:100%;max-height:72vh;object-fit:contain;display:block;cursor:zoom-in;margin:auto}
+.pv.zoom{justify-content:flex-start}.pv.zoom img{max-width:none;max-height:none;cursor:zoom-out}
+.pvnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.pvnav .sp{margin-right:auto;font-weight:600}
 .pic a,.pic span{padding:8px 10px;font-size:14px;font-weight:600;color:inherit}
 .pic span{color:var(--mute);font-weight:400}
 .cks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -445,15 +450,19 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b
 $$('.seg button').forEach(b=>b.onclick=()=>{S.group=b.dataset.g;$$('.seg button').forEach(x=>x.classList.toggle('on',x===b));renderInv()});
 $('#invList').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){showTab(g.dataset.go);return}const b=e.target.closest('.item');if(b)openItem(b.dataset.id)});
 
-async function ghImg(path,el){try{const r=await fetch(G.base()+path+'?ref='+encodeURIComponent(G.cfg.branch),{headers:{...G.hdr(),Accept:'application/vnd.github.raw'}});if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());el.innerHTML='';const i=new Image();i.alt='';i.src=u;el.append(i)}catch(e){el.textContent='Preview unavailable'}}
+const PH=new Map();
+async function photoSrc(p){if(!p)throw 0;if(p.path){if(!G.cfg)throw 0;if(PH.has(p.path))return PH.get(p.path);const r=await fetch(G.base()+p.path+'?ref='+encodeURIComponent(G.cfg.branch),{headers:{...G.hdr(),Accept:'application/vnd.github.raw'}});if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());PH.set(p.path,u);return u}
+ const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/'))return u;throw 0}
+async function ghImg(path,el){try{const u=await photoSrc({path});el.innerHTML='';const i=new Image();i.alt='';i.src=u;el.append(i)}catch(e){el.textContent='Preview unavailable'}}
 function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
  const rows=[['Item type',it.type],[it.type==='Other'?'Kind of item':'Accessory type',it.subtype||''],['Condition',it.condition||'Not set'],["What's wrong",BADC.includes(it.condition)?it.issue:''],['Make',it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Date logged',it.createdAt?fmtDT(it.createdAt):''],['Last updated',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt):'']].filter(r=>r[1]);
  const b=openOv([it.make,it.model].filter(Boolean).join(' ')||it.type,`<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
- <div class="pics">${SLOTS.map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${u?`<a href="${h(u)}" target="_blank" rel="noopener">${l} photo ↗</a>`:`<span>${l}</span>`}</div>`}).join('')}</div>
+ <div class="pics">${SLOTS.map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
  <div class="actions" id="itAct"><button class="btn del" id="itDel">Delete</button><button class="btn" id="itEdit">Edit</button></div>`);
  SLOTS.forEach(([k])=>{const p=it.photos&&it.photos[k],el=$(`[data-slot="${k}"]`,b);if(!p)return;
   if(p.path){if(G.cfg)ghImg(p.path,el);else el.textContent='Connect GitHub to view'}
   else{const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/')){el.innerHTML='';const i=new Image();i.alt='';i.src=u;i.onerror=()=>el.textContent='Preview unavailable';el.append(i)}}});
+ b.querySelector('.pics').addEventListener('click',e=>{const t=e.target.closest('[data-view],.im[data-slot]');if(!t)return;const k=t.dataset.view||t.dataset.slot;if(it.photos&&it.photos[k])openPhoto(it,k)});
  function gate(what,then){const A=$('#itAct',b);A.innerHTML=`<form class="gate" id="gateF"><label class="f">Admin password to ${what}<input class="t" id="gPw" type="password" inputmode="numeric" autocomplete="off"></label><button type="button" class="btn ghost" id="gNo">Cancel</button><button class="btn">Unlock</button><p class="msg" id="gMsg" role="alert"></p></form>`;
   const pw=$('#gPw',b);pw.focus();$('#gNo',b).onclick=()=>openItem(id);
   $('#gateF',b).onsubmit=e=>{e.preventDefault();if(pw.value===ADMIN_PW)then();else{$('#gMsg',b).textContent='Wrong password. Try again.';pw.value='';pw.focus()}}}
@@ -462,6 +471,14 @@ function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
   $('#dNo',b).onclick=()=>openItem(id);
   $('#dYes',b).onclick=async e=>{e.target.disabled=true;e.target.textContent='Deleting…';try{await store().deleteItem(id);if(S.mode==='claude'&&assets)for(const[k]of SLOTS){const p=it.photos&&it.photos[k];if(p&&p.id)assets.delete(p.id).catch(()=>{})}closeOv();toast('Item deleted')}catch(err){toast(errMsg(err));openItem(id)}}});
 }
+async function openPhoto(it,k){const have=SLOTS.filter(([s])=>it.photos&&it.photos[s]),i=have.findIndex(([s])=>s===k),[,l]=have[i];
+ const nm=[it.make,it.model].filter(Boolean).join(' ')||it.subtype||it.type;
+ const b=openOv(`${l} photo · ${nm}`,`<div class="pv" id="pv"><p style="margin:auto;padding:40px">Loading photo…</p></div>
+ <div class="pvnav"><span class="sp">${i+1} of ${have.length} · click the photo to zoom</span>${have.length>1?`<button type="button" class="btn ghost" id="pvPrev">‹ ${have[(i-1+have.length)%have.length][1]}</button><button type="button" class="btn ghost" id="pvNext">${have[(i+1)%have.length][1]} ›</button>`:''}<button type="button" class="btn" id="pvBack">Back to item</button></div>`);
+ $('#pvBack',b).onclick=()=>openItem(it.id);
+ if(have.length>1){$('#pvPrev',b).onclick=()=>openPhoto(it,have[(i-1+have.length)%have.length][0]);$('#pvNext',b).onclick=()=>openPhoto(it,have[(i+1)%have.length][0])}
+ try{const u=await photoSrc(it.photos[k]);const pv=$('#pv');if(!pv)return;pv.innerHTML='';const im=new Image();im.alt=`${l} photo of ${nm}`;im.src=u;im.onclick=()=>pv.classList.toggle('zoom');pv.append(im)}
+ catch(e){const pv=$('#pv');if(pv)pv.innerHTML='<p style="margin:auto;padding:40px">This photo couldn\'t be loaded. Check the connection, then try again.</p>'}}
 function errMsg(e){if(e&&e.code==='invalid_argument')return'You have view-only access, so this couldn\'t be saved.';if(e&&e.code==='quota_exceeded')return'Storage is full: '+e.message;if(e&&e.code==='declined')return'Download cancelled.';return(e&&e.message)||'Something went wrong. Try again.'}
 
 /* ---------- export ---------- */
