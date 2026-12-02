@@ -482,7 +482,8 @@ async function openPhoto(it,k){const have=SLOTS.filter(([s])=>it.photos&&it.phot
 function errMsg(e){if(e&&e.code==='invalid_argument')return'You have view-only access, so this couldn\'t be saved.';if(e&&e.code==='quota_exceeded')return'Storage is full: '+e.message;if(e&&e.code==='declined')return'Download cancelled.';return(e&&e.message)||'Something went wrong. Try again.'}
 
 /* ---------- export ---------- */
-$('#exportBtn').onclick=()=>{
+$('#exportBtn').onclick=()=>{if(!S.items.length){toast('Nothing to export yet.');return}adminGate('Export to Excel',openExport)};
+function openExport(){
  if(!S.items.length){toast('Nothing to export yet.');return}
  const sel=new Set(ls.get('avinv.expFields',FIELDS.map(f=>f[0]))),fl=filtered().length,isF=fl!==S.items.length;
  const b=openOv('Export to Excel',`<div class="radio"><label><input type="radio" name="sc" value="all" checked> All items (${S.items.length})</label>${isF?`<label><input type="radio" name="sc" value="f"> Current search results (${fl})</label>`:''}</div>
@@ -501,7 +502,7 @@ $('#exportBtn').onclick=()=>{
    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Inventory');blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]);fn=name+'.xlsx'}
   else{const keys=Object.keys(rows[0]||{}),q=v=>'"'+String(v).replace(/"/g,'""')+'"';blob=new Blob([[keys.map(q).join(','),...rows.map(r=>keys.map(k=>q(r[k])).join(','))].join('\r\n')]);fn=name+'.csv'}
   try{await store().download(fn,blob);closeOv();toast(`Exported ${rows.length} item${rows.length===1?'':'s'}`)}catch(e){$('#eMsg').textContent=errMsg(e)}};
-};
+}
 
 /* ---------- input items ---------- */
 $('#fType').insertAdjacentHTML('beforeend',TYPES.map(t=>`<option value="${h(t)}">${h(t)}</option>`).join(''));
