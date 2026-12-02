@@ -120,6 +120,15 @@ button.shot{font:inherit;font-weight:600;color:inherit;padding:0;width:100%}butt
 .hb .b-out{border-color:var(--red);color:var(--red)}
 .hb .b-out.on{background:var(--red);color:#fff}
 .stamp{grid-column:2/-1;font-size:13px}
+.pb,.prob{grid-column:2/-1}.pb:empty{display:none}
+.pbx{background:var(--redsoft);border:1px solid var(--red);border-radius:8px;padding:8px 10px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.pbx b{color:var(--red)}.pbx small{color:var(--mute);flex-basis:100%;font-size:12px}.pbx.ok{background:var(--soft);border-color:var(--line)}.pbx.ok b{color:inherit}
+.pbx .btn{min-height:36px;padding:0 12px;font-size:13px;margin-left:auto}
+.plink{font-size:13px;font-weight:500;color:var(--mute);min-height:32px}
+.probf{border-left:3px solid var(--red);padding:4px 0 4px 12px;display:flex;flex-direction:column;gap:8px}
+.probf .q{font-weight:600;font-size:14px}.probf textarea{border:1px solid var(--line);background:var(--soft);border-radius:8px;min-height:64px;padding:8px 10px;font-size:16px;width:100%}
+.probf label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+.attn{margin:12px 0 0;padding:10px 12px;border:1px solid var(--red);background:var(--redsoft);border-radius:10px;font-size:14px}.attn b{color:var(--red)}.attn .link{font-size:14px;min-height:28px}
 .out{grid-column:2/-1;display:flex;flex-direction:column;gap:10px;border-left:3px solid var(--red);padding:4px 0 4px 12px}
 .reasons{display:flex;flex-wrap:wrap;gap:6px}
 .reasons button{border-color:var(--line);font-weight:500}
@@ -187,7 +196,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
  form .grid,.pair,.cks{grid-template-columns:minmax(0,1fr)}
  .ck-row{grid-template-columns:72px minmax(0,1fr)}
  .hb{grid-column:1/-1}.hb button{flex:1}
- .stamp,.out{grid-column:1/-1}
+ .stamp,.out,.pb,.prob{grid-column:1/-1}
  .pill{right:12px;bottom:calc(72px + env(safe-area-inset-bottom))}
  dl.kv{grid-template-columns:110px minmax(0,1fr)}
  .shots,.pics{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -265,6 +274,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
  <div class="ph"><div><h2>Weekly checks</h2><p id="weekNow"></p></div>
   <button class="btn ghost" id="logBtn">Weekly checks log</button><button class="btn" id="scanBtn">Scan items</button></div>
  <div class="panel"><p class="note" style="margin:0">Enter your initials beside each item you check. Home and Not home unlock once initials are in. Only items with initials are sent to the log.</p>
+  <div id="attn"></div>
   <div id="checks"></div>
   <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn" id="completeBtn">Checks complete</button></div>
  </div>
@@ -603,11 +613,12 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
  catch(err){toast(errMsg(err))}finally{btn.disabled=false;btn.textContent=S.editing?'Save changes':'Save item'}});
 
 /* ---------- weekly checks ---------- */
-const blank=()=>({ini:'',method:'',state:null,at:0,by:'',reason:null,bld:'',room:'',client:'',dept:'',areas:[],done:false});
+const blank=()=>({prob:null,fixed:false,ini:'',method:'',state:null,at:0,by:'',reason:null,bld:'',room:'',client:'',dept:'',areas:[],done:false});
 const cs=Object.assign(Object.fromEntries(CHECKS.map(a=>[a.id,blank()])),ls.get('avinv.ckDraft',{}));
 CHECKS.forEach(a=>cs[a.id]={...blank(),...cs[a.id]});
 const saveDraft=()=>{ls.set('avinv.ckDraft',cs);summary()};
-function describe(e,a){if(e.state==='home')return (a?a.homeLabel:'Home')+' · '+(e.method==='scanned'?'Scanned':'Manual input');const r=RL[e.reason]||'Not home';
+function describe(e,a){const base=describe0(e,a);return base+(e.problem?` · ${e.problem.cond}: ${e.problem.issue}`:'')+(e.fixed?' · Problem marked fixed':'')}
+function describe0(e,a){if(e.state==='home')return (a?a.homeLabel:'Home')+' · '+(e.method==='scanned'?'Scanned':'Manual input');const r=RL[e.reason]||'Not home';
  if(e.reason==='staged'||e.reason==='inuse')return `${r}: ${[e.bld||e.building,e.room].filter(Boolean).join(', ')}`;
  if(e.reason==='rented')return `${r}: ${[e.client,e.dept].filter(Boolean).join(', ')}`;
  if(e.reason==='unfound')return `${r}. Checked ${(e.areas||[]).map(x=>[x.b,x.r].filter(Boolean).join(' ')).join('; ')||'—'}`;return r}
@@ -622,7 +633,11 @@ function rowHTML(a){const c=cs[a.id],dis=c.ini.trim()?'':'disabled';
  return `<div class="ck-row" data-id="${a.id}"><input class="ini" value="${h(c.ini)}" maxlength="4" placeholder="Initials" aria-label="Tech initials for ${h(a.name)}" autocapitalize="characters" autocomplete="off" spellcheck="false">
  <div class="what">${REF[a.id]&&S.mode!=='claude'?`<button type="button" class="rthumb" data-ref="${a.id}" data-n="${REF[a.id].length}" aria-label="See ${REF[a.id].length>1?REF[a.id].length+' photos':'photo'} of ${h(a.name)}">Photo</button>`:''}<div class="nm">${h(a.name)}</div>${a.detail?`<div class="sub">${h(a.detail)}</div>`:''}<div class="hm">Home: ${h(a.home)}</div><div class="last"></div></div>
  <div class="hb"><button type="button" class="b-home ${c.state==='home'?'on':''}" data-act="home" ${dis}>${h(a.homeLabel)}</button><button type="button" class="b-out ${c.state==='out'?'on':''}" data-act="out" ${dis}>Not home</button></div>
- ${c.state?`<div class="stamp">Checked by <b>${h(c.by)}</b> at ${fmtT(c.at)}${c.state==='home'?(c.method==='scanned'?' <span class="mth sc">Scanned ✓</span>':' <span class="mth">Manual input</span>'):''} · not sent to the log until Checks complete</div>`:''}${c.state==='out'?outHTML(c):''}</div>`}
+ ${c.state?`<div class="stamp">Checked by <b>${h(c.by)}</b> at ${fmtT(c.at)}${c.state==='home'?(c.method==='scanned'?' <span class="mth sc">Scanned ✓</span>':' <span class="mth">Manual input</span>'):''} · not sent to the log until Checks complete</div>`:''}${c.state==='out'?outHTML(c):''}<div class="pb"></div><div class="prob">${probHTML(c)}</div></div>`}
+function probHTML(c){if(!c.prob)return `<button type="button" class="link plink" data-act="pOpen">Report a problem</button>`;
+ return `<div class="probf"><div class="q">Problem with this item</div><div class="reasons">${BADC.map(k=>`<button type="button" data-act="pCond" data-c="${k}" class="${c.prob.cond===k?'on':''}">${k}</button>`).join('')}</div>
+ <label>What's wrong?<textarea data-f="pIssue" rows="2" placeholder="e.g. Left caster snapped, wobbles when rolled">${h(c.prob.issue)}</textarea></label>
+ <button type="button" class="link plink" data-act="pRemove" style="align-self:flex-start">Remove this report</button></div>`}
 function loadRefs(root=document){$$('.rthumb',root).forEach(async b=>{if(b.dataset.ok)return;try{const u=await photoSrc({path:REF[b.dataset.ref][0][0]});b.innerHTML='';const im=new Image();im.alt='';im.src=u;b.append(im);if(+b.dataset.n>1)b.insertAdjacentHTML('beforeend',`<span class="cnt">1/${b.dataset.n}</span>`);b.dataset.ok='1'}catch(e){b.textContent=S.mode==='github'&&G.cfg?'No photo':'Photo'}})}
 function openRef(id,at=0){const a=CHECKS.find(x=>x.id===id),list=REF[id],n=list.length,i=((at%n)+n)%n,[path,cap]=list[i];
  const b=openOv(a.name,`<div class="pv" id="pv"><p style="margin:auto;padding:40px">Loading photo…</p></div>
@@ -636,7 +651,11 @@ function openRef(id,at=0){const a=CHECKS.find(x=>x.id===id),list=REF[id],n=list.
  photoSrc({path}).then(u=>{const pv=$('#pv');if(!pv)return;pv.innerHTML='';const im=new Image();im.alt=`${cap} photo of ${a.name}`;im.src=u;im.onclick=()=>pv.classList.toggle('zoom');pv.append(im)})
   .catch(()=>{const pv=$('#pv');if(pv)pv.innerHTML='<p style="margin:auto;padding:40px">The photo couldn\'t be loaded. Enter the access token, or check the connection.</p>'});
  if(n>1)list.forEach(([p])=>photoSrc({path:p}).catch(()=>{}))}
-function setLast(row){const a=CHECKS.find(x=>x.id===row.dataset.id),s=S.status[a.id],el=$('.last',row);
+function fillPB(row){const id=row.dataset.id,c=cs[id],p=S.status[id]&&S.status[id].problem,el=$('.pb',row);if(!el)return;
+ if(!p){el.innerHTML='';return}
+ el.innerHTML=c.fixed?`<div class="pbx ok"><b>Marked fixed.</b> It's cleared when you press Checks complete.<button type="button" class="link" data-act="pUnfix">Undo</button></div>`
+  :`<div class="pbx"><b>${h(p.cond)}:</b> ${h(p.issue)}<button type="button" class="btn ghost" data-act="pFixed">Mark fixed</button><small>Reported ${h(fmtDT(p.at))} by ${h(p.by)}</small></div>`}
+function setLast(row){fillPB(row);const a=CHECKS.find(x=>x.id===row.dataset.id),s=S.status[a.id],el=$('.last',row);
  if(!s){el.textContent='Not logged yet';el.className='last';return}
  el.textContent=`Last logged ${fmtDT(s.at)} by ${s.initials}: ${describe(s,a)}`;el.className='last'+(s.state==='out'?' out':'')}
 function renderChecks(full=true){if(full){let o='';CATS.forEach(cat=>{o+=`<section class="cat"><h3>${h(cat)}</h3>`;let sub=null;
@@ -648,29 +667,38 @@ function pending(){try{return CHECKS.filter(a=>cs[a.id].ini.trim()).length}catch
 function updatePill(){const n=pending(),on=$('#v-checks').classList.contains('on');$('#pill').hidden=!(n&&on&&!compVis);$('#pillN').textContent=n;$('#pillT').textContent=(n===1?'check':'checks')+' not sent ↓';$('#pill').setAttribute('aria-label',n+' checks not sent yet. Go to Checks complete')}
 if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{compVis=es[0].isIntersecting;updatePill()});io.observe($('.complete'))}
 $('#pill').onclick=()=>{const c=$('.complete');c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1600)};
-function summary(){updatePill();const n=CHECKS.filter(a=>cs[a.id].ini.trim()).length,d=CHECKS.filter(a=>cs[a.id].ini.trim()&&cs[a.id].state).length;$('#ckSummary').textContent=n?`${n} item${n===1?'':'s'} with initials · ${d} marked`:'No items checked yet'}
+function attn(){const list=CHECKS.filter(a=>S.status[a.id]&&S.status[a.id].problem);const el=$('#attn');if(!el)return;
+ el.innerHTML=list.length?`<div class="attn"><b>${list.length} item${list.length===1?' needs':'s need'} attention:</b> ${list.map(a=>`<button type="button" class="link" data-jump="${a.id}">${h(a.name)}${a.sub?' ('+h(a.sub)+')':''}</button>`).join(', ')}</div>`:''}
+$('#attn').addEventListener('click',e=>{const j=e.target.closest('[data-jump]');if(j)focusRow(j.dataset.jump)});
+function summary(){updatePill();attn();const n=CHECKS.filter(a=>cs[a.id].ini.trim()).length,d=CHECKS.filter(a=>cs[a.id].ini.trim()&&cs[a.id].state).length;$('#ckSummary').textContent=n?`${n} item${n===1?'':'s'} with initials · ${d} marked`:'No items checked yet'}
 $('#checks').addEventListener('input',e=>{const row=e.target.closest('.ck-row');if(!row)return;const c=cs[row.dataset.id],t=e.target;row.classList.remove('bad');
  if(t.classList.contains('ini')){c.ini=t.value.toUpperCase();$$('.hb button',row).forEach(b=>b.disabled=!c.ini.trim())}
  else if(t.dataset.f==='ab'||t.dataset.f==='ar'){const i=+t.closest('.area').dataset.i;c.areas[i][t.dataset.f==='ab'?'b':'r']=t.value;const last=c.areas[c.areas.length-1];
   if(last.b.trim()&&last.r.trim()){c.areas.push({b:'',r:''});$('.alist',row).insertAdjacentHTML('beforeend',areaHTML(c.areas.at(-1),c.areas.length-1))}}
+ else if(t.dataset.f==='pIssue'){if(c.prob)c.prob.issue=t.value}
  else if(t.dataset.f)c[t.dataset.f]=t.value;saveDraft()});
 $('#checks').addEventListener('click',e=>{const rf=e.target.closest('[data-ref]');if(rf){openRef(rf.dataset.ref);return}const b=e.target.closest('[data-act]');if(!b)return;const row=b.closest('.ck-row'),id=row.dataset.id,c=cs[id],act=b.dataset.act;row.classList.remove('bad');
  if(act==='home'||act==='out'){if(!c.ini.trim())return;c.state=act;c.method='manual';c.at=Date.now();c.by=c.ini.trim();if(act==='home')c.reason=null;rerow(id)}
  else if(act==='reason'){c.reason=b.dataset.r;if(c.reason==='unfound'){c.done=false;if(!c.areas.length)c.areas=[{b:'',r:''}]}rerow(id,'.out input')}
  else if(act==='done'){const a=c.areas.filter(x=>x.b.trim()||x.r.trim());if(!a.length){toast('Add at least one building and room you checked.');return}c.areas=a;c.done=true;rerow(id)}
- else if(act==='editAreas'){c.done=false;c.areas.push({b:'',r:''});rerow(id,'.area:last-child input')}});
-function problem(c){if(!c.state)return'Press Home or Not home';if(c.state==='home')return'';if(!c.reason)return'Pick why it\'s not home';
+ else if(act==='editAreas'){c.done=false;c.areas.push({b:'',r:''});rerow(id,'.area:last-child input')}
+ else if(act==='pOpen'){c.prob={cond:'',issue:''};c.fixed=false;rerow(id)}
+ else if(act==='pCond'){c.prob.cond=b.dataset.c;rerow(id,'.probf textarea')}
+ else if(act==='pRemove'){c.prob=null;rerow(id)}
+ else if(act==='pFixed'){c.fixed=true;c.prob=null;rerow(id)}
+ else if(act==='pUnfix'){c.fixed=false;rerow(id)}});
+function problem(c){if(c.prob&&!c.prob.cond)return'Pick Needs repair or Broken for the problem report';if(c.prob&&!c.prob.issue.trim())return'Describe what\'s wrong in the problem report';if(!c.state)return'Press Home or Not home';if(c.state==='home')return'';if(!c.reason)return'Pick why it\'s not home';
  if((c.reason==='staged'||c.reason==='inuse')&&(!c.bld.trim()||!c.room.trim()))return'Enter the building and room';
  if(c.reason==='rented'&&(!c.client.trim()||!c.dept.trim()))return'Enter the client\'s full name and department';
  if(c.reason==='unfound'&&!c.done)return'List the areas checked, then press Done';return''}
 $('#completeBtn').onclick=async()=>{
  if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the top).':'The shared database isn\'t available.');return}
- const marked=CHECKS.filter(a=>cs[a.id].ini.trim());if(!marked.length){toast('Enter your initials on the items you checked.');return}
- const bad=marked.map(a=>[a,problem(cs[a.id])]).filter(x=>x[1]);
+ const marked=CHECKS.filter(a=>cs[a.id].ini.trim());if(!marked.length&&!CHECKS.some(a=>cs[a.id].prob||cs[a.id].fixed)){toast('Enter your initials on the items you checked.');return}
+ const bad=[...marked.map(a=>[a,problem(cs[a.id])]),...CHECKS.filter(a=>!cs[a.id].ini.trim()&&(cs[a.id].prob||cs[a.id].fixed)).map(a=>[a,'Enter your initials so the problem report is sent'])].filter(x=>x[1]);
  if(bad.length){bad.forEach(([a])=>$(`.ck-row[data-id="${a.id}"]`).classList.add('bad'));openOv('Finish these first',`<div class="lg">${bad.map(([a,p])=>`<div class="it"><div class="nm">${h(a.name)}</div><div class="en">${h(p)}</div></div>`).join('')}</div><div class="actions"><button class="btn" id="bOk">Got it</button></div>`);$('#bOk').onclick=()=>{closeOv();$('.ck-row.bad').scrollIntoView({block:'center'})};return}
  const now=Date.now(),entries=marked.map(a=>{const c=cs[a.id],e={assetId:a.id,name:a.name,cat:a.cat,sub:a.sub,initials:c.ini.trim(),state:c.state,at:c.at,method:c.method||'manual'};
-  if(c.state==='out'){e.reason=c.reason;e.reasonLabel=RL[c.reason];if(c.reason==='staged'||c.reason==='inuse'){e.bld=c.bld.trim();e.room=c.room.trim()}if(c.reason==='rented'){e.client=c.client.trim();e.dept=c.dept.trim()}if(c.reason==='unfound')e.areas=c.areas.map(x=>({b:x.b.trim(),r:x.r.trim()}))}return e});
- const log={id:uid(),at:now,week:weekKey(now),entries},statuses={};entries.forEach(e=>statuses[e.assetId]={...e,loggedAt:now});
+  if(c.state==='out'){e.reason=c.reason;e.reasonLabel=RL[c.reason];if(c.reason==='staged'||c.reason==='inuse'){e.bld=c.bld.trim();e.room=c.room.trim()}if(c.reason==='rented'){e.client=c.client.trim();e.dept=c.dept.trim()}if(c.reason==='unfound')e.areas=c.areas.map(x=>({b:x.b.trim(),r:x.r.trim()}))}if(c.prob)e.problem={cond:c.prob.cond,issue:c.prob.issue.trim()};if(c.fixed)e.fixed=true;return e});
+ const log={id:uid(),at:now,week:weekKey(now),entries},statuses={};entries.forEach(e=>{const prev=S.status[e.assetId]&&S.status[e.assetId].problem;statuses[e.assetId]={...e,loggedAt:now,problem:e.problem?{...e.problem,by:e.initials,at:now}:e.fixed?null:(prev||null)}});
  const btn=$('#completeBtn');btn.disabled=true;btn.textContent='Saving…';
  try{await store().submit(log,statuses);marked.forEach(a=>cs[a.id]=blank());saveDraft();renderChecks();toast(`Logged ${entries.length} item${entries.length===1?'':'s'} to the ${weekLabel(log.week).replace('Week','week')}`)}
  catch(err){toast(errMsg(err))}finally{btn.disabled=false;btn.textContent='Checks complete'}};
