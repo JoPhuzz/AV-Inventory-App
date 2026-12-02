@@ -253,8 +253,9 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
     <label class="f">Storage / room #<input class="t" id="fRoom" autocomplete="off" placeholder="e.g. AV Storage #2202"></label></div>
     <datalist id="bldList"></datalist></fieldset>
    <fieldset class="full"><legend>Pictures</legend>
+    <label class="na" style="display:inline-flex;margin-bottom:12px"><input type="checkbox" id="fNoTag"> This item has no manufacturer tag</label>
     <div class="shots" id="shots"></div>
-    <p class="note">Front, back and item tag (the manufacturer's label) photos are required. The CU asset tag photo box appears, and is required, once a CU asset tag number is entered. Tap a box to take a photo with the camera. Uploading saved files isn't allowed.</p></fieldset>
+    <p class="note">Front, back and item tag (the manufacturer's label) photos are required. If there's no manufacturer tag, tick the box above and that photo is skipped. The CU asset tag photo box appears, and is required, once a CU asset tag number is entered. Tap a box to take a photo with the camera. Uploading saved files isn't allowed.</p></fieldset>
   </div>
   <div class="actions"><button type="button" class="btn ghost" id="cancelEdit" hidden>Cancel edit</button><button type="button" class="btn ghost" id="clearForm">Clear</button><button class="btn" id="saveBtn">Save item</button></div>
  </form>
@@ -464,9 +465,9 @@ async function photoSrc(p){if(!p)throw 0;if(p.path){if(!G.cfg)throw 0;if(PH.has(
  const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/'))return u;throw 0}
 async function ghImg(path,el){try{const u=await photoSrc({path});el.innerHTML='';const i=new Image();i.alt='';i.src=u;el.append(i)}catch(e){el.textContent='Preview unavailable'}}
 function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
- const rows=[['Item type',it.type],[it.type==='Other'?'Kind of item':'Accessory type',it.subtype||''],['Condition',it.condition||'Not set'],["What's wrong",BADC.includes(it.condition)?it.issue:''],['Make',it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Date logged',it.createdAt?fmtDT(it.createdAt):''],['Last updated',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt):'']].filter(r=>r[1]);
+ const rows=[['Item type',it.type],[it.type==='Other'?'Kind of item':'Accessory type',it.subtype||''],['Condition',it.condition||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",BADC.includes(it.condition)?it.issue:''],['Make',it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Date logged',it.createdAt?fmtDT(it.createdAt):''],['Last updated',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt):'']].filter(r=>r[1]);
  const b=openOv([it.make,it.model].filter(Boolean).join(' ')||it.type,`<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
- <div class="pics">${SLOTS.filter(([k])=>k!=='tag'||it.cuTag||(it.photos&&it.photos.tag)).map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
+ <div class="pics">${SLOTS.filter(([k])=>(k!=='itemtag'||!it.noItemTag)&&(k!=='tag'||it.cuTag||(it.photos&&it.photos.tag))).map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
  <div class="actions" id="itAct"><button class="btn del" id="itDel">Delete</button><button class="btn" id="itEdit">Edit</button></div>`);
  SLOTS.forEach(([k])=>{const p=it.photos&&it.photos[k],el=$(`[data-slot="${k}"]`,b);if(!p)return;
   if(p.path){if(G.cfg)ghImg(p.path,el);else el.textContent='Enter the access token to view'}
@@ -503,7 +504,7 @@ function openExport(){
  $('#eGo',b).onclick=async()=>{const f=$$('.cks input',b).filter(c=>c.checked).map(c=>c.value);if(!f.length){$('#eMsg').textContent='Pick at least one column.';return}ls.set('avinv.expFields',f);
   const list=($('input[name=sc]:checked',b).value==='f'?filtered():S.items).slice().sort((x,y)=>cmp(x.building,y.building)||cmp(x.room,y.room)||cmp(x.type,y.type));
   const rows=list.map(it=>{const o={};f.forEach(k=>{const L=FIELDS.find(x=>x[0]===k)[1];
-   if(k==='photos')SLOTS.forEach(([s,l])=>{const p=it.photos&&it.photos[s];o['Photo – '+l]=!p?'':p.path?'View in app':photoLink(p)});
+   if(k==='photos')SLOTS.forEach(([s,l])=>{const p=it.photos&&it.photos[s];o['Photo – '+l]=s==='itemtag'&&it.noItemTag?'No tag':!p?'':p.path?'View in app':photoLink(p)});
    else if(k==='createdAt')o[L]=it.createdAt?new Date(it.createdAt).toLocaleString():'';
    else if(k==='serial')o[L]=it.serialNA?'N/A':it.serial||'';else if(k==='model')o[L]=it.modelNA?'N/A':it.model||'';else o[L]=it[k]||''});return o});
   const name='AV-Inventory-'+new Date().toISOString().slice(0,10);let blob,fn;
@@ -516,7 +517,7 @@ function openExport(){
 /* ---------- input items ---------- */
 $('#fType').insertAdjacentHTML('beforeend',TYPES.map(t=>`<option value="${h(t)}">${h(t)}</option>`).join(''));
 function fillBlds(){$('#bldList').innerHTML=[...new Set([...BLDS,...S.items.map(i=>i.building).filter(Boolean)])].sort(cmp).map(b=>`<option value="${h(b)}">`).join('')}
-const activeSlots=()=>SLOTS.filter(([k])=>k!=='tag'||($('#fCU').checked&&$('#fCUTag').value.trim()));
+const activeSlots=()=>SLOTS.filter(([k])=>(k!=='itemtag'||!$('#fNoTag').checked)&&(k!=='tag'||($('#fCU').checked&&$('#fCUTag').value.trim())));
 let shotKey='';function syncShots(){const k=activeSlots().map(x=>x[0]).join();if(k!==shotKey)renderShots()}
 function renderShots(){shotKey=activeSlots().map(x=>x[0]).join();$('#shots').innerHTML=activeSlots().map(([k,l])=>{const nf=S.photos[k],old=S.keep[k];
  const desk=document.body.classList.contains('camok'),act=desk?'Click to take photo':'Tap to take photo',
@@ -555,13 +556,14 @@ $('#fType').addEventListener('change',()=>syncSub(''));
 $('#fSub').addEventListener('change',()=>{const n=$('#fSub').value==='__new';$('#subNewWrap').hidden=!n;if(n)$('#fSubNew').focus()});
 function subValue(t){if(!subLabel(t))return'';let v=$('#fSub').value==='__new'?$('#fSubNew').value.trim():$('#fSub').value;const same=subOptions(t).find(o=>norm(o)===norm(v));return same||v}
 function formRec(){const t=$('#fType').value.trim(),ty=TYPES.find(x=>norm(x)===norm(t)||norm(x).replace(/\./g,'')===norm(t).replace(/\./g,''));
- return{type:ty||t,typeOk:!!ty,subtype:subValue(ty||t),make:$('#fMake').value.trim(),modelNA:$('#fModelNA').checked,model:$('#fModelNA').checked?'':$('#fModel').value.trim(),serialNA:$('#fNA').checked,serial:$('#fNA').checked?'':$('#fSerial').value.trim(),cuTag:$('#fCU').checked,assetTag:$('#fCU').checked?$('#fCUTag').value.trim():'',description:$('#fDesc').value.trim(),condition:$('#fCond').value,issue:BADC.includes($('#fCond').value)?$('#fIssue').value.trim():'',building:$('#fBld').value.trim(),room:$('#fRoom').value.trim()}}
+ return{type:ty||t,typeOk:!!ty,subtype:subValue(ty||t),make:$('#fMake').value.trim(),modelNA:$('#fModelNA').checked,model:$('#fModelNA').checked?'':$('#fModel').value.trim(),serialNA:$('#fNA').checked,serial:$('#fNA').checked?'':$('#fSerial').value.trim(),noItemTag:$('#fNoTag').checked,cuTag:$('#fCU').checked,assetTag:$('#fCU').checked?$('#fCUTag').value.trim():'',description:$('#fDesc').value.trim(),condition:$('#fCond').value,issue:BADC.includes($('#fCond').value)?$('#fIssue').value.trim():'',building:$('#fBld').value.trim(),room:$('#fRoom').value.trim()}}
 function findDup(r,ignore){return S.items.find(it=>it.id!==ignore&&(
  (r.assetTag&&it.assetTag&&norm(it.assetTag)===norm(r.assetTag))||
  (!r.serialNA&&r.serial&&!it.serialNA&&norm(it.serial)===norm(r.serial))||
  (r.serialNA&&it.serialNA&&r.make&&['type','make','model','building','room','description'].every(k=>norm(it[k])===norm(r[k])))))}
 let dupT;function checkDup(){clearTimeout(dupT);dupT=setTimeout(()=>{const r=formRec(),d=(r.serial||r.serialNA||r.assetTag)?findDup(r,S.editing):null;$('#dupMsg').hidden=!d;if(d){$('#dupWhat').textContent=`— ${[d.make,d.model].filter(Boolean).join(' ')}, ${[d.building,d.room].filter(Boolean).join(' ')}`;$('#dupView').onclick=()=>openItem(d.id)}},250)}
 $('#fCUTag').addEventListener('input',syncShots);
+$('#fNoTag').addEventListener('change',syncShots);
 ['fSerial','fCUTag','fMake','fModel','fBld','fRoom','fDesc','fType'].forEach(id=>$('#'+id).addEventListener('input',checkDup));
 $('#fCU').onchange=()=>{const on=$('#fCU').checked;$('#cuWrap').hidden=!on;if(on)$('#fCUTag').focus();else $('#fCUTag').value='';syncShots();checkDup()};
 $('#fCond').insertAdjacentHTML('beforeend',CONDS.map(([c,d])=>`<option value="${c}">${c}: ${d}</option>`).join(''));
@@ -572,7 +574,7 @@ $('#fModelNA').onchange=()=>{const on=$('#fModelNA').checked;$('#fModel').disabl
 $('#fNA').onchange=()=>{$('#fSerial').disabled=$('#fNA').checked;if($('#fNA').checked)$('#fSerial').value='';checkDup()};
 function resetForm(){$('#itemForm').reset();syncSub('');$('#fSerial').disabled=false;$('#fModel').disabled=false;descHint();syncCond();$('#cuWrap').hidden=true;Object.values(S.photos).forEach(p=>URL.revokeObjectURL(p.url));S.photos={};S.keep={};S.editing=null;$('#formTitle').textContent='Input items';$('#cancelEdit').hidden=true;$('#saveBtn').textContent='Save item';$('#dupMsg').hidden=true;renderShots()}
 function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};$('#fType').value=it.type||'';$('#fMake').value=it.make||'';$('#fModel').value=it.model||'';$('#fModelNA').checked=!!it.modelNA;$('#fModel').disabled=!!it.modelNA;descHint();$('#fNA').checked=!!it.serialNA;$('#fSerial').value=it.serialNA?'':it.serial||'';$('#fSerial').disabled=!!it.serialNA;$('#fDesc').value=it.description||'';$('#fCond').value=it.condition||'';syncCond();$('#fIssue').value=it.issue||'';$('#fBld').value=it.building||'';$('#fRoom').value=it.room||'';
- $('#fCU').checked=!!it.cuTag;$('#fCUTag').value=it.assetTag||'';$('#cuWrap').hidden=!it.cuTag;$('#formTitle').textContent='Edit item';$('#cancelEdit').hidden=false;$('#saveBtn').textContent='Save changes';syncSub(it.subtype||'');renderShots();showTab('input');scrollTo(0,0)}
+ $('#fNoTag').checked=!!it.noItemTag;$('#fCU').checked=!!it.cuTag;$('#fCUTag').value=it.assetTag||'';$('#cuWrap').hidden=!it.cuTag;$('#formTitle').textContent='Edit item';$('#cancelEdit').hidden=false;$('#saveBtn').textContent='Save changes';syncSub(it.subtype||'');renderShots();showTab('input');scrollTo(0,0)}
 $('#cancelEdit').onclick=resetForm;$('#clearForm').onclick=resetForm;
 $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
  if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the top).':'The shared database isn\'t available.');return}
