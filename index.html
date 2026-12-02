@@ -214,7 +214,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
  </div>
  <div class="mode" id="mode"><span class="dot"></span><span id="modeTxt">Starting…</span></div>
  <button class="ibtn" id="ghBtn" hidden>Access token</button>
- <button class="ibtn" id="refreshBtn" hidden>Refresh</button>
+ <button class="ibtn" id="refreshBtn" hidden title="Load what other techs have saved. Your unsent checks stay put.">Get latest</button>
  <nav class="tabs" role="tablist">
   <button role="tab" data-tab="checks" aria-selected="true">Weekly checks</button>
   <button role="tab" data-tab="input" aria-selected="false">Input items</button>
@@ -276,7 +276,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
  <div class="panel"><p class="note" style="margin:0">Enter your initials beside each item you check. Home and Not home unlock once initials are in. Only items with initials are sent to the log.</p>
   <div id="attn"></div>
   <div id="checks"></div>
-  <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn" id="completeBtn">Checks complete</button></div>
+  <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn ghost" id="clearAll">Clear all</button><button class="btn" id="completeBtn">Checks complete</button></div>
  </div>
  <p style="text-align:right;margin:10px 4px 0"><button class="link" id="labelsBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin: QR labels</button></p>
 </section>
@@ -637,7 +637,7 @@ function rowHTML(a){const c=cs[a.id],dis=c.ini.trim()?'':'disabled';
  return `<div class="ck-row" data-id="${a.id}"><input class="ini" value="${h(c.ini)}" maxlength="4" placeholder="Initials" aria-label="Tech initials for ${h(a.name)}" autocapitalize="characters" autocomplete="off" spellcheck="false">
  <div class="what">${REF[a.id]&&S.mode!=='claude'?`<button type="button" class="rthumb" data-ref="${a.id}" data-n="${REF[a.id].length}" aria-label="See ${REF[a.id].length>1?REF[a.id].length+' photos':'photo'} of ${h(a.name)}">Photo</button>`:''}<div class="nm">${h(a.name)}</div>${a.detail?`<div class="sub">${h(a.detail)}</div>`:''}<div class="hm">Home: ${h(a.home)}</div><div class="last"></div></div>
  <div class="hb"><button type="button" class="b-home ${c.state==='home'?'on':''}" data-act="home" ${dis}>${h(a.homeLabel)}</button><button type="button" class="b-out ${c.state==='out'?'on':''}" data-act="out" ${dis}>Not home</button></div>
- ${c.state?`<div class="stamp">Checked by <b>${h(c.by)}</b> at ${fmtT(c.at)}${c.state==='home'?(c.method==='scanned'?' <span class="mth sc">Scanned ✓</span>':' <span class="mth">Manual input</span>'):''} · not sent to the log until Checks complete</div>`:''}${c.state==='out'?outHTML(c):''}<div class="pb"></div><div class="prob">${probHTML(c)}</div></div>`}
+ ${c.state?`<div class="stamp">Checked by <b>${h(c.by)}</b> at ${fmtT(c.at)}${c.state==='home'?(c.method==='scanned'?' <span class="mth sc">Scanned ✓</span>':' <span class="mth">Manual input</span>'):''} · not sent to the log until Checks complete</div>`:''}${c.state==='out'?outHTML(c):''}<div class="pb"></div><div class="prob">${probHTML(c)}${(c.state||c.prob||c.fixed)?'<button type="button" class="link plink" data-act="clearRow" style="margin-left:14px">Clear this item</button>':''}</div></div>`}
 function probHTML(c){if(!c.prob)return `<button type="button" class="link plink" data-act="pOpen">Report a problem</button>`;
  return `<div class="probf"><div class="q">Problem with this item</div><div class="reasons">${BADC.map(k=>`<button type="button" data-act="pCond" data-c="${k}" class="${c.prob.cond===k?'on':''}">${k}</button>`).join('')}</div>
  <label>What's wrong?<textarea data-f="pIssue" rows="2" placeholder="e.g. Left caster snapped, wobbles when rolled">${h(c.prob.issue)}</textarea></label>
@@ -690,11 +690,16 @@ $('#checks').addEventListener('click',e=>{const rf=e.target.closest('[data-ref]'
  else if(act==='pCond'){c.prob.cond=b.dataset.c;rerow(id,'.probf textarea')}
  else if(act==='pRemove'){c.prob=null;rerow(id)}
  else if(act==='pFixed'){c.fixed=true;c.prob=null;rerow(id)}
- else if(act==='pUnfix'){c.fixed=false;rerow(id)}});
+ else if(act==='pUnfix'){c.fixed=false;rerow(id)}
+ else if(act==='clearRow'){cs[id]=blank();rerow(id);toast('Cleared '+CHECKS.find(a=>a.id===id).name)}});
 function problem(c){if(c.prob&&!c.prob.cond)return'Pick Usable, needs repair or Out of service for the problem report';if(c.prob&&!c.prob.issue.trim())return'Describe what\'s wrong in the problem report';if(!c.state)return'Press Home or Not home';if(c.state==='home')return'';if(!c.reason)return'Pick why it\'s not home';
  if((c.reason==='staged'||c.reason==='inuse')&&(!c.bld.trim()||!c.room.trim()))return'Enter the building and room';
  if(c.reason==='rented'&&(!c.client.trim()||!c.dept.trim()))return'Enter the client\'s full name and department';
  if(c.reason==='unfound'&&!c.done)return'List the areas checked, then press Done';return''}
+$('#clearAll').onclick=()=>{const list=CHECKS.filter(a=>{const c=cs[a.id];return c.ini.trim()||c.state||c.prob||c.fixed});
+ if(!list.length){toast('Nothing to clear. No unsent checks.');return}
+ const b=openOv('Clear unsent checks?',`<p style="margin-top:0">This clears what's been entered for ${list.length} item${list.length===1?'':'s'} and doesn't send anything to the log:</p><p class="note">${list.map(a=>h(a.name)).join(', ')}</p><div class="actions"><button class="btn ghost" id="caNo">Keep them</button><button class="btn red" id="caYes">Clear all</button></div>`);
+ $('#caNo',b).onclick=closeOv;$('#caYes',b).onclick=()=>{CHECKS.forEach(a=>cs[a.id]=blank());saveDraft();renderChecks();closeOv();toast('Cleared. Nothing was sent.')}};
 $('#completeBtn').onclick=async()=>{
  if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the top).':'The shared database isn\'t available.');return}
  const marked=CHECKS.filter(a=>cs[a.id].ini.trim());if(!marked.length&&!CHECKS.some(a=>cs[a.id].prob||cs[a.id].fixed)){toast('Enter your initials on the items you checked.');return}
