@@ -256,7 +256,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
    <label class="f full">Description <em id="descHint">A short description of the item</em><textarea class="t" id="fDesc" rows="2" placeholder="e.g. Wireless handheld mic, black, with clip"></textarea></label>
    <label class="f full">Condition <em>What shape is it in right now?</em>
     <select class="t" id="fCond" required><option value="">Select a condition…</option></select></label>
-   <label class="f full" id="issueWrap" hidden>What's wrong? <em>Required for Needs repair and Broken, so the next tech knows</em><textarea class="t" id="fIssue" rows="2" placeholder="e.g. Crackles when the cable moves, battery door missing"></textarea></label>
+   <label class="f full" id="issueWrap" hidden>What's wrong? <em>Required for Usable, needs repair and Out of service, so the next tech knows</em><textarea class="t" id="fIssue" rows="2" placeholder="e.g. Crackles when the cable moves, battery door missing"></textarea></label>
    <fieldset class="full"><legend>Location</legend>
     <div class="grid"><label class="f">Building<input class="t" id="fBld" list="bldList" autocomplete="off" placeholder="e.g. AHSB"></label>
     <label class="f">Storage / room #<input class="t" id="fRoom" autocomplete="off" placeholder="e.g. AV Storage #2202"></label></div>
@@ -300,8 +300,12 @@ const weekLabel=k=>{const[y,m,d]=k.split('-').map(Number);const a=new Date(y,m-1
 
 // Starter picks for the follow-up field. Anything a tech adds is shared automatically from logged items.
 const SUBS={'Audio Accessory':['D.I. box','XLR Adapter (Male to Male)','XLR Adapter (Female to Female)','1/4 inch Adapter (Male to Male)','1/4 inch Adapter (Female to Female)'],'Computer Accessory':['Keyboard','Mouse'],'Microphone Accessory':['Mic Clip','Rechargeable Battery Pack','Microphone Battery Pack Charger','Microphone Stand'],'Speaker Accessory':['Speaker Stands']};
-const CONDS=[['New','Still in the box, or never deployed'],['Good','Works fine, normal wear'],['Fair','Works, but worn or rough'],['Needs repair','Works sometimes, or missing a part'],['Broken','Does not work. Do not send out']];
-const BADC=['Needs repair','Broken'];
+const CONDS=[['New','Still in the box, or never deployed'],['Good','Works fine, normal wear'],['Fair','Works, but worn or rough'],['Usable, needs repair','Still works, but has a problem or missing part'],['Out of service','Does not work or isn\'t safe. Do not send out']];
+const BADC=['Usable, needs repair','Out of service'];
+// Older records may use the previous labels; show them with the new wording.
+const OLDC={'Needs repair':'Usable, needs repair','Broken':'Out of service'};
+const condL=v=>OLDC[v]||v||'';
+const isBad=v=>BADC.includes(condL(v));
 // Follow-up picks shown in sections. Anything a tech adds lands under "Other".
 const SUBGROUPS={'Rack Gear':{
  'Audio':['Amplifier','DSP','Wireless Mic Receiver','Rack Mixer','Assistive Listening Transmitter'],
@@ -449,14 +453,14 @@ $('#ghBtn').onclick=openSettings;$('#refreshBtn').onclick=loadGitHub;
 
 /* ---------- inventory log ---------- */
 function filtered(){const toks=norm(S.q).split(' ').filter(Boolean);
- return S.items.filter(it=>{if(S.type&&it.type!==S.type)return false;if(S.attn&&!BADC.includes(it.condition))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,it.condition,it.issue].join(' '));return toks.every(t=>hay.includes(t))})}
+ return S.items.filter(it=>{if(S.type&&it.type!==S.type)return false;if(S.attn&&!isBad(it.condition))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue].join(' '));return toks.every(t=>hay.includes(t))})}
 const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
 function itemRow(it){const n=SLOTS.filter(([k])=>it.photos&&it.photos[k]).length;
- return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h([it.make,it.model].filter(Boolean).join(' ')||it.subtype||'Unnamed item')}${BADC.includes(it.condition)?`<span class="flag">${h(it.condition)}</span>`:''}<small>${h([it.subtype,it.description].filter(Boolean).join(' · '))}</small></span><span class="sn">${it.serialNA?'No serial':'SN '+h(it.serial)}${it.assetTag?' · Tag '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
+ return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h([it.make,it.model].filter(Boolean).join(' ')||it.subtype||'Unnamed item')}${isBad(it.condition)?`<span class="flag">${h(condL(it.condition))}</span>`:''}<small>${h([it.subtype,it.description].filter(Boolean).join(' · '))}</small></span><span class="sn">${it.serialNA?'No serial':'SN '+h(it.serial)}${it.assetTag?' · Tag '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
 function renderInv(){
  const counts={};S.items.forEach(i=>counts[i.type]=(counts[i.type]||0)+1);
  const extra=Object.keys(counts).filter(t=>!TYPES.includes(t));
- const nBad=S.items.filter(i=>BADC.includes(i.condition)).length;
+ const nBad=S.items.filter(i=>isBad(i.condition)).length;
  $('#chips').innerHTML=(nBad?`<button class="chip attn ${S.attn?'on':''}" data-attn="1">Needs attention<b>${nBad}</b></button>`:'')+`<button class="chip ${S.type?'':'on'}" data-type="">All <b>${S.items.length}</b></button>`+[...TYPES,...extra].filter(t=>counts[t]).map(t=>`<button class="chip ${S.type===t?'on':''}" data-type="${h(t)}">${h(t)}<b>${counts[t]}</b></button>`).join('');
  const L=$('#invList');
  if(!S.ready){$('#invCount').textContent=S.mode==='github'&&!G.cfg?'Enter the access token to load the inventory':'Loading…';L.innerHTML=`<div class="empty"><b>${S.mode==='github'&&!G.cfg?'Not connected yet':'Loading inventory…'}</b>${S.mode==='github'&&!G.cfg?'Tap Access token at the top and paste your token.':''}</div>`;return}
@@ -483,7 +487,7 @@ async function photoSrc(p){if(!p)throw 0;if(p.path){if(!G.cfg)throw 0;if(PH.has(
  const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/'))return u;throw 0}
 async function ghImg(path,el){try{const u=await photoSrc({path});el.innerHTML='';const i=new Image();i.alt='';i.src=u;el.append(i)}catch(e){el.textContent='Preview unavailable'}}
 function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
- const rows=[['Item type',it.type],[it.type==='Other'?'Kind of item':SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Condition',it.condition||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",BADC.includes(it.condition)?it.issue:''],['Make',it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Date logged',it.createdAt?fmtDT(it.createdAt):''],['Last updated',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt):'']].filter(r=>r[1]);
+ const rows=[['Item type',it.type],[it.type==='Other'?'Kind of item':SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Date logged',it.createdAt?fmtDT(it.createdAt):''],['Last updated',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt):'']].filter(r=>r[1]);
  const b=openOv([it.make,it.model].filter(Boolean).join(' ')||it.type,`<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
  <div class="pics">${SLOTS.filter(([k])=>(k!=='itemtag'||!it.noItemTag)&&(k!=='tag'||it.cuTag||(it.photos&&it.photos.tag))).map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
  <div class="actions" id="itAct"><button class="btn del" id="itDel">Delete</button><button class="btn" id="itEdit">Edit</button></div>`);
@@ -524,7 +528,7 @@ function openExport(){
   const rows=list.map(it=>{const o={};f.forEach(k=>{const L=FIELDS.find(x=>x[0]===k)[1];
    if(k==='photos')SLOTS.forEach(([s,l])=>{const p=it.photos&&it.photos[s];o['Photo – '+l]=s==='itemtag'&&it.noItemTag?'No tag':!p?'':p.path?'View in app':photoLink(p)});
    else if(k==='createdAt')o[L]=it.createdAt?new Date(it.createdAt).toLocaleString():'';
-   else if(k==='serial')o[L]=it.serialNA?'N/A':it.serial||'';else if(k==='model')o[L]=it.modelNA?'N/A':it.model||'';else o[L]=it[k]||''});return o});
+   else if(k==='serial')o[L]=it.serialNA?'N/A':it.serial||'';else if(k==='model')o[L]=it.modelNA?'N/A':it.model||'';else if(k==='condition')o[L]=condL(it.condition);else o[L]=it[k]||''});return o});
   const name='AV-Inventory-'+new Date().toISOString().slice(0,10);let blob,fn;
   if(window.XLSX){const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]||{}).map(k=>({wch:Math.min(48,Math.max(k.length,...rows.map(r=>String(r[k]).length))+2)}));
    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Inventory');blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]);fn=name+'.xlsx'}
@@ -594,7 +598,7 @@ const descHint=()=>{$('#descHint').textContent=$('#fModelNA').checked?'Required 
 $('#fModelNA').onchange=()=>{const on=$('#fModelNA').checked;$('#fModel').disabled=on;if(on)$('#fModel').value='';descHint();checkDup()};
 $('#fNA').onchange=()=>{$('#fSerial').disabled=$('#fNA').checked;if($('#fNA').checked)$('#fSerial').value='';checkDup()};
 function resetForm(){$('#itemForm').reset();syncSub('');$('#fSerial').disabled=false;$('#fModel').disabled=false;descHint();syncCond();$('#cuWrap').hidden=true;Object.values(S.photos).forEach(p=>URL.revokeObjectURL(p.url));S.photos={};S.keep={};S.editing=null;$('#formTitle').textContent='Input items';$('#cancelEdit').hidden=true;$('#saveBtn').textContent='Save item';$('#dupMsg').hidden=true;renderShots()}
-function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};$('#fType').value=it.type||'';$('#fMake').value=it.make||'';$('#fModel').value=it.model||'';$('#fModelNA').checked=!!it.modelNA;$('#fModel').disabled=!!it.modelNA;descHint();$('#fNA').checked=!!it.serialNA;$('#fSerial').value=it.serialNA?'':it.serial||'';$('#fSerial').disabled=!!it.serialNA;$('#fDesc').value=it.description||'';$('#fCond').value=it.condition||'';syncCond();$('#fIssue').value=it.issue||'';$('#fBld').value=it.building||'';$('#fRoom').value=it.room||'';
+function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};$('#fType').value=it.type||'';$('#fMake').value=it.make||'';$('#fModel').value=it.model||'';$('#fModelNA').checked=!!it.modelNA;$('#fModel').disabled=!!it.modelNA;descHint();$('#fNA').checked=!!it.serialNA;$('#fSerial').value=it.serialNA?'':it.serial||'';$('#fSerial').disabled=!!it.serialNA;$('#fDesc').value=it.description||'';$('#fCond').value=condL(it.condition);syncCond();$('#fIssue').value=it.issue||'';$('#fBld').value=it.building||'';$('#fRoom').value=it.room||'';
  $('#fNoTag').checked=!!it.noItemTag;$('#fCU').checked=!!it.cuTag;$('#fCUTag').value=it.assetTag||'';$('#cuWrap').hidden=!it.cuTag;$('#formTitle').textContent='Edit item';$('#cancelEdit').hidden=false;$('#saveBtn').textContent='Save changes';syncSub(it.subtype||'');renderShots();showTab('input');scrollTo(0,0)}
 $('#cancelEdit').onclick=resetForm;$('#clearForm').onclick=resetForm;
 $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
@@ -617,7 +621,7 @@ const blank=()=>({prob:null,fixed:false,ini:'',method:'',state:null,at:0,by:'',r
 const cs=Object.assign(Object.fromEntries(CHECKS.map(a=>[a.id,blank()])),ls.get('avinv.ckDraft',{}));
 CHECKS.forEach(a=>cs[a.id]={...blank(),...cs[a.id]});
 const saveDraft=()=>{ls.set('avinv.ckDraft',cs);summary()};
-function describe(e,a){const base=describe0(e,a);return base+(e.problem?` · ${e.problem.cond}: ${e.problem.issue}`:'')+(e.fixed?' · Problem marked fixed':'')}
+function describe(e,a){const base=describe0(e,a);return base+(e.problem?` · ${condL(e.problem.cond)}: ${e.problem.issue}`:'')+(e.fixed?' · Problem marked fixed':'')}
 function describe0(e,a){if(e.state==='home')return (a?a.homeLabel:'Home')+' · '+(e.method==='scanned'?'Scanned':'Manual input');const r=RL[e.reason]||'Not home';
  if(e.reason==='staged'||e.reason==='inuse')return `${r}: ${[e.bld||e.building,e.room].filter(Boolean).join(', ')}`;
  if(e.reason==='rented')return `${r}: ${[e.client,e.dept].filter(Boolean).join(', ')}`;
@@ -654,7 +658,7 @@ function openRef(id,at=0){const a=CHECKS.find(x=>x.id===id),list=REF[id],n=list.
 function fillPB(row){const id=row.dataset.id,c=cs[id],p=S.status[id]&&S.status[id].problem,el=$('.pb',row);if(!el)return;
  if(!p){el.innerHTML='';return}
  el.innerHTML=c.fixed?`<div class="pbx ok"><b>Marked fixed.</b> It's cleared when you press Checks complete.<button type="button" class="link" data-act="pUnfix">Undo</button></div>`
-  :`<div class="pbx"><b>${h(p.cond)}:</b> ${h(p.issue)}<button type="button" class="btn ghost" data-act="pFixed">Mark fixed</button><small>Reported ${h(fmtDT(p.at))} by ${h(p.by)}</small></div>`}
+  :`<div class="pbx"><b>${h(condL(p.cond))}:</b> ${h(p.issue)}<button type="button" class="btn ghost" data-act="pFixed">Mark fixed</button><small>Reported ${h(fmtDT(p.at))} by ${h(p.by)}</small></div>`}
 function setLast(row){fillPB(row);const a=CHECKS.find(x=>x.id===row.dataset.id),s=S.status[a.id],el=$('.last',row);
  if(!s){el.textContent='Not logged yet';el.className='last';return}
  el.textContent=`Last logged ${fmtDT(s.at)} by ${s.initials}: ${describe(s,a)}`;el.className='last'+(s.state==='out'?' out':'')}
@@ -687,7 +691,7 @@ $('#checks').addEventListener('click',e=>{const rf=e.target.closest('[data-ref]'
  else if(act==='pRemove'){c.prob=null;rerow(id)}
  else if(act==='pFixed'){c.fixed=true;c.prob=null;rerow(id)}
  else if(act==='pUnfix'){c.fixed=false;rerow(id)}});
-function problem(c){if(c.prob&&!c.prob.cond)return'Pick Needs repair or Broken for the problem report';if(c.prob&&!c.prob.issue.trim())return'Describe what\'s wrong in the problem report';if(!c.state)return'Press Home or Not home';if(c.state==='home')return'';if(!c.reason)return'Pick why it\'s not home';
+function problem(c){if(c.prob&&!c.prob.cond)return'Pick Usable, needs repair or Out of service for the problem report';if(c.prob&&!c.prob.issue.trim())return'Describe what\'s wrong in the problem report';if(!c.state)return'Press Home or Not home';if(c.state==='home')return'';if(!c.reason)return'Pick why it\'s not home';
  if((c.reason==='staged'||c.reason==='inuse')&&(!c.bld.trim()||!c.room.trim()))return'Enter the building and room';
  if(c.reason==='rented'&&(!c.client.trim()||!c.dept.trim()))return'Enter the client\'s full name and department';
  if(c.reason==='unfound'&&!c.done)return'List the areas checked, then press Done';return''}
