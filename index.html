@@ -493,7 +493,7 @@ $('#exportBtn').onclick=()=>{
  $('#eGo',b).onclick=async()=>{const f=$$('.cks input',b).filter(c=>c.checked).map(c=>c.value);if(!f.length){$('#eMsg').textContent='Pick at least one column.';return}ls.set('avinv.expFields',f);
   const list=($('input[name=sc]:checked',b).value==='f'?filtered():S.items).slice().sort((x,y)=>cmp(x.building,y.building)||cmp(x.room,y.room)||cmp(x.type,y.type));
   const rows=list.map(it=>{const o={};f.forEach(k=>{const L=FIELDS.find(x=>x[0]===k)[1];
-   if(k==='photos')SLOTS.forEach(([s,l])=>o['Photo – '+l]=photoLink(it.photos&&it.photos[s]));
+   if(k==='photos')SLOTS.forEach(([s,l])=>{const p=it.photos&&it.photos[s];o['Photo – '+l]=!p?'':p.path?'View in app':photoLink(p)});
    else if(k==='createdAt')o[L]=it.createdAt?new Date(it.createdAt).toLocaleString():'';
    else if(k==='serial')o[L]=it.serialNA?'N/A':it.serial||'';else if(k==='model')o[L]=it.modelNA?'N/A':it.model||'';else o[L]=it[k]||''});return o});
   const name='AV-Inventory-'+new Date().toISOString().slice(0,10);let blob,fn;
