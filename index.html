@@ -203,7 +203,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div><h1>AV Inventory</h1><small>Campus AV gear and weekly checks</small></div>
  </div>
  <div class="mode" id="mode"><span class="dot"></span><span id="modeTxt">Starting…</span></div>
- <button class="ibtn" id="ghBtn" hidden>GitHub settings</button>
+ <button class="ibtn" id="ghBtn" hidden>Access token</button>
  <button class="ibtn" id="refreshBtn" hidden>Refresh</button>
  <nav class="tabs" role="tablist">
   <button role="tab" data-tab="checks" aria-selected="true">Weekly checks</button>
@@ -336,7 +336,9 @@ const b64enc=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.le
 const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g,'')),c=>c.charCodeAt(0)));
 const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)});
 const P={items:'data/inventory.json',logs:'data/weekly-checks.json',status:'data/check-status.json'};
-const G={cfg:ls.get('avinv.gh',null),
+// Where the app saves its data. Fixed here on purpose: techs only enter a token. Change these if the data repo moves.
+const GH_REPO={owner:'JoPhuzz',repo:'AV-Inventory-System',branch:'main'};
+const G={cfg:(t=>t&&t.token?{...GH_REPO,token:t.token}:null)(ls.get('avinv.gh',null)),
  base(){return `https://api.github.com/repos/${encodeURIComponent(this.cfg.owner)}/${encodeURIComponent(this.cfg.repo)}/contents/`},
  hdr(){return{Authorization:'Bearer '+this.cfg.token,Accept:'application/vnd.github+json'}},
  async get(path){return fetch(this.base()+path+'?ref='+encodeURIComponent(this.cfg.branch),{headers:this.hdr(),cache:'no-store'})},
@@ -388,34 +390,29 @@ async function initClaude(){
 /* ---------- GitHub mode ---------- */
 async function initGitHub(){
  S.mode='github';$('#ghBtn').hidden=false;
- if(!G.cfg){setMode('GitHub not connected','warn');S.ready=false;renderAll();openSettings();return}
+ if(!G.cfg){setMode('Not connected','warn');S.ready=false;renderAll();openSettings();return}
  $('#refreshBtn').hidden=false;await loadGitHub();
 }
 async function loadGitHub(){
  setMode('Loading from GitHub…','');
  try{const[a,b,c]=await Promise.all([G.read(P.items,[]),G.read(P.logs,[]),G.read(P.status,{})]);
-  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;setMode('GitHub · '+G.cfg.owner+'/'+G.cfg.repo);renderAll()}
- catch(e){setMode('GitHub error','warn');toast(e.message);S.ready=false;renderAll()}
+  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;setMode('Connected');renderAll()}
+ catch(e){const bad=/ 40[13] /.test(e.message);setMode(bad?'Access token not working':'Can\'t reach GitHub','warn');toast(bad?'The access token is wrong or has expired. Tap Access token at the top to enter a new one.':'Couldn\'t load the inventory. Check the connection, then tap Refresh.');S.ready=false;renderAll()}
 }
 function openSettings(){
- const c=G.cfg||{owner:'JoPhuzz',repo:'AV-Inventory-System',branch:'main',token:''};
- const b=openOv('Connect to GitHub',`<p class="note" style="margin-top:0">Inventory, weekly checks and photos are saved as files in this repo. Use a <b>private</b> repo and a fine-grained token limited to it, with Contents set to read and write. The token is kept in this browser only.</p>
- <div class="grid" style="display:grid;gap:12px;margin-top:14px">
- <label class="f">Owner (user or org)<input class="t" id="gOwner" value="${h(c.owner)}" autocomplete="off"></label>
- <label class="f">Repository<input class="t" id="gRepo" value="${h(c.repo)}" autocomplete="off"></label>
- <label class="f">Branch<input class="t" id="gBranch" value="${h(c.branch)}" autocomplete="off"></label>
- <label class="f">Access token<input class="t" id="gToken" type="password" value="${h(c.token)}" autocomplete="off"></label></div>
+ const b=openOv('Access token',`<p class="note" style="margin-top:0">Paste the access token you were given. It's saved in this browser only, so you enter it once per device. Ask your admin for a new one if it stops working.</p>
+ <label class="f" style="margin-top:14px">Access token<input class="t" id="gToken" type="password" autocomplete="off" placeholder="${G.cfg?'A token is saved. Paste a new one to replace it':'github_pat_…'}"></label>
  <p class="note" id="gMsg" role="status"></p>
- <div class="actions">${G.cfg?'<button class="btn ghost" id="gForget">Disconnect this device</button>':''}<button class="btn" id="gSave">Save and connect</button></div>`);
- $('#gSave',b).onclick=async()=>{const n={owner:$('#gOwner').value.trim(),repo:$('#gRepo').value.trim(),branch:$('#gBranch').value.trim()||'main',token:$('#gToken').value.trim()};
-  if(!n.owner||!n.repo||!n.token){$('#gMsg').textContent='Owner, repository and token are all needed.';return}
+ <div class="actions">${G.cfg?'<button class="btn ghost" id="gForget">Remove from this device</button>':''}<button class="btn" id="gSave">Save and connect</button></div>`);
+ $('#gToken',b).focus();
+ $('#gSave',b).onclick=async()=>{const token=$('#gToken').value.trim();if(!token){$('#gMsg').textContent='Paste the token first.';return}
   $('#gMsg').textContent='Checking…';
-  try{const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(n.owner)}/${encodeURIComponent(n.repo)}`,{headers:{Authorization:'Bearer '+n.token,Accept:'application/vnd.github+json'}});
-   if(!r.ok)throw new Error(r.status===404?'Repo not found, or the token can\'t see it.':'GitHub said '+r.status+'.');
-   const j=await r.json();if(j.permissions&&!j.permissions.push)throw new Error('This token can read the repo but can\'t write to it.');
-   G.cfg=n;ls.set('avinv.gh',n);$('#refreshBtn').hidden=false;closeOv();await loadGitHub();toast(j.private?'Connected':'Connected. Note: this repo is public, so serial numbers and photos are visible to anyone.')}
+  try{const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(GH_REPO.owner)}/${encodeURIComponent(GH_REPO.repo)}`,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+   if(!r.ok)throw new Error(r.status===401?'That token isn\'t valid, or it has expired.':r.status===404?'That token doesn\'t have access to the inventory.':'GitHub said '+r.status+'. Try again.');
+   const j=await r.json();if(j.permissions&&!j.permissions.push)throw new Error('That token can view the inventory but can\'t save to it.');
+   G.cfg={...GH_REPO,token};ls.set('avinv.gh',{token});$('#refreshBtn').hidden=false;closeOv();await loadGitHub();toast('Connected')}
   catch(e){$('#gMsg').textContent=e.message}};
- const f=$('#gForget',b);if(f)f.onclick=()=>{G.cfg=null;try{localStorage.removeItem('avinv.gh')}catch(e){}S.ready=false;S.items=[];S.logs=[];S.status={};closeOv();setMode('GitHub not connected','warn');$('#refreshBtn').hidden=true;renderAll()};
+ const f=$('#gForget',b);if(f)f.onclick=()=>{G.cfg=null;try{localStorage.removeItem('avinv.gh')}catch(e){}S.ready=false;S.items=[];S.logs=[];S.status={};closeOv();setMode('Not connected','warn');$('#refreshBtn').hidden=true;renderAll()};
 }
 $('#ghBtn').onclick=openSettings;$('#refreshBtn').onclick=loadGitHub;
 
@@ -431,7 +428,7 @@ function renderInv(){
  const nBad=S.items.filter(i=>BADC.includes(i.condition)).length;
  $('#chips').innerHTML=(nBad?`<button class="chip attn ${S.attn?'on':''}" data-attn="1">Needs attention<b>${nBad}</b></button>`:'')+`<button class="chip ${S.type?'':'on'}" data-type="">All <b>${S.items.length}</b></button>`+[...TYPES,...extra].filter(t=>counts[t]).map(t=>`<button class="chip ${S.type===t?'on':''}" data-type="${h(t)}">${h(t)}<b>${counts[t]}</b></button>`).join('');
  const L=$('#invList');
- if(!S.ready){$('#invCount').textContent=S.mode==='github'&&!G.cfg?'Connect GitHub to load the inventory':'Loading…';L.innerHTML=`<div class="empty"><b>${S.mode==='github'&&!G.cfg?'Not connected yet':'Loading inventory…'}</b>${S.mode==='github'&&!G.cfg?'Open GitHub settings at the top to connect a repo.':''}</div>`;return}
+ if(!S.ready){$('#invCount').textContent=S.mode==='github'&&!G.cfg?'Enter the access token to load the inventory':'Loading…';L.innerHTML=`<div class="empty"><b>${S.mode==='github'&&!G.cfg?'Not connected yet':'Loading inventory…'}</b>${S.mode==='github'&&!G.cfg?'Tap Access token at the top and paste your token.':''}</div>`;return}
  const list=filtered();
  const bl=new Set(S.items.map(i=>i.building).filter(Boolean)).size;
  $('#invCount').textContent=`${S.items.length} item${S.items.length===1?'':'s'} logged across ${bl} building${bl===1?'':'s'}`;
@@ -460,7 +457,7 @@ function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
  <div class="pics">${SLOTS.filter(([k])=>k!=='tag'||it.cuTag||(it.photos&&it.photos.tag)).map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
  <div class="actions" id="itAct"><button class="btn del" id="itDel">Delete</button><button class="btn" id="itEdit">Edit</button></div>`);
  SLOTS.forEach(([k])=>{const p=it.photos&&it.photos[k],el=$(`[data-slot="${k}"]`,b);if(!p)return;
-  if(p.path){if(G.cfg)ghImg(p.path,el);else el.textContent='Connect GitHub to view'}
+  if(p.path){if(G.cfg)ghImg(p.path,el);else el.textContent='Enter the access token to view'}
   else{const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/')){el.innerHTML='';const i=new Image();i.alt='';i.src=u;i.onerror=()=>el.textContent='Preview unavailable';el.append(i)}}});
  b.querySelector('.pics').addEventListener('click',e=>{const t=e.target.closest('[data-view],.im[data-slot]');if(!t)return;const k=t.dataset.view||t.dataset.slot;if(it.photos&&it.photos[k])openPhoto(it,k)});
  function gate(what,then){const A=$('#itAct',b);A.innerHTML=`<form class="gate" id="gateF"><label class="f">Admin password to ${what}<input class="t" id="gPw" type="password" inputmode="numeric" autocomplete="off"></label><button type="button" class="btn ghost" id="gNo">Cancel</button><button class="btn">Unlock</button><p class="msg" id="gMsg" role="alert"></p></form>`;
@@ -566,7 +563,7 @@ function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};$
  $('#fCU').checked=!!it.cuTag;$('#fCUTag').value=it.assetTag||'';$('#cuWrap').hidden=!it.cuTag;$('#formTitle').textContent='Edit item';$('#cancelEdit').hidden=false;$('#saveBtn').textContent='Save changes';syncSub(it.subtype||'');renderShots();showTab('input');scrollTo(0,0)}
 $('#cancelEdit').onclick=resetForm;$('#clearForm').onclick=resetForm;
 $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
- if(!canWrite()){toast(S.mode==='github'?'Connect GitHub first.':'The shared database isn\'t available.');return}
+ if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the top).':'The shared database isn\'t available.');return}
  const r=formRec(),miss=[];if(!r.type||!r.typeOk)miss.push('item type');
  if(subLabel(r.type)&&!r.subtype)miss.push(r.type==='Other'?'what kind of item':'accessory type');if(!r.make&&!r.model)miss.push(r.modelNA?'make':'make or model');if(r.modelNA&&!r.description)miss.push('description (required when Model is N/A)');if(!r.condition)miss.push('condition');else if(BADC.includes(r.condition)&&!r.issue)miss.push("what's wrong with it");if(r.cuTag&&!r.assetTag)miss.push('CU asset tag number');if(!r.serial&&!r.serialNA)miss.push('serial number (or tick N/A)');if(!r.building)miss.push('building');if(!r.room)miss.push('storage / room #');
  const noPic=activeSlots().filter(([k])=>!S.photos[k]&&!S.keep[k]).map(([,l])=>(l.startsWith('CU')?l:l.toLowerCase())+' photo');miss.push(...noPic);
@@ -629,7 +626,7 @@ function problem(c){if(!c.state)return'Press Home or Not home';if(c.state==='hom
  if(c.reason==='rented'&&(!c.client.trim()||!c.dept.trim()))return'Enter the client\'s full name and department';
  if(c.reason==='unfound'&&!c.done)return'List the areas checked, then press Done';return''}
 $('#completeBtn').onclick=async()=>{
- if(!canWrite()){toast(S.mode==='github'?'Connect GitHub first.':'The shared database isn\'t available.');return}
+ if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the top).':'The shared database isn\'t available.');return}
  const marked=CHECKS.filter(a=>cs[a.id].ini.trim());if(!marked.length){toast('Enter your initials on the items you checked.');return}
  const bad=marked.map(a=>[a,problem(cs[a.id])]).filter(x=>x[1]);
  if(bad.length){bad.forEach(([a])=>$(`.ck-row[data-id="${a.id}"]`).classList.add('bad'));openOv('Finish these first',`<div class="lg">${bad.map(([a,p])=>`<div class="it"><div class="nm">${h(a.name)}</div><div class="en">${h(p)}</div></div>`).join('')}</div><div class="actions"><button class="btn" id="bOk">Got it</button></div>`);$('#bOk').onclick=()=>{closeOv();$('.ck-row.bad').scrollIntoView({block:'center'})};return}

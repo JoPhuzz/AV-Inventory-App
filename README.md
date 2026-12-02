@@ -7,8 +7,10 @@ This repo holds only the app. Inventory records, weekly check logs and photos ar
 ## Setting up a phone or computer
 
 1. Open the app's GitHub Pages link.
-2. Tap **GitHub settings** at the top. The owner, repository and branch are filled in.
-3. Paste the access token you were given and tap **Save and connect**. This is only needed once per browser.
+2. The **Access token** box opens on first use (or tap **Access token** at the top).
+3. Paste the token you were given and tap **Save and connect**. This is only needed once per browser.
+
+Where the data is saved is set in the app's code (`GH_REPO` in `index.html`), not on each device.
 
 ## Weekly checks with QR codes
 
