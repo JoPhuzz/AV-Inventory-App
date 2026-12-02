@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AV Inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working tool for AV techs; terse, sure, fast on a phone in a storage room.
+   IDEA: an equipment rack panel and asset tag: steel faceplate, black labels, one red alarm.
+   PICTURE: the working lists themselves: inventory rows and the weekly check panel.
+   COLOUR and TYPE: steel ground, black ink, white cards, alarm red for Not home; Inter Tight + Inter.
+   LAYOUT: black header band, tabs (bottom bar on phones), one column of panels up to 1100px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#d5dbe0,#16191c);--card:light-dark(#ffffff,#1f2428);--ink:light-dark(#0e1114,#eef1f3);
+--mute:light-dark(#56606a,#9aa5ae);--line:light-dark(#bcc5cd,#353c42);--soft:light-dark(#eef1f3,#262c31);
+--red:light-dark(#d81f14,#ff5546);--redsoft:light-dark(#fde8e6,#3a1d1b);--hdr:#0b0d0f;--ok:light-dark(#0e1114,#eef1f3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,h4{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.top{background:var(--hdr);color:#fff;padding:14px max(4vw,16px)}
+.top .in{max-width:1100px;margin:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand svg{flex:none}
+.brand h1{font-size:22px;letter-spacing:-.01em}
+.brand small{display:block;color:#9aa5ae;font-size:13px;font-family:Inter}
+.mode{display:flex;align-items:center;gap:8px;font-size:13px;color:#cfd6dc}
+.mode .dot{width:9px;height:9px;border-radius:50%;background:#7d8a94}
+.mode.ok .dot{background:#fff}.mode.warn .dot{background:#ff5546}
+.ibtn{background:transparent;border:1px solid #3a4248;color:#fff;border-radius:8px;min-height:40px;padding:0 12px;font-size:14px}
+.tabs{display:flex;gap:4px;background:#1a1e22;border-radius:10px;padding:4px}
+.tabs button{border:0;background:transparent;color:#cfd6dc;min-height:40px;padding:0 16px;border-radius:7px;font-weight:600;font-size:15px}
+.tabs button[aria-selected=true]{background:#fff;color:#0b0d0f}
+main{max-width:1100px;margin:auto;padding:22px max(4vw,16px)}
+.view{display:none}.view.on{display:block}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.ph{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ph h2{font-size:32px;letter-spacing:-.02em;margin-right:auto}
+.ph p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.btn{min-height:44px;padding:0 18px;border-radius:9px;border:1px solid var(--ink);background:var(--ink);color:var(--card);font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.del{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.gate{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;width:100%}.gate label{flex:1 1 200px}.gate .msg{flex-basis:100%;margin:0;color:var(--red);font-size:14px;font-weight:600;min-height:1em}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.search{display:flex;align-items:center;gap:10px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:0 14px}
+.search input{border:0;background:transparent;min-height:50px;width:100%;font-size:17px;outline:0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;flex:1 1 300px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:36px;padding:0 12px;font-size:14px;white-space:nowrap}
+.chip b{color:var(--mute);font-weight:600;margin-left:4px}
+.chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.chip.on b{color:inherit;opacity:.7}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:none}
+.seg button{border:0;background:var(--card);min-height:38px;padding:0 12px;font-size:14px}
+.seg button.on{background:var(--ink);color:var(--card)}
+.grp{margin-top:18px}
+.grp>h3{font-size:20px;display:flex;align-items:baseline;gap:8px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.grp>h3 span,.grp h4 span{font:500 13px Inter;color:var(--mute)}
+.grp h4{font-size:15px;color:var(--mute);margin:12px 0 4px;display:flex;gap:8px;align-items:baseline}
+.item{display:grid;grid-template-columns:150px minmax(0,1.4fr) minmax(0,1fr) auto;gap:4px 14px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:12px 4px;min-height:52px}
+.item:hover{background:var(--soft)}
+.tb{font-size:12px;font-weight:600;border:1px solid var(--ink);border-radius:4px;padding:2px 6px;justify-self:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mm{font-weight:600}.mm small{display:block;font-weight:400;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sn{font:500 14px ui-monospace,Menlo,monospace;color:var(--mute);overflow-wrap:anywhere}
+.pc{font-size:13px;color:var(--mute);white-space:nowrap}
+.flag{display:inline-block;vertical-align:2px;margin-left:6px;font-size:11px;font-weight:700;color:#fff;background:var(--red);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.chip.attn{border-color:var(--red);color:var(--red)}.chip.attn.on{background:var(--red);color:#fff;border-color:var(--red)}
+.empty{text-align:center;padding:40px 16px;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+form .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.full{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
+label.f em{font-style:normal;font-weight:400;color:var(--mute);font-size:13px}
+select.t{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:40px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat}
+input.t,textarea.t,select.t{border:1px solid var(--line);background-color:var(--soft);border-radius:9px;min-height:48px;padding:10px 12px;font-size:16px;font-weight:400;width:100%}
+textarea.t{min-height:80px;resize:vertical}
+input.t:disabled{opacity:.5}
+.srow{display:flex;gap:10px;align-items:center}
+.srow input.t{flex:1}
+.na{display:flex;align-items:center;gap:8px;font-weight:500;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:9px;white-space:nowrap}
+.na input{width:20px;height:20px;accent-color:var(--ink)}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:14px;margin:0}
+legend{font-family:"Inter Tight";font-weight:700;padding:0 6px}
+.dup{background:var(--redsoft);color:var(--red);border:1px solid var(--red);border-radius:9px;padding:10px 12px;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dup[hidden]{display:none}
+.link{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font-weight:600;min-height:32px}
+.shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.shot{position:relative;aspect-ratio:4/3;border:2px dashed var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;font-weight:600;font-size:14px;overflow:hidden;cursor:pointer;background:var(--soft)}
+.shot small{font-weight:400;color:var(--mute);font-size:13px}
+.shot input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot .cap{position:absolute;left:6px;bottom:6px;background:var(--hdr);color:#fff;font-size:12px;padding:2px 7px;border-radius:4px;z-index:1}
+.shot.has{border-style:solid;border-color:var(--ink)}
+.actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.ckhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.cat{margin-top:22px}
+.cat>h3{font-size:22px;letter-spacing:-.01em;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.cat h4{font-size:14px;color:var(--mute);margin:14px 0 2px;text-transform:none}
+.ck-row{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:6px 14px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.ck-row.bad{background:var(--redsoft);box-shadow:-8px 0 0 var(--redsoft),8px 0 0 var(--redsoft)}
+.ini{border:2px solid var(--ink);border-radius:8px;min-height:48px;width:100%;text-align:center;font:700 17px "Inter Tight";text-transform:uppercase;background:var(--card);padding:0 4px}
+.ini::placeholder{font:500 13px Inter;text-transform:none;color:var(--mute)}
+.nm{font-weight:600;font-size:16px}
+.sub,.hm,.last{font-size:13px;color:var(--mute)}
+.last{margin-top:2px}.last.out{color:var(--red)}
+.hb{display:flex;gap:6px}
+.hb button,.reasons button{min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:var(--card);font-weight:600;font-size:14px;padding:0 12px;white-space:nowrap}
+.hb button:disabled{opacity:.3;cursor:not-allowed;border-style:dashed}
+.hb .b-home.on{background:var(--ok);color:var(--card)}
+.hb .b-out{border-color:var(--red);color:var(--red)}
+.hb .b-out.on{background:var(--red);color:#fff}
+.stamp{grid-column:2/-1;font-size:13px}
+.out{grid-column:2/-1;display:flex;flex-direction:column;gap:10px;border-left:3px solid var(--red);padding:4px 0 4px 12px}
+.reasons{display:flex;flex-wrap:wrap;gap:6px}
+.reasons button{border-color:var(--line);font-weight:500}
+.reasons button.on{border-color:var(--red);background:var(--red);color:#fff}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pair label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+.pair input{border:1px solid var(--line);background:var(--soft);border-radius:8px;min-height:44px;padding:0 10px;font-size:16px;font-weight:400}
+.areas .q{font-weight:600;font-size:14px;margin-bottom:6px}
+.alist{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.b-done{min-height:44px;border-radius:8px;border:0;background:var(--ink);color:var(--card);font-weight:600;padding:0 22px}
+.areas-done{font-size:14px}
+.complete{margin-top:24px;padding-top:16px;border-top:2px solid var(--ink);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.complete p{margin:0 auto 0 0;font-size:14px;color:var(--mute)}
+.complete .btn{transition:box-shadow .3s}.complete.flash .btn{box-shadow:0 0 0 4px var(--red)}
+.pill{position:fixed;right:20px;bottom:20px;z-index:30;display:flex;align-items:center;gap:8px;background:var(--hdr);color:#fff;border:0;border-radius:999px;min-height:44px;padding:0 16px 0 8px;font-weight:600;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.pill .n{background:var(--red);border-radius:999px;min-width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;padding:0 7px}
+.pill[hidden]{display:none}
+.ov{position:fixed;inset:0;background:rgba(5,7,9,.55);display:flex;align-items:flex-start;justify-content:center;padding:5vh 16px;z-index:50;overflow-y:auto}
+.ov[hidden]{display:none}
+.sheet{background:var(--card);border-radius:14px;width:min(760px,100%);padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.sheet .sh{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sheet .sh h2{font-size:24px;margin-right:auto}
+.x{border:1px solid var(--line);background:transparent;border-radius:8px;width:44px;height:44px;font-size:22px;line-height:1}
+dl.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 14px;margin:0}
+dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.pics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.pic{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.pic .im{aspect-ratio:4/3;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic a,.pic span{padding:8px 10px;font-size:14px;font-weight:600;color:inherit}
+.pic span{color:var(--mute);font-weight:400}
+.cks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cks label{display:flex;gap:10px;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px}
+.cks input,.radio input{width:20px;height:20px;accent-color:var(--ink)}
+.radio{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px}.radio label{display:flex;gap:8px;align-items:center;min-height:44px}
+.wk{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:14px 4px;min-height:56px}
+.wk:hover{background:var(--soft)}.wk b{font-family:"Inter Tight";font-size:17px}.wk span{color:var(--mute);font-size:14px;white-space:nowrap}
+.lg h3{font-size:18px;margin:18px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--ink)}
+.lg .it{padding:8px 0;border-bottom:1px solid var(--line)}
+.lg .it .nm{font-size:15px}
+.lg .en{font-size:14px;margin-top:2px}.lg .en.out b{color:var(--red)}
+.lg .none{font-size:13px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+.warnbox{background:var(--redsoft);border:1px solid var(--red);border-radius:10px;padding:14px;margin-bottom:16px}
+.warnbox b{color:var(--red)}
+.cam{position:relative;width:min(100%,420px);aspect-ratio:1;background:#000;border-radius:12px;overflow:hidden;margin:0 auto}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.aim{position:absolute;inset:16%;border:3px solid rgba(255,255,255,.85);border-radius:12px;pointer-events:none}
+.bar2{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:10px 0 4px}.bar2 i{display:block;height:100%;background:var(--red);width:0}
+.sstep{font-weight:600;margin:12px 0 0}.sstep .note{font-weight:400}
+.mth{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--ink);border-radius:4px;padding:0 6px;margin:0 2px}.mth.sc{background:var(--ink);color:var(--card)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--hdr);color:#fff;padding:12px 18px;border-radius:10px;font-weight:500;z-index:60;max-width:calc(100% - 32px);box-shadow:0 8px 30px rgba(0,0,0,.3);transition:opacity .2s}
+.toast[hidden]{display:none}
+@media (max-width:760px){
+ .top .tabs{position:fixed;left:0;right:0;bottom:0;border-radius:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:40;background:var(--hdr);border-top:1px solid #2a3035}
+ .tabs button{flex:1;padding:0 4px;font-size:14px;min-height:48px}
+ .ph h2{font-size:28px}
+ .item{grid-template-columns:minmax(0,1fr) auto;padding:12px 2px}
+ .item .tb{grid-column:1/-1}.item .sn{grid-column:1}.item .pc{grid-column:2;grid-row:2}
+ form .grid,.pair,.cks{grid-template-columns:minmax(0,1fr)}
+ .ck-row{grid-template-columns:72px minmax(0,1fr)}
+ .hb{grid-column:1/-1}.hb button{flex:1}
+ .stamp,.out{grid-column:1/-1}
+ .pill{right:12px;bottom:calc(72px + env(safe-area-inset-bottom))}
+ dl.kv{grid-template-columns:110px minmax(0,1fr)}
+ .shots,.pics{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .toast{bottom:150px}
+}
+@media (max-width:420px){.pair{grid-template-columns:minmax(0,1fr)}.shot{font-size:13px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+ <div class="brand">
+  <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect x="1" y="6" width="36" height="26" rx="3" fill="#d5dbe0"/><rect x="4" y="9" width="30" height="20" rx="1.5" fill="#0b0d0f"/><circle cx="10" cy="19" r="3.2" fill="#d5dbe0"/><rect x="16" y="14" width="14" height="2.4" rx="1" fill="#d5dbe0"/><rect x="16" y="18" width="10" height="2.4" rx="1" fill="#7d8a94"/><rect x="16" y="22" width="12" height="2.4" rx="1" fill="#7d8a94"/><circle cx="30.5" cy="23.2" r="1.6" fill="#ff5546"/></svg>
+  <div><h1>AV Inventory</h1><small>Campus AV gear and weekly checks</small></div>
+ </div>
+ <div class="mode" id="mode"><span class="dot"></span><span id="modeTxt">Starting…</span></div>
+ <button class="ibtn" id="ghBtn" hidden>GitHub settings</button>
+ <button class="ibtn" id="refreshBtn" hidden>Refresh</button>
+ <nav class="tabs" role="tablist">
+  <button role="tab" data-tab="checks" aria-selected="true">Weekly checks</button>
+  <button role="tab" data-tab="input" aria-selected="false">Input items</button>
+  <button role="tab" data-tab="inventory" aria-selected="false">Inventory</button>
+ </nav>
+</div></header>
+
+<main>
+<section class="view" id="v-inventory">
+ <div class="ph"><div><h2>Inventory log</h2><p id="invCount">Loading…</p></div>
+  <button class="btn ghost" id="exportBtn">Export to Excel</button></div>
+ <div class="panel">
+  <label class="search"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+   <input id="q" type="search" placeholder="Search make, model, serial, type or location" autocomplete="off" aria-label="Search inventory"></label>
+  <div class="bar"><div class="chips" id="chips"></div>
+   <div class="seg" role="group" aria-label="Group by"><button data-g="loc" class="on">By location</button><button data-g="type">By item type</button></div></div>
+  <div id="invList"></div>
+ </div>
+</section>
+
+<section class="view" id="v-input">
+ <div class="ph"><div><h2 id="formTitle">Input items</h2><p>Log a piece of gear. Serial numbers are checked so nothing gets logged twice.</p></div></div>
+ <form class="panel" id="itemForm" novalidate>
+  <div class="grid">
+   <label class="f full">Item type <em>Pick one from the list</em>
+    <select class="t" id="fType" required><option value="">Select an item type…</option></select></label>
+   <div class="full" id="subWrap" hidden><label class="f"><span id="subLab">Accessory type</span> <em>Pick one, or add a new one at the bottom of the list</em>
+    <select class="t" id="fSub"></select></label>
+    <label class="f" id="subNewWrap" hidden style="margin-top:10px">Type the new one <em>It gets added to the list for everyone</em><input class="t" id="fSubNew" autocomplete="off" placeholder="e.g. Mic clip"></label></div>
+   <label class="f">Make <em>Who made it</em><input class="t" id="fMake" autocomplete="off" placeholder="e.g. Shure"></label>
+   <div><label class="f" for="fModel">Model <em>Model name or number</em></label>
+    <div class="srow" style="margin-top:6px"><input class="t" id="fModel" autocomplete="off" placeholder="e.g. ULXD2/SM58"><label class="na"><input type="checkbox" id="fModelNA"> N/A</label></div></div>
+   <div class="full"><label class="f" for="fSerial">Serial number</label>
+    <div class="srow" style="margin-top:6px"><input class="t" id="fSerial" autocomplete="off" autocapitalize="characters" placeholder="Serial number">
+     <label class="na"><input type="checkbox" id="fNA"> N/A</label></div></div>
+   <div class="full"><label class="na" style="display:inline-flex"><input type="checkbox" id="fCU"> CU Asset Tag</label>
+    <label class="f" id="cuWrap" hidden style="margin-top:10px">Asset tag number<input class="t" id="fCUTag" autocomplete="off" placeholder="Type the number on the CU tag"></label></div>
+   <div class="full dup" id="dupMsg" hidden><span>Already logged</span><span id="dupWhat" style="font-weight:400"></span><button type="button" class="link" id="dupView">View it</button></div>
+   <label class="f full">Description <em id="descHint">A short description of the item</em><textarea class="t" id="fDesc" rows="2" placeholder="e.g. Wireless handheld mic, black, with clip"></textarea></label>
+   <label class="f full">Condition <em>What shape is it in right now?</em>
+    <select class="t" id="fCond" required><option value="">Select a condition…</option></select></label>
+   <label class="f full" id="issueWrap" hidden>What's wrong? <em>Required for Needs repair and Broken, so the next tech knows</em><textarea class="t" id="fIssue" rows="2" placeholder="e.g. Crackles when the cable moves, battery door missing"></textarea></label>
+   <fieldset class="full"><legend>Location</legend>
+    <div class="grid"><label class="f">Building<input class="t" id="fBld" list="bldList" autocomplete="off" placeholder="e.g. AHSB"></label>
+    <label class="f">Storage / room #<input class="t" id="fRoom" autocomplete="off" placeholder="e.g. AV Storage #2201"></label></div>
+    <datalist id="bldList"></datalist></fieldset>
+   <fieldset class="full"><legend>Pictures</legend>
+    <div class="shots" id="shots"></div>
+    <p class="note">Front, back and item tag (the manufacturer's label) photos are required. The CU asset tag photo box appears, and is required, once a CU asset tag number is entered. Tap a box to take or choose a photo.</p></fieldset>
+  </div>
+  <div class="actions"><button type="button" class="btn ghost" id="cancelEdit" hidden>Cancel edit</button><button type="button" class="btn ghost" id="clearForm">Clear</button><button class="btn" id="saveBtn">Save item</button></div>
+ </form>
+</section>
+
+<section class="view on" id="v-checks">
+ <div class="ph"><div><h2>Weekly checks</h2><p id="weekNow"></p></div>
+  <button class="btn ghost" id="logBtn">Weekly checks log</button><button class="btn" id="scanBtn">Scan items</button></div>
+ <div class="panel"><p class="note" style="margin:0">Enter your initials beside each item you check. Home and Not home unlock once initials are in. Only items with initials are sent to the log.</p>
+  <div id="checks"></div>
+  <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn" id="completeBtn">Checks complete</button></div>
+ </div>
+ <p style="text-align:right;margin:10px 4px 0"><button class="link" id="labelsBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin: QR labels</button></p>
+</section>
+</main>
+
+<div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ovTitle"><div class="sh"><h2 id="ovTitle"></h2><button class="x" id="ovX" aria-label="Close">×</button></div><div id="ovBody"></div></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<button class="pill" id="pill" hidden><span class="n" id="pillN">0</span><span id="pillT">not sent ↓</span></button>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const fmtT=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const weekKey=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const weekLabel=k=>{const[y,m,d]=k.split('-').map(Number);const a=new Date(y,m-1,d),b=new Date(y,m-1,d+6),o={month:'short',day:'numeric'};return 'Week of '+a.toLocaleDateString([],o)+' – '+b.toLocaleDateString([],o)+', '+b.getFullYear()};
+
+// Starter picks for the follow-up field. Anything a tech adds is shared automatically from logged items.
+const SUBS={'Audio Accessory':['D.I. box','XLR Adapter (Male to Male)','XLR Adapter (Female to Female)','1/4 inch Adapter (Male to Male)','1/4 inch Adapter (Female to Female)'],'Computer Accessory':['Keyboard','Mouse'],'Microphone Accessory':['Mic Clip','Rechargeable Battery Pack','Microphone Battery Pack Charger','Microphone Stand'],'Speaker Accessory':['Speaker Stands']};
+const CONDS=[['New','Still in the box, or never deployed'],['Good','Works fine, normal wear'],['Fair','Works, but worn or rough'],['Needs repair','Works sometimes, or missing a part'],['Broken','Does not work. Do not send out']];
+const BADC=['Needs repair','Broken'];
+const ADMIN_PW='1234'; // admin password for editing and deleting items
+const TYPES=['Audio Accessory','Audio Interface','Cable','Camera','Computer','Computer Accessory','Computer Monitor','Digital Sign','Lectern','Microphone','Microphone Accessory','Mixer','Speaker','Speaker Accessory','Tool','Touch Pad','T.V.','Video Accessory','Video Conferencing System','Video Switcher','Other'];
+const BLDS=['AHSB','ED2N','NAC','Fitzsimons'];
+const SLOTS=[['front','Front'],['back','Back'],['itemtag','Item tag'],['tag','CU asset tag']];
+const FIELDS=[['type','Item type'],['make','Make'],['model','Model'],['serial','Serial number'],['assetTag','CU asset tag'],['subtype','Accessory / kind of item'],['condition','Condition'],['issue',"What's wrong"],['description','Description'],['building','Building'],['room','Storage / room #'],['photos','Photo links'],['createdAt','Date logged']];
+const A=(id,cat,sub,home,name,o={})=>({id,cat,sub,home,name,homeLabel:o.hl||'Home',detail:o.d||''});
+const LT='Laptop locker, Fitzsimons Building',ANC={hl:'Home/Charging',d:'2 microphones, 2 speaker stands, 2 microphone stands'};
+const CHECKS=[
+ ...[1,2,3,4,5,6].map(n=>A('laptop-'+n,'Laptops','',LT,'Laptop '+n)),
+ A('lect-ahsb-seal','Lecterns','AHSB','AHSB, AV Storage Room #2201','Wooden lectern with Anschutz seal on the front'),
+ A('lect-ahsb-1203','Lecterns','AHSB','AHSB, Conference Room #1203','White metal and wooden lectern'),
+ A('lect-ahsb-1204','Lecterns','AHSB','AHSB, Conference Room #1204','White metal and wooden lectern'),
+ A('lect-ahsb-2201w','Lecterns','AHSB','AHSB, AV Storage Room #2201','White metal and wooden lectern'),
+ A('lect-ed2n-1','Lecterns','ED2N','ED2N, AV Storage Room #1304','Wooden Lectern 1'),
+ A('lect-ed2n-2','Lecterns','ED2N','ED2N, AV Storage Room #1304','Wooden Lectern 2'),
+ A('lect-nac-3','Lecterns','NAC','NAC, AV Storage Room, 2nd floor','Wooden Lectern 3'),
+ A('lect-nac-4','Lecterns','NAC','NAC, AV Storage Room, 2nd floor','Wooden Lectern 4'),
+ A('anchor-1','Anchor Systems','','ED2N, AV Storage Room, 5th floor','Anchor Speakers set 1',ANC),
+ A('anchor-2','Anchor Systems','','ED2N, AV Storage Room, 5th floor','Anchor Speakers set 2',ANC),
+ A('pav-1','Portable AV Units','AHSB','AHSB, AV Storage Room #2201','Portable AV Unit 1'),
+ A('sign-1','Digital Sign','AHSB','AHSB, AV Storage Room #2200','Digital Sign & Remote'),
+];
+const CATS=[...new Set(CHECKS.map(a=>a.cat))];
+const REASONS=[['staged','Staged for an event'],['inuse','Currently in use'],['rented','Rented to client'],['unfound','Unfound']];
+const RL=Object.fromEntries(REASONS);
+
+const S={mode:null,ready:false,loaded:false,items:[],logs:[],status:{},q:'',type:'',attn:false,group:'loc',editing:null,photos:{},keep:{}};
+
+/* ---------- UI helpers ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3600)}
+function openOv(title,html){stopScan();$('#ovTitle').textContent=title;$('#ovBody').innerHTML=html;$('#ov').hidden=false;document.body.style.overflow='hidden';return $('#ovBody')}
+function closeOv(){stopScan();$('#ov').hidden=true;document.body.style.overflow=''}
+$('#ovX').onclick=closeOv;$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeOv()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeOv()});
+function setMode(txt,cls='ok'){$('#modeTxt').textContent=txt;$('#mode').className='mode '+cls}
+
+/* ---------- tabs ---------- */
+function showTab(t){if(!['inventory','input','checks'].includes(t))t='checks';$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));updatePill();if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}
+$$('.tabs button').forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);scrollTo(0,0)});
+addEventListener('hashchange',()=>{const m=location.hash.match(/^#item-([a-z0-9-]+)$/i);if(m){showTab('checks');openScanner(m[1]);return}showTab(location.hash.slice(1))});
+
+/* ---------- storage: base64 + GitHub ---------- */
+const b64enc=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.length;i+=32768)x+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(x)};
+const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)});
+const P={items:'data/inventory.json',logs:'data/weekly-checks.json',status:'data/check-status.json'};
+const G={cfg:ls.get('avinv.gh',null),
+ base(){return `https://api.github.com/repos/${encodeURIComponent(this.cfg.owner)}/${encodeURIComponent(this.cfg.repo)}/contents/`},
+ hdr(){return{Authorization:'Bearer '+this.cfg.token,Accept:'application/vnd.github+json'}},
+ async get(path){return fetch(this.base()+path+'?ref='+encodeURIComponent(this.cfg.branch),{headers:this.hdr(),cache:'no-store'})},
+ async read(path,fb){const r=await this.get(path);if(r.status===404)return{data:fb,sha:null};if(!r.ok)throw new Error('GitHub '+r.status+' reading '+path);
+  const j=await r.json();let txt=j.content;if(!txt&&j.git_url){const g=await fetch(j.git_url,{headers:this.hdr()});txt=(await g.json()).content}
+  return{data:txt?JSON.parse(b64dec(txt)):fb,sha:j.sha}},
+ put(path,content,sha,message){return fetch(this.base()+path,{method:'PUT',headers:{...this.hdr(),'Content-Type':'application/json'},body:JSON.stringify({message,content,branch:this.cfg.branch,...(sha?{sha}:{})})})},
+ async mutate(path,fb,fn,msg){for(let i=0;i<4;i++){const{data,sha}=await this.read(path,fb);const nd=fn(JSON.parse(JSON.stringify(data)));const r=await this.put(path,b64enc(JSON.stringify(nd,null,1)),sha,msg);
+  if(r.ok)return nd;if(r.status!==409&&r.status!==422)throw new Error('GitHub '+r.status+' saving '+path);await new Promise(z=>setTimeout(z,400+Math.random()*700))}throw new Error('GitHub was busy. Try again.')},
+ fileURL(path){return `https://github.com/${this.cfg.owner}/${this.cfg.repo}/blob/${this.cfg.branch}/${path}`}
+};
+
+let db=null,assets=null,downloads=null;
+const ST={
+ claude:{
+  saveItem:rec=>db.collection('items').doc(rec.id).set(rec),
+  deleteItem:id=>db.collection('items').doc(id).delete(),
+  async uploadPhoto(itemId,slot,blob){if(!assets)throw new Error('Your access level can\'t upload photos');const r=await assets.upload(blob);return{id:r.id,url:r.url}},
+  async submit(log,statuses){await db.collection('weeklogs').doc(log.id).set(log);for(const[k,v]of Object.entries(statuses))await db.collection('status').doc(k).set(v)},
+  async download(name,blob){if(!downloads)throw new Error('Downloads aren\'t available in this view');await downloads.save({filename:name,data:blob})}
+ },
+ github:{
+  async saveItem(rec){S.items=await G.mutate(P.items,[],a=>{const i=a.findIndex(x=>x.id===rec.id);i>=0?a[i]=rec:a.push(rec);return a},`${S.editing?'Update':'Add'} ${rec.type}: ${rec.make} ${rec.model}`.trim());renderInv()},
+  async deleteItem(id){S.items=await G.mutate(P.items,[],a=>a.filter(x=>x.id!==id),'Remove inventory item');renderInv()},
+  async uploadPhoto(itemId,slot,blob){const path=`photos/${itemId}-${slot}.jpg`;let sha=null;const ex=await G.get(path);if(ex.ok)sha=(await ex.json()).sha;
+   const r=await G.put(path,await blobB64(blob),sha,`Photo (${slot}) for item ${itemId}`);if(!r.ok)throw new Error('GitHub '+r.status+' uploading photo');return{path}},
+  async submit(log,statuses){S.logs=await G.mutate(P.logs,[],a=>{a.unshift(log);return a},`Weekly checks: ${log.entries.length} item(s)`);S.status=await G.mutate(P.status,{},m=>Object.assign(m,statuses),'Update check status');renderChecks(false)},
+  async download(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+ }
+};
+const store=()=>ST[S.mode];
+const canWrite=()=>S.ready&&(S.mode==='claude'?!!db:!!G.cfg);
+
+function photoLink(p){if(!p)return'';if(p.path&&G.cfg)return G.fileURL(p.path);const u=p.url||(p.id?'/_blob/'+p.id:'');if(/^https:\/\//.test(u))return u;if(u.startsWith('/_blob/'))return new URL(u,location.href).href;return''}
+
+/* ---------- Claude-hosted mode ---------- */
+async function initClaude(){
+ S.mode='claude';setMode('Connecting…','');
+ const use=n=>claude.use(n).catch(()=>null);
+ [db,assets,downloads]=await Promise.all([use('db'),use('assets'),use('downloads')]);
+ if(!db){setMode('Sign in to see shared data','warn');S.ready=false;renderAll();return}
+ const tm=setTimeout(()=>{if(!S.loaded)setMode('Data can\'t be reached yet','warn')},10000);
+ db.collection('items').onSnapshot(s=>{S.items=s.docs.map(d=>({...d.data(),id:d.id}));S.ready=true;if(!s.metadata.fromCache&&!S.loaded){S.loaded=true;clearTimeout(tm);setMode('Shared database · live')}renderInv()},
+  e=>{clearTimeout(tm);setMode(e.code==='revoked'?'Access changed':'Couldn\'t load data','warn')});
+ db.collection('weeklogs').orderBy('at','desc').limit(1000).onSnapshot(s=>{S.logs=s.docs.map(d=>({...d.data(),id:d.id}))},()=>{});
+ db.collection('status').onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());S.status=m;renderChecks(false)},()=>{});
+}
+
+/* ---------- GitHub mode ---------- */
+async function initGitHub(){
+ S.mode='github';$('#ghBtn').hidden=false;
+ if(!G.cfg){setMode('GitHub not connected','warn');S.ready=false;renderAll();openSettings();return}
+ $('#refreshBtn').hidden=false;await loadGitHub();
+}
+async function loadGitHub(){
+ setMode('Loading from GitHub…','');
+ try{const[a,b,c]=await Promise.all([G.read(P.items,[]),G.read(P.logs,[]),G.read(P.status,{})]);
+  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;setMode('GitHub · '+G.cfg.owner+'/'+G.cfg.repo);renderAll()}
+ catch(e){setMode('GitHub error','warn');toast(e.message);S.ready=false;renderAll()}
+}
+function openSettings(){
+ const c=G.cfg||{owner:'JoPhuzz',repo:'AV-Inventory-System',branch:'main',token:''};
+ const b=openOv('Connect to GitHub',`<p class="note" style="margin-top:0">Inventory, weekly checks and photos are saved as files in this repo. Use a <b>private</b> repo and a fine-grained token limited to it, with Contents set to read and write. The token is kept in this browser only.</p>
+ <div class="grid" style="display:grid;gap:12px;margin-top:14px">
+ <label class="f">Owner (user or org)<input class="t" id="gOwner" value="${h(c.owner)}" autocomplete="off"></label>
+ <label class="f">Repository<input class="t" id="gRepo" value="${h(c.repo)}" autocomplete="off"></label>
+ <label class="f">Branch<input class="t" id="gBranch" value="${h(c.branch)}" autocomplete="off"></label>
+ <label class="f">Access token<input class="t" id="gToken" type="password" value="${h(c.token)}" autocomplete="off"></label></div>
+ <p class="note" id="gMsg" role="status"></p>
+ <div class="actions">${G.cfg?'<button class="btn ghost" id="gForget">Disconnect this device</button>':''}<button class="btn" id="gSave">Save and connect</button></div>`);
+ $('#gSave',b).onclick=async()=>{const n={owner:$('#gOwner').value.trim(),repo:$('#gRepo').value.trim(),branch:$('#gBranch').value.trim()||'main',token:$('#gToken').value.trim()};
+  if(!n.owner||!n.repo||!n.token){$('#gMsg').textContent='Owner, repository and token are all needed.';return}
+  $('#gMsg').textContent='Checking…';
+  try{const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(n.owner)}/${encodeURIComponent(n.repo)}`,{headers:{Authorization:'Bearer '+n.token,Accept:'application/vnd.github+json'}});
+   if(!r.ok)throw new Error(r.status===404?'Repo not found, or the token can\'t see it.':'GitHub said '+r.status+'.');
+   const j=await r.json();if(j.permissions&&!j.permissions.push)throw new Error('This token can read the repo but can\'t write to it.');
+   G.cfg=n;ls.set('avinv.gh',n);$('#refreshBtn').hidden=false;closeOv();await loadGitHub();toast(j.private?'Connected':'Connected. Note: this repo is public, so serial numbers and photos are visible to anyone.')}
+  catch(e){$('#gMsg').textContent=e.message}};
+ const f=$('#gForget',b);if(f)f.onclick=()=>{G.cfg=null;try{localStorage.removeItem('avinv.gh')}catch(e){}S.ready=false;S.items=[];S.logs=[];S.status={};closeOv();setMode('GitHub not connected','warn');$('#refreshBtn').hidden=true;renderAll()};
+}
+$('#ghBtn').onclick=openSettings;$('#refreshBtn').onclick=loadGitHub;
+
+/* ---------- inventory log ---------- */
+function filtered(){const toks=norm(S.q).split(' ').filter(Boolean);
+ return S.items.filter(it=>{if(S.type&&it.type!==S.type)return false;if(S.attn&&!BADC.includes(it.condition))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,it.condition,it.issue].join(' '));return toks.every(t=>hay.includes(t))})}
+const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
+function itemRow(it){const n=SLOTS.filter(([k])=>it.photos&&it.photos[k]).length;
+ return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h([it.make,it.model].filter(Boolean).join(' ')||it.subtype||'Unnamed item')}${BADC.includes(it.condition)?`<span class="flag">${h(it.condition)}</span>`:''}<small>${h([it.subtype,it.description].filter(Boolean).join(' · '))}</small></span><span class="sn">${it.serialNA?'No serial':'SN '+h(it.serial)}${it.assetTag?' · Tag '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
+function renderInv(){
+ const counts={};S.items.forEach(i=>counts[i.type]=(counts[i.type]||0)+1);
+ const extra=Object.keys(counts).filter(t=>!TYPES.includes(t));
+ const nBad=S.items.filter(i=>BADC.includes(i.condition)).length;
+ $('#chips').innerHTML=(nBad?`<button class="chip attn ${S.attn?'on':''}" data-attn="1">Needs attention<b>${nBad}</b></button>`:'')+`<button class="chip ${S.type?'':'on'}" data-type="">All <b>${S.items.length}</b></button>`+[...TYPES,...extra].filter(t=>counts[t]).map(t=>`<button class="chip ${S.type===t?'on':''}" data-type="${h(t)}">${h(t)}<b>${counts[t]}</b></button>`).join('');
+ const L=$('#invList');
+ if(!S.ready){$('#invCount').textContent=S.mode==='github'&&!G.cfg?'Connect GitHub to load the inventory':'Loading…';L.innerHTML=`<div class="empty"><b>${S.mode==='github'&&!G.cfg?'Not connected yet':'Loading inventory…'}</b>${S.mode==='github'&&!G.cfg?'Open GitHub settings at the top to connect a repo.':''}</div>`;return}
+ const list=filtered();
+ const bl=new Set(S.items.map(i=>i.building).filter(Boolean)).size;
+ $('#invCount').textContent=`${S.items.length} item${S.items.length===1?'':'s'} logged across ${bl} building${bl===1?'':'s'}`;
+ if(!S.items.length){L.innerHTML=`<div class="empty"><b>Nothing logged yet</b>Add your first piece of gear in Input items.<div class="actions" style="justify-content:center"><button class="btn" data-go="input">Input an item</button></div></div>`;return}
+ if(!list.length){L.innerHTML=`<div class="empty"><b>No matches</b>Nothing matches “${h(S.q)}”${S.type?' in '+h(S.type):''}.</div>`;return}
+ let out='';
+ if(S.group==='loc'){const by={};list.forEach(i=>{const b=i.building||'No building';(by[b]=by[b]||{});const r=i.room||'No room';(by[b][r]=by[b][r]||[]).push(i)});
+  Object.keys(by).sort(cmp).forEach(b=>{const rooms=by[b],n=Object.values(rooms).flat().length;
+   out+=`<section class="grp"><h3>${h(b)} <span>${n} item${n===1?'':'s'}</span></h3>`+Object.keys(rooms).sort(cmp).map(r=>`<h4>${h(r)} <span>${rooms[r].length}</span></h4>`+rooms[r].sort((x,y)=>cmp(x.type,y.type)||cmp(x.make,y.make)).map(itemRow).join('')).join('')+'</section>'})}
+ else{const by={};list.forEach(i=>(by[i.type]=by[i.type]||[]).push(i));
+  Object.keys(by).sort((a,b)=>(TYPES.indexOf(a)+99)%99-(TYPES.indexOf(b)+99)%99||cmp(a,b)).forEach(t=>{out+=`<section class="grp"><h3>${h(t)} <span>${by[t].length}</span></h3>`+by[t].sort((x,y)=>cmp(x.building,y.building)||cmp(x.room,y.room)).map(it=>itemRow(it).replace('<span class="tb">'+h(it.type)+'</span>',`<span class="tb">${h([it.building,it.room].filter(Boolean).join(' · ')||'No location')}</span>`)).join('')+'</section>'})}
+ L.innerHTML=out;
+}
+$('#q').addEventListener('input',e=>{S.q=e.target.value;renderInv()});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.attn)S.attn=!S.attn;else S.type=b.dataset.type;renderInv()});
+$$('.seg button').forEach(b=>b.onclick=()=>{S.group=b.dataset.g;$$('.seg button').forEach(x=>x.classList.toggle('on',x===b));renderInv()});
+$('#invList').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){showTab(g.dataset.go);return}const b=e.target.closest('.item');if(b)openItem(b.dataset.id)});
+
+async function ghImg(path,el){try{const r=await fetch(G.base()+path+'?ref='+encodeURIComponent(G.cfg.branch),{headers:{...G.hdr(),Accept:'application/vnd.github.raw'}});if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());el.innerHTML='';const i=new Image();i.alt='';i.src=u;el.append(i)}catch(e){el.textContent='Preview unavailable'}}
+function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
+ const rows=[['Item type',it.type],[it.type==='Other'?'Kind of item':'Accessory type',it.subtype||''],['Condition',it.condition||'Not set'],["What's wrong",BADC.includes(it.condition)?it.issue:''],['Make',it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Date logged',it.createdAt?fmtDT(it.createdAt):''],['Last updated',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt):'']].filter(r=>r[1]);
+ const b=openOv([it.make,it.model].filter(Boolean).join(' ')||it.type,`<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
+ <div class="pics">${SLOTS.map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${u?`<a href="${h(u)}" target="_blank" rel="noopener">${l} photo ↗</a>`:`<span>${l}</span>`}</div>`}).join('')}</div>
+ <div class="actions" id="itAct"><button class="btn del" id="itDel">Delete</button><button class="btn" id="itEdit">Edit</button></div>`);
+ SLOTS.forEach(([k])=>{const p=it.photos&&it.photos[k],el=$(`[data-slot="${k}"]`,b);if(!p)return;
+  if(p.path){if(G.cfg)ghImg(p.path,el);else el.textContent='Connect GitHub to view'}
+  else{const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/')){el.innerHTML='';const i=new Image();i.alt='';i.src=u;i.onerror=()=>el.textContent='Preview unavailable';el.append(i)}}});
+ function gate(what,then){const A=$('#itAct',b);A.innerHTML=`<form class="gate" id="gateF"><label class="f">Admin password to ${what}<input class="t" id="gPw" type="password" inputmode="numeric" autocomplete="off"></label><button type="button" class="btn ghost" id="gNo">Cancel</button><button class="btn">Unlock</button><p class="msg" id="gMsg" role="alert"></p></form>`;
+  const pw=$('#gPw',b);pw.focus();$('#gNo',b).onclick=()=>openItem(id);
+  $('#gateF',b).onsubmit=e=>{e.preventDefault();if(pw.value===ADMIN_PW)then();else{$('#gMsg',b).textContent='Wrong password. Try again.';pw.value='';pw.focus()}}}
+ $('#itEdit',b).onclick=()=>gate('edit',()=>{closeOv();startEdit(it)});
+ $('#itDel',b).onclick=()=>gate('delete',()=>{$('#itAct',b).innerHTML=`<span style="margin-right:auto;font-weight:600">Delete this item for everyone?</span><button class="btn ghost" id="dNo">Keep it</button><button class="btn red" id="dYes">Delete</button>`;
+  $('#dNo',b).onclick=()=>openItem(id);
+  $('#dYes',b).onclick=async e=>{e.target.disabled=true;e.target.textContent='Deleting…';try{await store().deleteItem(id);if(S.mode==='claude'&&assets)for(const[k]of SLOTS){const p=it.photos&&it.photos[k];if(p&&p.id)assets.delete(p.id).catch(()=>{})}closeOv();toast('Item deleted')}catch(err){toast(errMsg(err));openItem(id)}}});
+}
+function errMsg(e){if(e&&e.code==='invalid_argument')return'You have view-only access, so this couldn\'t be saved.';if(e&&e.code==='quota_exceeded')return'Storage is full: '+e.message;if(e&&e.code==='declined')return'Download cancelled.';return(e&&e.message)||'Something went wrong. Try again.'}
+
+/* ---------- export ---------- */
+$('#exportBtn').onclick=()=>{
+ if(!S.items.length){toast('Nothing to export yet.');return}
+ const sel=new Set(ls.get('avinv.expFields',FIELDS.map(f=>f[0]))),fl=filtered().length,isF=fl!==S.items.length;
+ const b=openOv('Export to Excel',`<div class="radio"><label><input type="radio" name="sc" value="all" checked> All items (${S.items.length})</label>${isF?`<label><input type="radio" name="sc" value="f"> Current search results (${fl})</label>`:''}</div>
+ <div class="bar" style="margin-top:0"><b style="margin-right:auto">Columns to include</b><button class="link" id="eAll">Select all</button><button class="link" id="eNone">Clear</button></div>
+ <div class="cks">${FIELDS.map(([k,l])=>`<label><input type="checkbox" value="${k}" ${sel.has(k)?'checked':''}> ${l}</label>`).join('')}</div>
+ <p class="note" id="eMsg"></p><div class="actions"><button class="btn" id="eGo">Download .xlsx</button></div>`);
+ $('#eAll',b).onclick=()=>$$('.cks input',b).forEach(c=>c.checked=true);$('#eNone',b).onclick=()=>$$('.cks input',b).forEach(c=>c.checked=false);
+ $('#eGo',b).onclick=async()=>{const f=$$('.cks input',b).filter(c=>c.checked).map(c=>c.value);if(!f.length){$('#eMsg').textContent='Pick at least one column.';return}ls.set('avinv.expFields',f);
+  const list=($('input[name=sc]:checked',b).value==='f'?filtered():S.items).slice().sort((x,y)=>cmp(x.building,y.building)||cmp(x.room,y.room)||cmp(x.type,y.type));
+  const rows=list.map(it=>{const o={};f.forEach(k=>{const L=FIELDS.find(x=>x[0]===k)[1];
+   if(k==='photos')SLOTS.forEach(([s,l])=>o['Photo – '+l]=photoLink(it.photos&&it.photos[s]));
+   else if(k==='createdAt')o[L]=it.createdAt?new Date(it.createdAt).toLocaleString():'';
+   else if(k==='serial')o[L]=it.serialNA?'N/A':it.serial||'';else if(k==='model')o[L]=it.modelNA?'N/A':it.model||'';else o[L]=it[k]||''});return o});
+  const name='AV-Inventory-'+new Date().toISOString().slice(0,10);let blob,fn;
+  if(window.XLSX){const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]||{}).map(k=>({wch:Math.min(48,Math.max(k.length,...rows.map(r=>String(r[k]).length))+2)}));
+   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Inventory');blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]);fn=name+'.xlsx'}
+  else{const keys=Object.keys(rows[0]||{}),q=v=>'"'+String(v).replace(/"/g,'""')+'"';blob=new Blob([[keys.map(q).join(','),...rows.map(r=>keys.map(k=>q(r[k])).join(','))].join('\r\n')]);fn=name+'.csv'}
+  try{await store().download(fn,blob);closeOv();toast(`Exported ${rows.length} item${rows.length===1?'':'s'}`)}catch(e){$('#eMsg').textContent=errMsg(e)}};
+};
+
+/* ---------- input items ---------- */
+$('#fType').insertAdjacentHTML('beforeend',TYPES.map(t=>`<option value="${h(t)}">${h(t)}</option>`).join(''));
+function fillBlds(){$('#bldList').innerHTML=[...new Set([...BLDS,...S.items.map(i=>i.building).filter(Boolean)])].sort(cmp).map(b=>`<option value="${h(b)}">`).join('')}
+const activeSlots=()=>SLOTS.filter(([k])=>k!=='tag'||($('#fCU').checked&&$('#fCUTag').value.trim()));
+let shotKey='';function syncShots(){const k=activeSlots().map(x=>x[0]).join();if(k!==shotKey)renderShots()}
+function renderShots(){shotKey=activeSlots().map(x=>x[0]).join();$('#shots').innerHTML=activeSlots().map(([k,l])=>{const nf=S.photos[k],old=S.keep[k];
+ return `<label class="shot ${nf||old?'has':''}">${nf?`<img src="${nf.url}" alt=""><span class="cap">${l}</span>`:old?`<span>${l}</span><small>Saved photo kept<br>Tap to replace</small>`:`<span>+ ${l}</span><small>Required · tap to add</small>`}<input type="file" accept="image/*" data-slot="${k}" aria-label="${l} photo"></label>`}).join('')}
+$('#shots').addEventListener('change',e=>{const i=e.target,f=i.files&&i.files[0];if(!f)return;const k=i.dataset.slot;if(S.photos[k])URL.revokeObjectURL(S.photos[k].url);S.photos[k]={file:f,url:URL.createObjectURL(f)};renderShots()});
+async function shrink(file){try{const bm=await createImageBitmap(file),s=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.82))}catch(e){return file}}
+const subLabel=t=>t==='Other'?'What kind of item?':/Accessory/.test(t)?'Accessory type':'';
+function subOptions(t){const m=new Map();[...(SUBS[t]||[]),...S.items.filter(i=>i.type===t&&i.subtype).map(i=>i.subtype)].forEach(v=>{const k=norm(v);if(k&&!m.has(k))m.set(k,String(v).trim())});return[...m.values()].sort(cmp)}
+function syncSub(keep){const t=$('#fType').value,lab=subLabel(t);$('#subWrap').hidden=!lab;if(!lab){$('#fSub').innerHTML='';$('#subNewWrap').hidden=true;$('#fSubNew').value='';return}
+ $('#subLab').textContent=lab;const cur=keep!==undefined?keep:$('#fSub').value,opts=subOptions(t);
+ $('#fSub').innerHTML='<option value="">Pick one…</option>'+opts.map(o=>`<option value="${h(o)}">${h(o)}</option>`).join('')+'<option value="__new">+ Add a new one…</option>';
+ $('#fSub').value=opts.includes(cur)||cur==='__new'?cur:'';$('#subNewWrap').hidden=$('#fSub').value!=='__new';$('#fSubNew').placeholder=t==='Other'?'e.g. Projector cart':'e.g. Mic clip'}
+$('#fType').addEventListener('change',()=>syncSub(''));
+$('#fSub').addEventListener('change',()=>{const n=$('#fSub').value==='__new';$('#subNewWrap').hidden=!n;if(n)$('#fSubNew').focus()});
+function subValue(t){if(!subLabel(t))return'';let v=$('#fSub').value==='__new'?$('#fSubNew').value.trim():$('#fSub').value;const same=subOptions(t).find(o=>norm(o)===norm(v));return same||v}
+function formRec(){const t=$('#fType').value.trim(),ty=TYPES.find(x=>norm(x)===norm(t)||norm(x).replace(/\./g,'')===norm(t).replace(/\./g,''));
+ return{type:ty||t,typeOk:!!ty,subtype:subValue(ty||t),make:$('#fMake').value.trim(),modelNA:$('#fModelNA').checked,model:$('#fModelNA').checked?'':$('#fModel').value.trim(),serialNA:$('#fNA').checked,serial:$('#fNA').checked?'':$('#fSerial').value.trim(),cuTag:$('#fCU').checked,assetTag:$('#fCU').checked?$('#fCUTag').value.trim():'',description:$('#fDesc').value.trim(),condition:$('#fCond').value,issue:BADC.includes($('#fCond').value)?$('#fIssue').value.trim():'',building:$('#fBld').value.trim(),room:$('#fRoom').value.trim()}}
+function findDup(r,ignore){return S.items.find(it=>it.id!==ignore&&(
+ (r.assetTag&&it.assetTag&&norm(it.assetTag)===norm(r.assetTag))||
+ (!r.serialNA&&r.serial&&!it.serialNA&&norm(it.serial)===norm(r.serial))||
+ (r.serialNA&&it.serialNA&&r.make&&['type','make','model','building','room','description'].every(k=>norm(it[k])===norm(r[k])))))}
+let dupT;function checkDup(){clearTimeout(dupT);dupT=setTimeout(()=>{const r=formRec(),d=(r.serial||r.serialNA||r.assetTag)?findDup(r,S.editing):null;$('#dupMsg').hidden=!d;if(d){$('#dupWhat').textContent=`— ${[d.make,d.model].filter(Boolean).join(' ')}, ${[d.building,d.room].filter(Boolean).join(' ')}`;$('#dupView').onclick=()=>openItem(d.id)}},250)}
+$('#fCUTag').addEventListener('input',syncShots);
+['fSerial','fCUTag','fMake','fModel','fBld','fRoom','fDesc','fType'].forEach(id=>$('#'+id).addEventListener('input',checkDup));
+$('#fCU').onchange=()=>{const on=$('#fCU').checked;$('#cuWrap').hidden=!on;if(on)$('#fCUTag').focus();else $('#fCUTag').value='';syncShots();checkDup()};
+$('#fCond').insertAdjacentHTML('beforeend',CONDS.map(([c,d])=>`<option value="${c}">${c}: ${d}</option>`).join(''));
+const syncCond=()=>{const bad=BADC.includes($('#fCond').value);$('#issueWrap').hidden=!bad;if(!bad)$('#fIssue').value=''};
+$('#fCond').addEventListener('change',()=>{syncCond();if(!$('#issueWrap').hidden)$('#fIssue').focus()});
+const descHint=()=>{$('#descHint').textContent=$('#fModelNA').checked?'Required since Model is N/A. Say what the item is':'A short description of the item'};
+$('#fModelNA').onchange=()=>{const on=$('#fModelNA').checked;$('#fModel').disabled=on;if(on)$('#fModel').value='';descHint();checkDup()};
+$('#fNA').onchange=()=>{$('#fSerial').disabled=$('#fNA').checked;if($('#fNA').checked)$('#fSerial').value='';checkDup()};
+function resetForm(){$('#itemForm').reset();syncSub('');$('#fSerial').disabled=false;$('#fModel').disabled=false;descHint();syncCond();$('#cuWrap').hidden=true;Object.values(S.photos).forEach(p=>URL.revokeObjectURL(p.url));S.photos={};S.keep={};S.editing=null;$('#formTitle').textContent='Input items';$('#cancelEdit').hidden=true;$('#saveBtn').textContent='Save item';$('#dupMsg').hidden=true;renderShots()}
+function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};$('#fType').value=it.type||'';$('#fMake').value=it.make||'';$('#fModel').value=it.model||'';$('#fModelNA').checked=!!it.modelNA;$('#fModel').disabled=!!it.modelNA;descHint();$('#fNA').checked=!!it.serialNA;$('#fSerial').value=it.serialNA?'':it.serial||'';$('#fSerial').disabled=!!it.serialNA;$('#fDesc').value=it.description||'';$('#fCond').value=it.condition||'';syncCond();$('#fIssue').value=it.issue||'';$('#fBld').value=it.building||'';$('#fRoom').value=it.room||'';
+ $('#fCU').checked=!!it.cuTag;$('#fCUTag').value=it.assetTag||'';$('#cuWrap').hidden=!it.cuTag;$('#formTitle').textContent='Edit item';$('#cancelEdit').hidden=false;$('#saveBtn').textContent='Save changes';syncSub(it.subtype||'');renderShots();showTab('input');scrollTo(0,0)}
+$('#cancelEdit').onclick=resetForm;$('#clearForm').onclick=resetForm;
+$('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
+ if(!canWrite()){toast(S.mode==='github'?'Connect GitHub first.':'The shared database isn\'t available.');return}
+ const r=formRec(),miss=[];if(!r.type||!r.typeOk)miss.push('item type');
+ if(subLabel(r.type)&&!r.subtype)miss.push(r.type==='Other'?'what kind of item':'accessory type');if(!r.make&&!r.model)miss.push(r.modelNA?'make':'make or model');if(r.modelNA&&!r.description)miss.push('description (required when Model is N/A)');if(!r.condition)miss.push('condition');else if(BADC.includes(r.condition)&&!r.issue)miss.push("what's wrong with it");if(r.cuTag&&!r.assetTag)miss.push('CU asset tag number');if(!r.serial&&!r.serialNA)miss.push('serial number (or tick N/A)');if(!r.building)miss.push('building');if(!r.room)miss.push('storage / room #');
+ const noPic=activeSlots().filter(([k])=>!S.photos[k]&&!S.keep[k]).map(([,l])=>(l.startsWith('CU')?l:l.toLowerCase())+' photo');miss.push(...noPic);
+ if(miss.length){toast('Still needed: '+miss.join(', ')+'.');return}
+ const d=findDup(r,S.editing);if(d){$('#dupMsg').hidden=false;$('#dupWhat').textContent=`— ${[d.make,d.model].filter(Boolean).join(' ')}, ${[d.building,d.room].filter(Boolean).join(' ')}`;$('#dupView').onclick=()=>openItem(d.id);toast('Already logged');return}
+ const btn=$('#saveBtn');btn.disabled=true;const prev=S.editing?S.items.find(x=>x.id===S.editing):null,id=S.editing||uid(),now=Date.now();
+ try{const act=activeSlots().map(x=>x[0]),photos={},todo=activeSlots().filter(([k])=>S.photos[k]);act.forEach(k=>{if(S.keep[k])photos[k]=S.keep[k]});let n=0;
+  for(const[k]of todo){btn.textContent=`Uploading photo ${++n} of ${todo.length}…`;photos[k]=await store().uploadPhoto(id,k,await shrink(S.photos[k].file))}
+  btn.textContent='Saving…';const{typeOk,...clean}=r;
+  await store().saveItem({...clean,id,photos,createdAt:prev?.createdAt||now,updatedAt:now});
+  toast(prev?'Changes saved':'Item logged');resetForm();fillBlds()}
+ catch(err){toast(errMsg(err))}finally{btn.disabled=false;btn.textContent=S.editing?'Save changes':'Save item'}});
+
+/* ---------- weekly checks ---------- */
+const blank=()=>({ini:'',method:'',state:null,at:0,by:'',reason:null,bld:'',room:'',client:'',dept:'',areas:[],done:false});
+const cs=Object.assign(Object.fromEntries(CHECKS.map(a=>[a.id,blank()])),ls.get('avinv.ckDraft',{}));
+CHECKS.forEach(a=>cs[a.id]={...blank(),...cs[a.id]});
+const saveDraft=()=>{ls.set('avinv.ckDraft',cs);summary()};
+function describe(e,a){if(e.state==='home')return (a?a.homeLabel:'Home')+' · '+(e.method==='scanned'?'Scanned':'Manual input');const r=RL[e.reason]||'Not home';
+ if(e.reason==='staged'||e.reason==='inuse')return `${r}: ${[e.bld||e.building,e.room].filter(Boolean).join(', ')}`;
+ if(e.reason==='rented')return `${r}: ${[e.client,e.dept].filter(Boolean).join(', ')}`;
+ if(e.reason==='unfound')return `${r}. Checked ${(e.areas||[]).map(x=>[x.b,x.r].filter(Boolean).join(' ')).join('; ')||'—'}`;return r}
+const areaHTML=(x,i)=>`<div class="pair area" data-i="${i}"><label>Building<input data-f="ab" value="${h(x.b)}" autocomplete="off"></label><label>Room number<input data-f="ar" value="${h(x.r)}" autocomplete="off"></label></div>`;
+function outHTML(c){let f='';
+ if(c.reason==='staged'||c.reason==='inuse')f=`<div class="pair"><label>What building<input data-f="bld" value="${h(c.bld)}" autocomplete="off"></label><label>What room<input data-f="room" value="${h(c.room)}" autocomplete="off"></label></div>`;
+ if(c.reason==='rented')f=`<div class="pair"><label>Client's full name<input data-f="client" value="${h(c.client)}" autocomplete="off"></label><label>Department<input data-f="dept" value="${h(c.dept)}" autocomplete="off"></label></div>`;
+ if(c.reason==='unfound')f=c.done?`<div class="areas-done"><b>Areas checked:</b> ${h(c.areas.map(x=>[x.b,x.r].filter(Boolean).join(' ')).join('; '))} <button type="button" class="link" data-act="editAreas">Edit</button></div>`
+  :`<div class="areas"><div class="q">What areas were checked?</div><div class="alist">${c.areas.map(areaHTML).join('')}</div><button type="button" class="b-done" data-act="done">Done</button></div>`;
+ return `<div class="out"><div class="reasons">${REASONS.map(([k,l])=>`<button type="button" data-act="reason" data-r="${k}" class="${c.reason===k?'on':''}">${l}</button>`).join('')}</div>${f}</div>`}
+function rowHTML(a){const c=cs[a.id],dis=c.ini.trim()?'':'disabled';
+ return `<div class="ck-row" data-id="${a.id}"><input class="ini" value="${h(c.ini)}" maxlength="4" placeholder="Initials" aria-label="Tech initials for ${h(a.name)}" autocapitalize="characters" autocomplete="off" spellcheck="false">
+ <div class="what"><div class="nm">${h(a.name)}</div>${a.detail?`<div class="sub">${h(a.detail)}</div>`:''}<div class="hm">Home: ${h(a.home)}</div><div class="last"></div></div>
+ <div class="hb"><button type="button" class="b-home ${c.state==='home'?'on':''}" data-act="home" ${dis}>${h(a.homeLabel)}</button><button type="button" class="b-out ${c.state==='out'?'on':''}" data-act="out" ${dis}>Not home</button></div>
+ ${c.state?`<div class="stamp">Checked by <b>${h(c.by)}</b> at ${fmtT(c.at)}${c.state==='home'?(c.method==='scanned'?' <span class="mth sc">Scanned ✓</span>':' <span class="mth">Manual input</span>'):''} · not sent to the log until Checks complete</div>`:''}${c.state==='out'?outHTML(c):''}</div>`}
+function setLast(row){const a=CHECKS.find(x=>x.id===row.dataset.id),s=S.status[a.id],el=$('.last',row);
+ if(!s){el.textContent='Not logged yet';el.className='last';return}
+ el.textContent=`Last logged ${fmtDT(s.at)} by ${s.initials}: ${describe(s,a)}`;el.className='last'+(s.state==='out'?' out':'')}
+function renderChecks(full=true){if(full){let o='';CATS.forEach(cat=>{o+=`<section class="cat"><h3>${h(cat)}</h3>`;let sub=null;
+  CHECKS.filter(a=>a.cat===cat).forEach(a=>{if(a.sub&&a.sub!==sub){sub=a.sub;o+=`<h4>${h(sub)}</h4>`}o+=rowHTML(a)});o+='</section>'});$('#checks').innerHTML=o}
+ $$('.ck-row').forEach(setLast);summary()}
+function rerow(id,focusSel){const row=$(`.ck-row[data-id="${id}"]`),t=document.createElement('div');t.innerHTML=rowHTML(CHECKS.find(a=>a.id===id));const n=t.firstElementChild;row.replaceWith(n);setLast(n);saveDraft();if(focusSel){const f=$(focusSel,n);if(f)f.focus()}}
+let compVis=false;
+function pending(){try{return CHECKS.filter(a=>cs[a.id].ini.trim()).length}catch(e){return 0}}
+function updatePill(){const n=pending(),on=$('#v-checks').classList.contains('on');$('#pill').hidden=!(n&&on&&!compVis);$('#pillN').textContent=n;$('#pillT').textContent=(n===1?'check':'checks')+' not sent ↓';$('#pill').setAttribute('aria-label',n+' checks not sent yet. Go to Checks complete')}
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{compVis=es[0].isIntersecting;updatePill()});io.observe($('.complete'))}
+$('#pill').onclick=()=>{const c=$('.complete');c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1600)};
+function summary(){updatePill();const n=CHECKS.filter(a=>cs[a.id].ini.trim()).length,d=CHECKS.filter(a=>cs[a.id].ini.trim()&&cs[a.id].state).length;$('#ckSummary').textContent=n?`${n} item${n===1?'':'s'} with initials · ${d} marked`:'No items checked yet'}
+$('#checks').addEventListener('input',e=>{const row=e.target.closest('.ck-row');if(!row)return;const c=cs[row.dataset.id],t=e.target;row.classList.remove('bad');
+ if(t.classList.contains('ini')){c.ini=t.value.toUpperCase();$$('.hb button',row).forEach(b=>b.disabled=!c.ini.trim())}
+ else if(t.dataset.f==='ab'||t.dataset.f==='ar'){const i=+t.closest('.area').dataset.i;c.areas[i][t.dataset.f==='ab'?'b':'r']=t.value;const last=c.areas[c.areas.length-1];
+  if(last.b.trim()&&last.r.trim()){c.areas.push({b:'',r:''});$('.alist',row).insertAdjacentHTML('beforeend',areaHTML(c.areas.at(-1),c.areas.length-1))}}
+ else if(t.dataset.f)c[t.dataset.f]=t.value;saveDraft()});
+$('#checks').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const row=b.closest('.ck-row'),id=row.dataset.id,c=cs[id],act=b.dataset.act;row.classList.remove('bad');
+ if(act==='home'||act==='out'){if(!c.ini.trim())return;c.state=act;c.method='manual';c.at=Date.now();c.by=c.ini.trim();if(act==='home')c.reason=null;rerow(id)}
+ else if(act==='reason'){c.reason=b.dataset.r;if(c.reason==='unfound'){c.done=false;if(!c.areas.length)c.areas=[{b:'',r:''}]}rerow(id,'.out input')}
+ else if(act==='done'){const a=c.areas.filter(x=>x.b.trim()||x.r.trim());if(!a.length){toast('Add at least one building and room you checked.');return}c.areas=a;c.done=true;rerow(id)}
+ else if(act==='editAreas'){c.done=false;c.areas.push({b:'',r:''});rerow(id,'.area:last-child input')}});
+function problem(c){if(!c.state)return'Press Home or Not home';if(c.state==='home')return'';if(!c.reason)return'Pick why it\'s not home';
+ if((c.reason==='staged'||c.reason==='inuse')&&(!c.bld.trim()||!c.room.trim()))return'Enter the building and room';
+ if(c.reason==='rented'&&(!c.client.trim()||!c.dept.trim()))return'Enter the client\'s full name and department';
+ if(c.reason==='unfound'&&!c.done)return'List the areas checked, then press Done';return''}
+$('#completeBtn').onclick=async()=>{
+ if(!canWrite()){toast(S.mode==='github'?'Connect GitHub first.':'The shared database isn\'t available.');return}
+ const marked=CHECKS.filter(a=>cs[a.id].ini.trim());if(!marked.length){toast('Enter your initials on the items you checked.');return}
+ const bad=marked.map(a=>[a,problem(cs[a.id])]).filter(x=>x[1]);
+ if(bad.length){bad.forEach(([a])=>$(`.ck-row[data-id="${a.id}"]`).classList.add('bad'));openOv('Finish these first',`<div class="lg">${bad.map(([a,p])=>`<div class="it"><div class="nm">${h(a.name)}</div><div class="en">${h(p)}</div></div>`).join('')}</div><div class="actions"><button class="btn" id="bOk">Got it</button></div>`);$('#bOk').onclick=()=>{closeOv();$('.ck-row.bad').scrollIntoView({block:'center'})};return}
+ const now=Date.now(),entries=marked.map(a=>{const c=cs[a.id],e={assetId:a.id,name:a.name,cat:a.cat,sub:a.sub,initials:c.ini.trim(),state:c.state,at:c.at,method:c.method||'manual'};
+  if(c.state==='out'){e.reason=c.reason;e.reasonLabel=RL[c.reason];if(c.reason==='staged'||c.reason==='inuse'){e.bld=c.bld.trim();e.room=c.room.trim()}if(c.reason==='rented'){e.client=c.client.trim();e.dept=c.dept.trim()}if(c.reason==='unfound')e.areas=c.areas.map(x=>({b:x.b.trim(),r:x.r.trim()}))}return e});
+ const log={id:uid(),at:now,week:weekKey(now),entries},statuses={};entries.forEach(e=>statuses[e.assetId]={...e,loggedAt:now});
+ const btn=$('#completeBtn');btn.disabled=true;btn.textContent='Saving…';
+ try{await store().submit(log,statuses);marked.forEach(a=>cs[a.id]=blank());saveDraft();renderChecks();toast(`Logged ${entries.length} item${entries.length===1?'':'s'} to the ${weekLabel(log.week).replace('Week','week')}`)}
+ catch(err){toast(errMsg(err))}finally{btn.disabled=false;btn.textContent='Checks complete'}};
+
+function openLog(){const by={};S.logs.forEach(l=>(by[l.week]=by[l.week]||[]).push(l));const ks=Object.keys(by).sort().reverse();
+ openOv('Weekly checks log',ks.length?ks.map(k=>{const n=new Set(by[k].flatMap(l=>l.entries.map(e=>e.assetId))).size,nt=by[k].filter(l=>l.entries.some(e=>e.state==='out'&&e.reason==='unfound')).length;
+  return `<button class="wk" data-k="${h(k)}"><b>${h(weekLabel(k))}</b><span>${n} of ${CHECKS.length} items checked${nt?' · unfound items':''} ›</span></button>`}).join(''):`<div class="empty"><b>No checks logged yet</b>Press Checks complete after a round of checks and it shows up here.</div>`);
+ $$('.wk').forEach(b=>b.onclick=()=>openWeek(b.dataset.k,by[b.dataset.k]))}
+function openWeek(k,logs){const all=logs.flatMap(l=>l.entries).sort((a,b)=>a.at-b.at);
+ const body=CATS.map(cat=>`<h3>${h(cat)}</h3>`+CHECKS.filter(a=>a.cat===cat).map(a=>{const es=all.filter(e=>e.assetId===a.id);
+  return `<div class="it"><div class="nm">${h(a.name)}${a.sub?` <span class="none">· ${h(a.sub)}</span>`:''}</div>${es.length?es.map(e=>`<div class="en ${e.state}">${h(fmtDT(e.at))} · ${h(e.initials)} · <b>${h(describe(e,a))}</b></div>`).join(''):'<div class="none">Not checked this week</div>'}</div>`}).join('')).join('');
+ const b=openOv(weekLabel(k),`<button class="link" id="wBack">‹ All weeks</button><p class="note">${logs.length} submission${logs.length===1?'':'s'} · last at ${h(fmtDT(Math.max(...logs.map(l=>l.at))))}</p><div class="lg">${body}</div>`);$('#wBack',b).onclick=openLog}
+$('#logBtn').onclick=openLog;
+$('#weekNow').textContent=weekLabel(weekKey(Date.now()));
+
+/* ---------- QR scanning ---------- */
+const SCAN_SECS=20; // seconds allowed between the item scan and the room scan
+const ROOM_PREFIX='AVINV-ROOM:';
+const slug=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const homeId=a=>slug(a.home);
+const HOMES=[...new Map(CHECKS.map(a=>[homeId(a),a.home])).entries()];
+function parseCode(t){t=String(t||'').trim();if(t.startsWith(ROOM_PREFIX))return{kind:'room',id:t.slice(ROOM_PREFIX.length)};const m=t.match(/#item-([a-z0-9-]+)/i);if(m&&CHECKS.some(a=>a.id===m[1]))return{kind:'item',id:m[1]};return{kind:'unknown'}}
+const SC={stream:null,loopT:0,timer:0,deadline:0,item:null,phase:'item',last:'',lastAt:0,cv:null};
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}};
+function stopScan(){clearTimeout(SC.loopT);clearInterval(SC.timer);if(SC.stream)SC.stream.getTracks().forEach(t=>t.stop());SC.stream=null;SC.item=null;SC.phase='item'}
+function focusRow(id){showTab('checks');const row=$(`.ck-row[data-id="${id}"]`);if(row){row.scrollIntoView({block:'center'});$('.ini',row).focus()}}
+async function openScanner(itemId){
+ const b=openOv('Scan items',`<div class="cam" id="scCam"><video id="scV" playsinline muted autoplay></video><div class="aim"></div></div>
+ <p class="sstep" id="scStep">Starting camera…</p><div class="bar2"><i id="scBar"></i></div><p class="note" id="scMsg" style="margin-top:0"></p><p id="scWarn" role="alert" style="margin:4px 0 0;color:var(--red);font-weight:600;font-size:14px"></p>
+ <label class="f" id="scIniW" style="max-width:220px">Your initials<input class="t" id="scIni" maxlength="4" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"></label>
+ <div class="actions" id="scAct" style="justify-content:flex-start"></div>`);
+ $('#scIni',b).value=ls.get('avinv.myIni','');
+ try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('none');
+  SC.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  if($('#ov').hidden){stopScan();return}
+  const v=$('#scV');v.srcObject=SC.stream;try{await v.play()}catch(e){}scanLoop()}
+ catch(e){$('#scCam').hidden=true;$('#scIniW').hidden=true;$('#scStep').textContent='The camera isn\'t available';
+  $('#scMsg').textContent=S.mode==='claude'?'Scanning works in the GitHub Pages version of the app. Here, use the Home and Not home buttons (logged as Manual input).':'Allow camera access for this site in your browser settings, then try again. You can still use the Home and Not home buttons (logged as Manual input).';
+  $('#scAct').innerHTML=itemId?'<button class="btn" id="scGo">Go to this item</button>':'';if(itemId)$('#scGo').onclick=()=>{closeOv();focusRow(itemId)};return}
+ if(itemId&&CHECKS.some(a=>a.id===itemId))gotItem(itemId);else waitItem()}
+function waitItem(msg){$('#scWarn').textContent='';SC.phase='item';SC.item=null;clearInterval(SC.timer);$('#scStep').textContent='Step 1 of 2: scan the QR code on the item';$('#scBar').style.width='0';$('#scMsg').textContent=msg||'';$('#scAct').innerHTML=''}
+function gotItem(id){const a=CHECKS.find(x=>x.id===id);$('#scWarn').textContent='';SC.item=a;SC.phase='room';SC.deadline=Date.now()+SCAN_SECS*1000;
+ $('#scStep').innerHTML=`Step 2 of 2: scan the room code for <b>${h(a.name)}</b><br><span class="note">Home: ${h(a.home)}</span>`;
+ $('#scAct').innerHTML='<button class="link" id="scNot">It\'s not home. Enter it manually</button>';$('#scNot').onclick=()=>{closeOv();focusRow(a.id)};
+ buzz();tick();clearInterval(SC.timer);SC.timer=setInterval(tick,200)}
+function tick(){if(SC.phase!=='room'||!$('#scBar')){clearInterval(SC.timer);return}const left=SC.deadline-Date.now();
+ if(left<=0){waitItem(`Time's up. Scan the item again to restart the ${SCAN_SECS} seconds.`);return}
+ $('#scBar').style.width=(left/(SCAN_SECS*10))+'%';$('#scMsg').textContent=Math.ceil(left/1000)+' seconds left'}
+function onCode(txt){if(!$('#scStep'))return;if(txt===SC.last&&Date.now()-SC.lastAt<2500)return;SC.last=txt;SC.lastAt=Date.now();const p=parseCode(txt);
+ if(p.kind==='item'){gotItem(p.id);return}
+ if(p.kind==='room'){if(SC.phase!=='room'){$('#scWarn').textContent='That\'s a room code. Scan the item first.';return}
+  if(p.id!==homeId(SC.item)){const hm=HOMES.find(x=>x[0]===p.id);$('#scWarn').textContent=`Wrong room. That code is for ${hm?hm[1]:'another room'}, and ${SC.item.name} lives in ${SC.item.home}.`;return}
+  const ini=$('#scIni').value.trim().toUpperCase();if(!ini){$('#scWarn').textContent='Enter your initials, then scan the room code again.';$('#scIni').focus();SC.last='';return}
+  ls.set('avinv.myIni',ini);const a=SC.item,c=cs[a.id];Object.assign(c,{ini,state:'home',method:'scanned',at:Date.now(),by:ini,reason:null});rerow(a.id);buzz();
+  clearInterval(SC.timer);SC.phase='item';SC.item=null;$('#scWarn').textContent='';$('#scBar').style.width='100%';
+  $('#scStep').innerHTML=`<b>${h(a.name)}</b> verified home ✓`;$('#scMsg').textContent='Scan the next item, or close this when you\'re done. Then press Checks complete.';$('#scAct').innerHTML='';return}
+ $('#scWarn').textContent='That QR code isn\'t one of the inventory codes.'}
+function scanLoop(){const v=$('#scV');if(!v||!SC.stream)return;
+ if(v.readyState>=2&&window.jsQR&&v.videoWidth){const c=SC.cv||(SC.cv=document.createElement('canvas')),k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));
+  c.width=v.videoWidth*k|0;c.height=v.videoHeight*k|0;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,c.width,c.height);
+  const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'});if(r&&r.data)onCode(r.data)}
+ SC.loopT=setTimeout(scanLoop,180)}
+$('#scanBtn').onclick=()=>openScanner();
+
+/* ---------- QR label sheet ---------- */
+function labelSheet(base){const q=t=>{const g=qrcode(0,'M');g.addData(t);g.make();return g.createSvgTag({cellSize:4,margin:2,scalable:true})};
+ const item=a=>`<div class="lb"><div class="qr">${q(base+'#item-'+a.id)}</div><div class="tx"><b>${h(a.name)}</b><span>${h(a.cat)}${a.sub?' · '+h(a.sub):''}</span><small>Item code: stick this on the item</small></div></div>`;
+ const room=([id,name])=>`<div class="lb room"><div class="qr">${q(ROOM_PREFIX+id)}</div><div class="tx"><b>${h(name)}</b><small>Room code: place inside the room or locker</small></div></div>`;
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>AV Inventory QR labels</title><style>body{font:12px/1.3 Arial,sans-serif;margin:.4in;color:#000}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 8px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lb{border:1px dashed #888;padding:8px;display:flex;gap:8px;align-items:center;break-inside:avoid}.qr{width:1.1in;flex:none}.room .qr{width:1.4in}.qr svg{width:100%;height:auto;display:block}.tx{display:flex;flex-direction:column;gap:2px}.tx small{color:#555}@media print{.np{display:none}}</style></head><body><h1>AV Inventory QR labels</h1><p class="np">Print at 100% scale, then cut on the dashed lines. Item codes open the app on that item. Room codes are only read by the app's scanner.</p><h2>Item codes</h2><div class="g">${CHECKS.map(item).join('')}</div><h2 style="break-before:page">Room codes</h2><div class="g">${HOMES.map(room).join('')}</div></body></html>`}
+function adminGate(title,then){const b=openOv(title,`<form class="gate" id="agF"><label class="f">Admin password<input class="t" id="agPw" type="password" inputmode="numeric" autocomplete="off"></label><button type="button" class="btn ghost" id="agNo">Cancel</button><button class="btn">Unlock</button><p class="msg" id="agMsg" role="alert"></p></form>`);
+ const pw=$('#agPw',b);pw.focus();$('#agNo',b).onclick=closeOv;$('#agF',b).onsubmit=e=>{e.preventDefault();if(pw.value===ADMIN_PW)then();else{$('#agMsg',b).textContent='Wrong password. Try again.';pw.value='';pw.focus()}}}
+$('#labelsBtn').onclick=()=>adminGate('QR labels',openLabels);
+function openLabels(){const def=S.mode==='github'?location.origin+location.pathname:ls.get('avinv.labelBase','');
+ const b=openOv('QR labels',`<p class="note" style="margin-top:0">Download a printable sheet with a code for each of the ${CHECKS.length} weekly-check items and the ${HOMES.length} home rooms. Item codes open this link, so use the GitHub Pages address of the app.</p>
+ <label class="f" style="margin-top:12px">App link the item codes open<input class="t" id="lbBase" value="${h(def)}" placeholder="https://yourname.github.io/av-inventory/" autocomplete="off"></label>
+ <p class="note" id="lbMsg" role="status"></p><div class="actions"><button class="btn" id="lbGo">Download label sheet</button></div>`);
+ $('#lbGo',b).onclick=async()=>{let base=$('#lbBase').value.trim().replace(/#.*$/,'');if(!/^https:\/\/\S+$/.test(base)){$('#lbMsg').textContent='Enter the full https:// address of the app.';return}
+  if(!window.qrcode){$('#lbMsg').textContent='The QR code maker is still loading. Try again in a moment.';return}
+  ls.set('avinv.labelBase',base);try{await store().download('AV-Inventory-QR-labels.html',new Blob([labelSheet(base)]));closeOv();toast('Label sheet downloaded. Open it and print at 100%.')}catch(e){$('#lbMsg').textContent=errMsg(e)}}}
+
+/* ---------- start ---------- */
+function renderAll(){renderInv();renderChecks();fillBlds()}
+renderShots();renderAll();const pendM=location.hash.match(/^#item-([a-z0-9-]+)$/i),pendingScan=pendM&&CHECKS.some(a=>a.id===pendM[1])?pendM[1]:null;showTab('checks');
+(async()=>{for(let i=0;i<10&&!(window.claude&&typeof window.claude.use==='function');i++)await new Promise(r=>setTimeout(r,100));
+ if(window.claude&&typeof window.claude.use==='function')await initClaude();else await initGitHub();
+ if(pendingScan&&!(S.mode==='github'&&!G.cfg))openScanner(pendingScan)})();
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" async></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" async></script>
+</body>
+</html>
