@@ -161,7 +161,7 @@ button.shot{font:inherit;font-weight:600;color:inherit;padding:0;width:100%}butt
 .complete{margin-top:24px;padding-top:16px;border-top:2px solid var(--ink);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .complete p{margin:0 auto 0 0;font-size:14px;color:var(--mute)}
 .complete .btn{transition:box-shadow .3s}.complete.flash .btn{box-shadow:0 0 0 4px var(--red)}
-.pill{position:fixed;right:20px;bottom:20px;z-index:30;display:flex;align-items:center;gap:8px;background:var(--hdr);color:#fff;border:0;border-radius:999px;min-height:44px;padding:0 16px 0 8px;font-weight:600;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.pill{position:fixed;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;border:1px solid #3d454c!important;display:flex;align-items:center;gap:8px;background:var(--hdr);color:#fff;border:0;border-radius:999px;min-height:44px;padding:0 16px 0 8px;font-weight:600;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .pill .n{background:var(--red);border-radius:999px;min-width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;padding:0 7px}
 .pill[hidden]{display:none}
 .ov{position:fixed;inset:0;background:rgba(5,7,9,.55);display:flex;align-items:flex-start;justify-content:center;padding:5vh 16px;z-index:50;overflow-y:auto}
@@ -203,8 +203,8 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 .bar2{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:10px 0 4px}.bar2 i{display:block;height:100%;background:var(--red);width:0}
 .sstep{font-weight:600;margin:12px 0 0}.sstep .note{font-weight:400}
 .mth{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--ink);border-radius:4px;padding:0 6px;margin:0 2px}.mth.sc{background:var(--ink);color:var(--card)}
-.toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);background:#2a3035;color:#fff;border:1px solid #3d454c;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:500;line-height:1.35;z-index:60;width:max-content;max-width:min(520px,calc(100% - 24px));text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer;animation:tdrop .2s ease-out}
-@keyframes tdrop{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+.toast{position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top));background:#2a3035;color:#fff;border:1px solid #3d454c;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:500;line-height:1.35;z-index:60;width:max-content;max-width:min(460px,calc(100% - 210px));text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer;animation:tdrop .2s ease-out}
+@keyframes tdrop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 .toast[hidden]{display:none}
 @media (max-width:760px){
  .top .tabs{position:fixed;left:0;right:0;bottom:0;border-radius:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:40;background:var(--hdr);border-top:1px solid #2a3035}
@@ -216,7 +216,6 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
  .ck-row{grid-template-columns:72px minmax(0,1fr)}
  .hb{grid-column:1/-1}.hb button{flex:1}
  .stamp,.out,.pb,.prob{grid-column:1/-1}
- .pill{right:12px;bottom:calc(72px + env(safe-area-inset-bottom))}
  dl.kv{grid-template-columns:110px minmax(0,1fr)}
  .shots,.pics{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -377,7 +376,7 @@ const RL=Object.fromEntries(REASONS);
 const S={mode:null,ready:false,loaded:false,items:[],logs:[],status:{},q:'',type:'',attn:false,group:'loc',editing:null,photos:{},keep:{}};
 
 /* ---------- UI helpers ---------- */
-let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=true;void t.offsetWidth;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
+let tt;function toast(m){const t=$('#toast');try{placeTop()}catch(e){}t.textContent=m;t.hidden=true;void t.offsetWidth;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
 $('#toast').onclick=()=>{$('#toast').hidden=true};
 function openOv(title,html){stopScan();stopCam();$('#ovTitle').textContent=title;$('#ovBody').innerHTML=html;$('#ov').hidden=false;document.body.style.overflow='hidden';return $('#ovBody')}
 function closeOv(){stopScan();stopCam();$('#ov').hidden=true;document.body.style.overflow=''}
@@ -714,7 +713,9 @@ function renderChecks(full=true){if(full){let o='';
 function rerow(id,focusSel){const row=$(`.ck-row[data-id="${id}"]`),t=document.createElement('div');t.innerHTML=rowHTML(CHECKS.find(a=>a.id===id));const n=t.firstElementChild;row.replaceWith(n);setLast(n);loadRefs(n);saveDraft();if(focusSel){const f=$(focusSel,n);if(f)f.focus()}}
 let compVis=false;
 function pending(){try{return CHECKS.filter(a=>cs[a.id].ini.trim()).length}catch(e){return 0}}
-function updatePill(){const n=pending(),on=$('#v-checks').classList.contains('on');$('#pill').hidden=!(n&&on&&!compVis);$('#pillN').textContent=n;$('#pillT').textContent=(n===1?'check':'checks')+' not sent ↓';$('#pill').setAttribute('aria-label',n+' checks not sent yet. Go to Checks complete')}
+function placeTop(){const hb=$('.top').getBoundingClientRect().bottom,y=Math.max(10,hb+8)+'px';$('#pill').style.top=y;$('#toast').style.top=y}
+addEventListener('scroll',placeTop,{passive:true});addEventListener('resize',placeTop);
+function updatePill(){placeTop();const n=pending(),on=$('#v-checks').classList.contains('on');$('#pill').hidden=!(n&&on&&!compVis);$('#pillN').textContent=n;$('#pillT').textContent=(n===1?'check':'checks')+' not sent ↓';$('#pill').setAttribute('aria-label',n+' checks not sent yet. Go to Checks complete')}
 if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{compVis=es[0].isIntersecting;updatePill()});io.observe($('.complete'))}
 $('#pill').onclick=()=>{const c=$('.complete');c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1600)};
 function attn(){const list=CHECKS.filter(a=>S.status[a.id]&&S.status[a.id].problem);const el=$('#attn');if(!el)return;
