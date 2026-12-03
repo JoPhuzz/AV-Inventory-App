@@ -341,7 +341,7 @@ const subGroupOf=(t,v)=>{const g=SUBGROUPS[t];if(!g||!v)return'';for(const[k,l]o
 const TYPES=['Audio Accessory','Audio Interface','Cable','Camera','Computer','Computer Accessory','Computer Monitor','Digital Sign','Lectern','Microphone','Microphone Accessory','Mixer','Projector','Rack Gear','Remote','Slide Advancer','Speaker','Speaker Accessory','Tool','Touch Pad','T.V.','Video Accessory','Video Conferencing System','Video Switcher','Wireless','Other'];
 const BLDS=['AHSB','ED2N','NAC','Fitzsimons'];
 const SLOTS=[['front','Front'],['back','Back'],['itemtag','Item tag'],['tag','CU asset tag']];
-const FIELDS=[['type','Item type'],['make','Make'],['model','Model'],['serial','Serial number'],['assetTag','CU asset tag'],['subtype','Accessory / kind of item'],['condition','Condition'],['issue',"What's wrong"],['description','Description'],['building','Building'],['room','Storage / room #'],['photos','Photo links'],['createdAt','Date logged']];
+const FIELDS=[['type','Item type'],['make','Make'],['model','Model'],['serial','Serial number'],['assetTag','CU asset tag'],['subtype','Accessory / kind of item'],['condition','Condition'],['issue',"What's wrong"],['description','Description'],['building','Building'],['room','Storage / room #'],['photos','Photo links'],['createdAt','Date logged'],['createdBy','Logged by']];
 const A=(id,cat,sub,home,name,o={})=>({id,cat,sub,home,name,homeLabel:o.hl||'Home',detail:o.d||''});
 const ANC={hl:'Home/Charging',d:'2 microphones, 2 speaker stands, 2 microphone stands'};
 const CHECKS=[
@@ -485,7 +485,7 @@ $('#ghBtn').onclick=openSettings;$('#refreshBtn').onclick=loadGitHub;
 
 /* ---------- inventory log ---------- */
 function filtered(){const toks=norm(S.q).split(' ').filter(Boolean);
- return S.items.filter(it=>{if(S.type&&it.type!==S.type)return false;if(S.attn&&!isBad(it.condition))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue].join(' '));return toks.every(t=>hay.includes(t))})}
+ return S.items.filter(it=>{if(S.type&&it.type!==S.type)return false;if(S.attn&&!isBad(it.condition))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue,it.createdBy].join(' '));return toks.every(t=>hay.includes(t))})}
 const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
 function itemRow(it){const n=SLOTS.filter(([k])=>it.photos&&it.photos[k]).length;
  return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h([it.make,it.model].filter(Boolean).join(' ')||it.subtype||'Unnamed item')}${isBad(it.condition)?`<span class="flag">${h(condL(it.condition))}</span>`:''}<small>${h([it.subtype,it.description].filter(Boolean).join(' · '))}</small></span><span class="sn">${it.serialNA?'No serial':'SN '+h(it.serial)}${it.assetTag?' · Tag '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
@@ -519,7 +519,7 @@ async function photoSrc(p){if(!p)throw 0;if(p.path){if(!G.cfg)throw 0;if(PH.has(
  const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/'))return u;throw 0}
 async function ghImg(path,el){try{const u=await photoSrc({path});el.innerHTML='';const i=new Image();i.alt='';i.src=u;el.append(i)}catch(e){el.textContent='Preview unavailable'}}
 function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
- const rows=[['Item type',it.type],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Date logged',it.createdAt?fmtDT(it.createdAt):''],['Last updated',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt):'']].filter(r=>r[1]);
+ const rows=[['Item type',it.type],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Logged',it.createdAt?fmtDT(it.createdAt)+(it.createdBy?' by '+it.createdBy:''):''],['Last edited',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt)+(it.updatedBy?' by '+it.updatedBy:''):'']].filter(r=>r[1]);
  const b=openOv([it.make,it.model].filter(Boolean).join(' ')||it.type,`<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
  <div class="pics">${SLOTS.filter(([k])=>(k!=='itemtag'||!it.noItemTag)&&(k!=='tag'||it.cuTag||(it.photos&&it.photos.tag))).map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
  <div class="actions" id="itAct"><button class="btn del" id="itDel">Delete</button><button class="btn" id="itEdit">Edit</button></div>`);
@@ -637,6 +637,7 @@ function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};$
 $('#cancelEdit').onclick=resetForm;$('#clearForm').onclick=resetForm;
 $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
  if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the top).':'The shared database isn\'t available.');return}
+ if(!ME){signIn(()=>{const f=$('#itemForm');f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))});return}
  const r=formRec(),miss=[];if(!r.type||!r.typeOk)miss.push('item type');
  if(subLabel(r.type)&&!r.subtype)miss.push(r.type==='Other'?'what kind of item':r.type==='Remote'?'what kind of remote':SUBGROUPS[r.type]?'what kind of '+r.type.toLowerCase():'accessory type');if(!r.make&&!r.model)miss.push(r.modelNA?'make':'make or model');if(r.modelNA&&!r.description)miss.push('description (required when Model is N/A)');if(!r.condition)miss.push('condition');else if(BADC.includes(r.condition)&&!r.issue)miss.push("what's wrong with it");if(r.cuTag&&!r.assetTag)miss.push('CU asset tag number');if(!r.serial&&!r.serialNA)miss.push('serial number (or tick N/A)');if(!r.building)miss.push('building');if(!r.room)miss.push('storage / room #');
  const noPic=activeSlots().filter(([k])=>!S.photos[k]&&!S.keep[k]).map(([,l])=>(l.startsWith('CU')?l:l.toLowerCase())+' photo');miss.push(...noPic);
@@ -646,7 +647,7 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
  try{const act=activeSlots().map(x=>x[0]),photos={},todo=activeSlots().filter(([k])=>S.photos[k]);act.forEach(k=>{if(S.keep[k])photos[k]=S.keep[k]});let n=0;
   for(const[k]of todo){btn.textContent=`Uploading photo ${++n} of ${todo.length}…`;photos[k]=await store().uploadPhoto(id,k,await shrink(S.photos[k].file))}
   btn.textContent='Saving…';const{typeOk,...clean}=r;
-  await store().saveItem({...clean,id,photos,createdAt:prev?.createdAt||now,updatedAt:now});
+  await store().saveItem({...clean,id,photos,createdAt:prev?.createdAt||now,createdBy:prev?prev.createdBy||'':ME,updatedAt:now,updatedBy:ME});
   toast(prev?'Changes saved':'Item logged');resetForm();fillBlds()}
  catch(err){toast(errMsg(err))}finally{btn.disabled=false;btn.textContent=S.editing?'Save changes':'Save item'}});
 
