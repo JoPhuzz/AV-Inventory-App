@@ -937,7 +937,7 @@ const ADMIN_TOOLS=[
  ['signin','Change sign-in on this device','Fix the initials this phone or computer is signed in as.'],
  ['password','Change admin password','Asks for the current password first.'],
  ['lock','Lock admin tools','Lock now instead of waiting 15 minutes.']];
-function openAdmin(){const b=openOv('Admin dashboard',`<p class="note" style="margin-top:0">Editing and deleting items is on each item in the Inventory tab.</p><div class="adm">${ADMIN_TOOLS.map(([k,t,d])=>`<button type="button" class="admt" data-adm="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`);
+function openAdmin(){const b=openOv('Admin dashboard',`<p class="note" style="margin-top:0">Deleting an item is on that item in the Inventory tab. Techs can edit items themselves, and every edit shows in that item's history.</p><div class="adm">${ADMIN_TOOLS.map(([k,t,d])=>`<button type="button" class="admt" data-adm="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`);
  $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
