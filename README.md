@@ -43,9 +43,14 @@ Gear that leaves (surplused, e-waste, lost, stolen, transferred) is **retired**,
 
 An inventory item can be linked to its weekly-check item (*On the weekly checks?* on the item form). The weekly check then shows an *Inventory record* link.
 
+## Suggestions
+
+Techs tap *Suggest an idea* at the bottom of Weekly checks. They can pick which part of the app it's about and can leave their initials off. Ideas are saved in the private data repo (`data/suggestions.json`). Admins read them under *Suggestions* in the Admin dashboard, newest first, with new ones marked.
+
 ## Possible additions
 
 Ideas parked for later, not built yet:
 
 - **Purchase price** (optional) per item. Finance could use it, and it could set the high-value cutoff for CU asset tags.
 - **Purchase date** (optional) per item, for age and replacement planning.
+- **Suggestion status and replies.** Admins mark each idea New, Planned, Done or Not doing, with an optional short reply, and techs see a "Your suggestions" list showing them.

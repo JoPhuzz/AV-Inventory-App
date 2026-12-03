@@ -339,7 +339,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div id="checks"></div>
   <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn ghost" id="clearAll">Clear all</button><button class="btn" id="completeBtn">Checks complete</button></div>
  </div>
- <p style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 4px 0"><button class="link" id="ghBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute);margin-right:auto">Access token</button><span style="margin-left:auto"></span><button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-right:8px">Admin unlocked · Lock now</button><button class="link" id="adminBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin dashboard</button></p>
+ <p style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 4px 0"><button class="link" id="ghBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute);margin-right:6px">Access token</button><button class="link" id="sugBtn" style="font-size:13px;font-weight:500;color:var(--mute);margin-right:auto">Suggest an idea</button><span style="margin-left:auto"></span><button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-right:8px">Admin unlocked · Lock now</button><button class="link" id="adminBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin dashboard</button></p>
 </section>
 </main>
 
@@ -491,6 +491,8 @@ const ST={
   async saveItems(recs){for(const r of recs)await db.collection('items').doc(r.id).set(r);recs.forEach(r=>{const i=S.items.findIndex(x=>x.id===r.id);i>=0?S.items[i]=r:S.items.push(r)});renderInv()},
   async getAudits(){const d=await db.doc('config/audits').get();return d.exists?d.data().list||[]:[]},
   async auditMutate(fn){const d=await db.doc('config/audits').get(),l=fn(JSON.parse(JSON.stringify(d.exists?d.data().list||[]:[])));await db.doc('config/audits').set({list:l});return l},
+  async getSugs(){const d=await db.doc('config/suggestions').get();return d.exists?d.data().list||[]:[]},
+  async sugMutate(fn){const d=await db.doc('config/suggestions').get(),l=fn(d.exists?d.data().list||[]:[]);await db.doc('config/suggestions').set({list:l});return l},
   async getTags(){const d=await db.doc('config/tags').get();return d.exists?d.data():{next:1}},
   async reserveTags(n,by){const d=await db.doc('config/tags').get(),c=d.exists?d.data():{next:1,sheets:[]},start=c.next||1;await db.doc('config/tags').set({next:start+n,sheets:[...(c.sheets||[]),{from:start,to:start+n-1,at:Date.now(),by}].slice(-200)});return start}
  },
@@ -508,6 +510,8 @@ const ST={
   async saveItems(recs,msg){S.items=await G.mutate(P.items,[],a=>{recs.forEach(rec=>{const i=a.findIndex(x=>x.id===rec.id);i>=0?a[i]=rec:a.push(rec)});return a},msg||'Update items');renderInv()},
   async getTags(){return(await G.read('data/tags.json',{next:1})).data},
   async getAudits(){return(await G.read('data/audits.json',[])).data},
+  async getSugs(){return(await G.read('data/suggestions.json',[])).data},
+  sugMutate:(fn,msg)=>G.mutate('data/suggestions.json',[],fn,msg||'Suggestions'),
   auditMutate:(fn,msg)=>G.mutate('data/audits.json',[],fn,msg||'Audit'),
   async reserveTags(n,by){let start;await G.mutate('data/tags.json',{next:1,sheets:[]},d=>{start=d.next||1;d.next=start+n;d.sheets=[...(d.sheets||[]),{from:start,to:start+n-1,at:Date.now(),by}];return d},'Reserve AV tag numbers');return start}
  }
@@ -1261,12 +1265,36 @@ async function openAuditAdmin(){await loadAudits();const a=AUD.cur,past=AUD.list
   $('#auYes',b).onclick=async()=>{$('#auYes',b).disabled=true;const items=audItems(),snap=items.map(snapOf),id=a.id;
    if(await audMut(L=>{const x=L.find(z=>z.id===id);if(!x)throw new Error('Audit not found');x.closedAt=Date.now();x.closedBy=ME;x.snap=snap;x.summary=audSummary(x,items);return L},'Finish audit: '+a.name)){toast(a.name+' finished');openAuditAdmin()}else $('#auYes',b).disabled=false}}}
 
+/* ---------- suggestions ---------- */
+const SUG_AREAS=['Weekly checks','Input items','Inventory','Audit','Something else'];
+function openSuggest(){if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'The shared database isn\'t available.');return}
+ const b=openOv('Suggest an idea',`<p class="note" style="margin-top:0">What would make the app better? Admins read every idea.</p>
+ <form id="sgF" style="display:grid;gap:12px"><label class="f">Your idea<textarea class="t" id="sgT" rows="4" placeholder="e.g. Let me filter the inventory by condition"></textarea></label>
+ <label class="f">Which part of the app? <em>Optional</em><select class="t" id="sgA"><option value="">Pick one…</option>${SUG_AREAS.map(a=>`<option>${a}</option>`).join('')}</select></label>
+ <label class="na" style="display:flex"><input type="checkbox" id="sgAnon"> Send without my initials</label>
+ <p class="note" id="sgMsg" role="alert" style="margin:0;color:var(--red);font-weight:600"></p>
+ <div class="actions" style="margin-top:0"><button type="button" class="btn ghost" id="sgNo">Cancel</button><button class="btn" id="sgGo">Send idea</button></div></form>`);
+ $('#sgT',b).focus();$('#sgNo',b).onclick=closeOv;
+ $('#sgF',b).onsubmit=async e=>{e.preventDefault();const t=$('#sgT',b).value.trim();if(t.length<3){$('#sgMsg',b).textContent='Write your idea first.';return}
+  const anon=$('#sgAnon',b).checked;if(!anon&&!ME){signIn(()=>openSuggest());return}
+  const rec={id:uid(),at:Date.now(),by:anon?'':ME,area:$('#sgA',b).value,text:t.slice(0,2000)};$('#sgGo',b).disabled=true;$('#sgGo',b).textContent='Sending…';
+  try{await store().sugMutate(l=>[...l,rec],'New suggestion');closeOv();toast('Thanks! Your idea was sent.')}catch(err){$('#sgGo',b).disabled=false;$('#sgGo',b).textContent='Send idea';$('#sgMsg',b).textContent=errMsg(err)}}}
+$('#sugBtn').onclick=openSuggest;
+async function openSugs(){let l;try{l=await store().getSugs()||[]}catch(e){toast(errMsg(e));return}
+ const seen=+ls.get('avinv.sugSeen',0);ls.set('avinv.sugSeen',Date.now());
+ const draw=()=>{const L=l.slice().sort((a,b)=>b.at-a.at),nNew=L.filter(x=>x.at>seen).length;
+  b.innerHTML=`<p class="note" style="margin-top:0">${L.length?`${L.length} idea${L.length===1?'':'s'}${nNew?`, ${nNew} new since you last looked on this device`:''}. Newest first.`:'No ideas yet. Techs send them with Suggest an idea, at the bottom of Weekly checks.'}</p>
+  ${L.map(x=>`<div class="ar"><span class="grow">${x.at>seen?'<span class="apill el" style="margin:0 6px 0 0">New</span>':''}<span style="white-space:pre-wrap">${h(x.text)}</span><small>${h([x.area,x.by||'No initials',fmtDT(x.at)].filter(Boolean).join(' · '))}</small></span><span class="mb"><button type="button" class="link" data-sgd="${h(x.id)}">Remove</button></span></div>`).join('')}`;
+  $$('[data-sgd]',b).forEach(z=>z.onclick=async()=>{const id=z.dataset.sgd;z.disabled=true;try{l=await store().sugMutate(a=>a.filter(y=>y.id!==id),'Remove suggestion');draw()}catch(e){toast(errMsg(e));z.disabled=false}})};
+ const b=openOv('Suggestions','');draw()}
+
 /* ---------- admin dashboard ---------- */
 const ADMIN_TOOLS=[
  ['export','Export to Excel','Download the inventory as a spreadsheet, with the columns you pick.'],
  ['setupqr','Show token setup code','Show a QR code the team scans to connect. The token isn\'t saved.'],
  ['labels','QR labels','Print the item and room QR codes for weekly checks.'],
  ['audit','Yearly audit','Start or finish an audit, export results for finance, and see past audits.'],
+ ['sugs','Suggestions','Read the ideas techs have sent for improving the app.'],
  ['tags','AV inventory tags','Print numbered QR tags to stick on gear, or reprint damaged ones.'],
  ['team','Team','Add or remove the initials techs sign in with.'],
  ['signin','Change sign-in on this device','Fix the initials this phone or computer is signed in as.'],
@@ -1276,7 +1304,7 @@ function openAdmin(){const b=openOv('Admin dashboard',`<p class="note" style="ma
  $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
-  else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='team')openTeam();
+  else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',closeOv),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}
