@@ -32,7 +32,7 @@ Scan an item's QR sticker with the phone camera (or tap **Scan items**), then sc
   - Tag numbers that aren't in the inventory can be logged on the spot.
 - **By hand:** each item in the room list has *Here* and *Missing* buttons. *Find an item* covers gear without tags.
 - **Kits:** *Check contents* lists the tracked items (Here, Pulled out or Missing) and the counted items. Saving can update the kit's counts.
-- **Exports:** *Finance view* lists items with a CU asset tag and their audit result. *Full export* lists everything, plus how each kit's counts compared.
+- **Exports:** *Finance view* lists items and their audit result. A *CU-tagged items only* box (ticked by default) limits it to CU-tagged gear. Unticked, it lists everything, with CU-tagged items first. *Full export* lists everything, plus how each kit's counts compared.
 - **Finish:** finishing saves a snapshot and a summary. Past audits stay listed with their exports.
 
 ## Retiring gear
