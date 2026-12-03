@@ -862,10 +862,12 @@ function showMe(){const b=$('#meBtn');b.hidden=!S.mode;b.textContent=ME?ME+' · 
 function signIn(after){const pending=CHECKS.filter(a=>{const c=cs[a.id];return c.ini.trim()&&c.ini.trim()!==ME});
  const b=openOv('Who\'s checking?','');
  if(ME&&CHECKS.some(a=>{const c=cs[a.id];return c.ini.trim()||c.state||c.prob||c.fixed})){b.innerHTML=`<p style="margin-top:0">You have unsent checks under <b>${h(ME)}</b>. Send them with Checks complete, or clear them, before switching.</p><div class="actions"><button class="btn" id="siOk">OK</button></div>`;$('#siOk',b).onclick=closeOv;return}
- if(!TEAM.length){b.innerHTML=`<p class="note" style="margin-top:0">The team list hasn't been set up yet. Type your initials (first and last, no periods).</p><form id="siF" class="gate"><label class="f">Your initials<input class="t" id="siIni" maxlength="3" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"></label><button class="btn">Sign in</button></form>`;
-  $('#siF',b).onsubmit=e=>{e.preventDefault();const v=$('#siIni',b).value.replace(/[^a-z]/gi,'').toUpperCase();if(v.length<2)return;setMe(v);closeOv();after&&after()};return}
- b.innerHTML=`<p class="note" style="margin-top:0">Tap your initials. This phone remembers you, so you only do this once.</p><div class="who">${TEAM.map(t=>`<button type="button" data-me="${h(t)}">${h(t)}</button>`).join('')}</div><p class="note">Not on the list? Ask your admin to add you.</p>`;
- $$('[data-me]',b).forEach(x=>x.onclick=()=>{setMe(x.dataset.me);closeOv();toast('Signed in as '+ME);after&&after()})}
+ b.innerHTML=`<p style="margin-top:0">Type your initials: first and last, no periods (for example <b>JM</b>). This phone remembers you, so you only do this once.</p><form id="siF" class="gate"><label class="f">Your initials<input class="t" id="siIni" maxlength="3" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" style="text-transform:uppercase;font-size:22px;font-weight:700;letter-spacing:.08em"></label><button class="btn">Sign in</button><p class="msg" id="siMsg" role="alert"></p></form>`;
+ const inp=$('#siIni',b);inp.focus();
+ $('#siF',b).onsubmit=e=>{e.preventDefault();const v=inp.value.replace(/[^a-z]/gi,'').toUpperCase();
+  if(v.length<2){$('#siMsg',b).textContent='Type 2 or 3 letters.';return}
+  if(TEAM.length&&!TEAM.includes(v)){$('#siMsg',b).textContent=v+' isn\'t on the team list. Check the letters, or ask your admin to add you.';return}
+  setMe(v);closeOv();toast('Signed in as '+v);after&&after()}}
 function setMe(v){ME=v;ls.set('avinv.me',v);showMe()}
 $('#meBtn').onclick=()=>signIn();
 async function loadTeam(){try{const t=await store().getTeam();TEAM=Array.isArray(t)?t:[]}catch(e){TEAM=[]}showMe();if(S.ready&&!ME&&$('#ov').hidden&&!pendingScan)signIn()}
