@@ -486,15 +486,16 @@ async function loadGitHub(){
   S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;setMode('Connected');renderAll();loadTeam()}
  catch(e){const bad=/ 40[13] /.test(e.message);setMode(bad?'Access token not working':'Can\'t reach GitHub','warn');toast(bad?'The access token is wrong or has expired. Tap Access token at the bottom of Weekly checks to enter a new one.':'Couldn\'t load the inventory. Check the connection, then tap Refresh.');S.ready=false;renderAll()}
 }
-function openSettings(){
- const b=openOv('Access token',`<p class="note" style="margin-top:0">Scan the setup code your admin shows you, or paste the access token. It's saved in this browser only, so you enter it once per device. Ask your admin for a new one if it stops working.</p>
- <label class="f" style="margin-top:14px">Access token<input class="t" id="gToken" type="password" autocomplete="off" placeholder="${G.cfg?'A token is saved. Paste a new one to replace it':'github_pat_…'}"></label>
+function openSettings(paste){
+ const b=openOv('Connect this device',`<p style="margin-top:0">Scan the setup code your admin shows you. You only do this once per device.</p>
+ <button type="button" class="btn" id="gScan" style="width:100%;min-height:56px;font-size:17px;margin-top:6px">Scan setup code</button>
+ <div id="gPaste" ${paste?'':'hidden'} style="margin-top:16px"><label class="f">Access token<input class="t" id="gToken" type="password" autocomplete="off" placeholder="${G.cfg?'A token is saved. Paste a new one to replace it':'github_pat_…'}"></label>
+ <div class="actions" style="margin-top:10px"><button type="button" class="btn ghost" id="gSave">Save and connect</button></div></div>
  <p class="note" id="gMsg" role="status"></p>
- <div class="actions">${G.cfg?'<button class="btn ghost" id="gForget">Remove from this device</button>':''}<button class="btn ghost" id="gScan">Scan setup code</button><button class="btn" id="gSave">Save and connect</button></div>`);
- $('#gToken',b).focus();
- $('#gSave',b).onclick=async()=>{const token=$('#gToken').value.trim();if(!token){$('#gMsg').textContent='Paste the token first.';return}
-  connectToken(token,$('#gMsg'))};
+ <p style="display:flex;justify-content:space-between;gap:10px;margin:14px 0 0">${paste?'<span></span>':'<button type="button" class="link" id="gShowPaste" style="font-size:13px;font-weight:500;color:var(--mute)">Paste code instead</button>'}${G.cfg?'<button type="button" class="link" id="gForget" style="font-size:13px;font-weight:500;color:var(--mute)">Remove from this device</button>':''}</p>`);
  $('#gScan',b).onclick=openTokenScan;
+ const sp=$('#gShowPaste',b);if(sp)sp.onclick=()=>{$('#gPaste',b).hidden=false;sp.remove();$('#gToken',b).focus()};
+ $('#gSave',b).onclick=async()=>{const token=$('#gToken').value.trim();if(!token){$('#gMsg').textContent='Paste the token first.';return}connectToken(token,$('#gMsg'))};
  const f=$('#gForget',b);if(f)f.onclick=()=>{G.cfg=null;try{localStorage.removeItem('avinv.gh')}catch(e){}S.ready=false;S.items=[];S.logs=[];S.status={};closeOv();setMode('Not connected','warn');$('#refreshBtn').hidden=true;renderAll()};
 }
 async function connectToken(token,msg){msg.textContent='Checking…';
@@ -504,8 +505,8 @@ async function connectToken(token,msg){msg.textContent='Checking…';
    G.cfg={...GH_REPO,token};ls.set('avinv.gh',{token});$('#refreshBtn').hidden=false;closeOv();await loadGitHub();toast('Connected')}
   catch(e){msg.textContent=e.message}}
 const TOKEN_PREFIX='AVINV-TOKEN:';
-async function openTokenScan(){const b=openOv('Scan setup code',`<div class="cam" id="tsCam"><video id="tsV" playsinline muted autoplay></video><div class="aim"></div></div><p class="note" id="tsMsg" role="status">Point the camera at the setup code your admin is showing.</p><div class="actions"><button class="btn ghost" id="tsBack">Paste instead</button></div>`);
- $('#tsBack',b).onclick=openSettings;
+async function openTokenScan(){const b=openOv('Scan setup code',`<div class="cam" id="tsCam"><video id="tsV" playsinline muted autoplay></video><div class="aim"></div></div><p class="note" id="tsMsg" role="status">Point the camera at the setup code your admin is showing.</p><div class="actions"><button class="link" id="tsBack" style="font-size:13px;font-weight:500;color:var(--mute)">Paste code instead</button></div>`);
+ $('#tsBack',b).onclick=()=>openSettings(true);
  try{CAM.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}catch(e){$('#tsCam').hidden=true;$('#tsMsg').textContent='The camera isn\'t available. Allow camera access for this site, or paste the token instead.';return}
  if($('#ov').hidden){stopCam();return}
  const v=$('#tsV');v.srcObject=CAM.stream;try{await v.play()}catch(e){}
