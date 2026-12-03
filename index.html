@@ -251,7 +251,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div class="grid">
    <label class="f full">Item type <em>Pick one from the list</em>
     <select class="t" id="fType" required><option value="">Select an item type…</option></select></label>
-   <div class="full" id="subWrap" hidden><label class="f"><span id="subLab">Accessory type</span> <em>Pick one, or add a new one at the bottom of the list</em>
+   <div class="full" id="subWrap" hidden><label class="f"><span id="subLab">Accessory type</span> <em id="subHint">Pick one, or add a new one at the bottom of the list</em>
     <select class="t" id="fSub"></select></label>
     <label class="f" id="subNewWrap" hidden style="margin-top:10px">Type the new one <em>It gets added to the list for everyone</em><input class="t" id="fSubNew" autocomplete="off" placeholder="e.g. Mic clip"></label></div>
    <label class="f">Make <em>Who made it</em><input class="t" id="fMake" autocomplete="off" placeholder="e.g. Shure"></label>
@@ -323,10 +323,15 @@ const SUBGROUPS={'Rack Gear':{
  'Video':['Video Switcher','Scaler','Distribution Amplifier','HDBaseT Extender','Encoder / Decoder','Recorder'],
  'Control':['Control Processor','Relay / I/O Module'],
  'Network':['Network Switch','Wireless Access Point'],
- 'Power':['Power Conditioner','UPS','Rack PDU / Power Strip']}};
+ 'Power':['Power Conditioner','UPS','Rack PDU / Power Strip']},
+ 'Wireless':{
+ 'Wireless mics':['Bodypack Transmitter','Plug-on Transmitter','Tabletop Receiver'],
+ 'In-ear monitors':['IEM Transmitter','IEM Bodypack Receiver'],
+ 'Assistive listening':['ALS Transmitter','ALS Receiver'],
+ 'Video':['Wireless Video Transmitter','Wireless Video Receiver']}};
 const subGroupOf=(t,v)=>{const g=SUBGROUPS[t];if(!g||!v)return'';for(const[k,l]of Object.entries(g))if(l.some(o=>norm(o)===norm(v)))return k;return'Other'};
 const ADMIN_PW='1234'; // admin password for editing and deleting items
-const TYPES=['Audio Accessory','Audio Interface','Cable','Camera','Computer','Computer Accessory','Computer Monitor','Digital Sign','Lectern','Microphone','Microphone Accessory','Mixer','Projector','Rack Gear','Remote','Slide Advancer','Speaker','Speaker Accessory','Tool','Touch Pad','T.V.','Video Accessory','Video Conferencing System','Video Switcher','Other'];
+const TYPES=['Audio Accessory','Audio Interface','Cable','Camera','Computer','Computer Accessory','Computer Monitor','Digital Sign','Lectern','Microphone','Microphone Accessory','Mixer','Projector','Rack Gear','Remote','Slide Advancer','Speaker','Speaker Accessory','Tool','Touch Pad','T.V.','Video Accessory','Video Conferencing System','Video Switcher','Wireless','Other'];
 const BLDS=['AHSB','ED2N','NAC','Fitzsimons'];
 const SLOTS=[['front','Front'],['back','Back'],['itemtag','Item tag'],['tag','CU asset tag']];
 const FIELDS=[['type','Item type'],['make','Make'],['model','Model'],['serial','Serial number'],['assetTag','CU asset tag'],['subtype','Accessory / kind of item'],['condition','Condition'],['issue',"What's wrong"],['description','Description'],['building','Building'],['room','Storage / room #'],['photos','Photo links'],['createdAt','Date logged']];
@@ -582,7 +587,7 @@ async function shrink(file){try{const bm=await createImageBitmap(file),s=Math.mi
 const subLabel=t=>t==='Other'?'What kind of item?':t==='Remote'?'What kind of remote?':SUBGROUPS[t]?'What kind of '+t.toLowerCase()+'?':/Accessory/.test(t)?'Accessory type':'';
 function subOptions(t){const m=new Map();[...(SUBS[t]||[]),...(SUBGROUPS[t]?Object.values(SUBGROUPS[t]).flat():[]),...S.items.filter(i=>i.type===t&&i.subtype).map(i=>i.subtype)].forEach(v=>{const k=norm(v);if(k&&!m.has(k))m.set(k,String(v).trim())});return[...m.values()].sort(cmp)}
 function syncSub(keep){const t=$('#fType').value,lab=subLabel(t);$('#subWrap').hidden=!lab;if(!lab){$('#fSub').innerHTML='';$('#subNewWrap').hidden=true;$('#fSubNew').value='';return}
- $('#subLab').textContent=lab;const cur=keep!==undefined?keep:$('#fSub').value,opts=subOptions(t);
+ $('#subLab').textContent=lab;$('#subHint').textContent=t==='Wireless'?'Handheld wireless mics go under Microphone, and racked receivers under Rack Gear. Pick one, or add a new one at the bottom.':'Pick one, or add a new one at the bottom of the list';const cur=keep!==undefined?keep:$('#fSub').value,opts=subOptions(t);
  const op=o=>`<option value="${h(o)}">${h(o)}</option>`;let body;
  if(SUBGROUPS[t]){const gs=SUBGROUPS[t],extra=opts.filter(o=>subGroupOf(t,o)==='Other');body=Object.entries(gs).map(([g,l])=>`<optgroup label="${h(g)}">${l.map(op).join('')}</optgroup>`).join('')+(extra.length?`<optgroup label="Other">${extra.map(op).join('')}</optgroup>`:'')}
  else body=opts.map(op).join('');
