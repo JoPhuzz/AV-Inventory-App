@@ -182,6 +182,8 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 .pv img{max-width:100%;max-height:72vh;object-fit:contain;display:block;cursor:zoom-in;margin:auto}
 .pv.zoom{justify-content:flex-start}.pv.zoom img{max-width:none;max-height:none;cursor:zoom-out}
 .pvnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.pvnav .sp{margin-right:auto;font-weight:600}
+.hist{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}.hist summary{cursor:pointer;font-weight:600;min-height:28px}
+.he{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.he:first-of-type{border-top:0}.he b{font-size:13px;color:var(--mute);font-weight:600}
 .pic a,.pic span{padding:8px 10px;font-size:14px;font-weight:600;color:inherit}
 .pic span{color:var(--mute);font-weight:400}
 .cks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -562,7 +564,7 @@ function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
  const rows=[['Item type',it.type],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Length',lenStr(it)],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.makeNA?'N/A':it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Logged',it.createdAt?fmtDT(it.createdAt)+(it.createdBy?' by '+it.createdBy:''):''],['Last edited',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt)+(it.updatedBy?' by '+it.updatedBy:''):'']].filter(r=>r[1]);
  const b=openOv([it.make,it.model].filter(Boolean).join(' ')||it.type,`<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
  <div class="pics">${SLOTS.filter(([k])=>(k!=='itemtag'||!it.noItemTag)&&(k!=='tag'||it.cuTag||(it.photos&&it.photos.tag))).map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
- <div class="actions" id="itAct"><button class="btn del" id="itDel">Delete</button><button class="btn" id="itEdit">Edit</button></div>`);
+ ${histHTML(it)}<div class="actions" id="itAct"><button class="btn del" id="itDel">Delete</button><button class="btn" id="itEdit">Edit</button></div>`);
  SLOTS.forEach(([k])=>{const p=it.photos&&it.photos[k],el=$(`[data-slot="${k}"]`,b);if(!p)return;
   if(p.path){if(G.cfg)ghImg(p.path,el);else el.textContent='Enter the access token to view'}
   else{const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/')){el.innerHTML='';const i=new Image();i.alt='';i.src=u;i.onerror=()=>el.textContent='Preview unavailable';el.append(i)}}});
@@ -573,7 +575,7 @@ function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
   const A=$('#itAct',b);A.innerHTML=`<form class="gate" id="gateF"><label class="f">Admin password to ${what}<input class="t" id="gPw" type="password" autocomplete="current-password"></label><button type="button" class="btn ghost" id="gNo">Cancel</button><button class="btn" id="gGo">Unlock</button><p class="msg" id="gMsg" role="alert"></p></form>`;
   const pw=$('#gPw',b);pw.focus();$('#gNo',b).onclick=()=>openItem(id);
   $('#gateF',b).onsubmit=async e=>{e.preventDefault();$('#gGo',b).disabled=true;const ok=await checkAdmin(pw.value);if(ok)then();else{$('#gGo',b).disabled=false;$('#gMsg',b).textContent='Wrong password. Try again.';pw.value='';pw.focus()}}}
- $('#itEdit',b).onclick=()=>gate('edit',()=>{closeOv();startEdit(it)});
+ $('#itEdit',b).onclick=()=>{if(!ME){signIn(()=>{closeOv();startEdit(it)});return}closeOv();startEdit(it)};
  $('#itDel',b).onclick=()=>gate('delete',()=>{$('#itAct',b).innerHTML=`<span style="margin-right:auto;font-weight:600">Delete this item for everyone?</span><button class="btn ghost" id="dNo">Keep it</button><button class="btn red" id="dYes">Delete</button>`;
   $('#dNo',b).onclick=()=>openItem(id);
   $('#dYes',b).onclick=async e=>{e.target.disabled=true;e.target.textContent='Deleting…';try{await store().deleteItem(id);if(S.mode==='claude'&&assets)for(const[k]of SLOTS){const p=it.photos&&it.photos[k];if(p&&p.id)assets.delete(p.id).catch(()=>{})}closeOv();toast('Item deleted')}catch(err){toast(errMsg(err));openItem(id)}}});
@@ -586,6 +588,10 @@ async function openPhoto(it,k){const have=SLOTS.filter(([s])=>it.photos&&it.phot
  if(have.length>1){$('#pvPrev',b).onclick=()=>openPhoto(it,have[(i-1+have.length)%have.length][0]);$('#pvNext',b).onclick=()=>openPhoto(it,have[(i+1)%have.length][0])}
  try{const u=await photoSrc(it.photos[k]);const pv=$('#pv');if(!pv)return;pv.innerHTML='';const im=new Image();im.alt=`${l} photo of ${nm}`;im.src=u;im.onclick=()=>pv.classList.toggle('zoom');pv.append(im)}
  catch(e){const pv=$('#pv');if(pv)pv.innerHTML='<p style="margin:auto;padding:40px">This photo couldn\'t be loaded. Check the connection, then try again.</p>'}}
+const HF=[['Item type',i=>i.type||''],['Kind',i=>i.subtype||''],['Make',i=>i.makeNA?'N/A':i.make||''],['Model',i=>i.modelNA?'N/A':i.model||''],['Serial number',i=>i.serialNA?'N/A':i.serial||''],['CU asset tag',i=>i.cuTag?i.assetTag||'':''],['Description',i=>i.description||''],['Length',i=>lenStr(i)],['Building',i=>i.building||''],['Storage / room #',i=>i.room||''],['Condition',i=>condL(i.condition)],["What's wrong",i=>i.issue||''],['Manufacturer tag',i=>i.noItemTag?'None on this item':'']];
+function diffItem(a,b){return HF.map(([f,g])=>({f,from:g(a),to:g(b)})).filter(c=>c.from!==c.to)}
+function histHTML(it){const hs=(it.history||[]).slice().reverse();if(!hs.length)return'';
+ return `<details class="hist" ${hs.length<=3?'open':''}><summary>Edit history (${hs.length})</summary>${hs.map(e=>`<div class="he"><b>${h(fmtDT(e.at))} · ${h(e.by||'?')}</b><span>${e.changes.map(c=>c.note?`${h(c.f)} ${h(c.note)}`:`${h(c.f)}: ${h(c.from||'blank')} → ${h(c.to||'blank')}`).join('<br>')}</span></div>`).join('')}</details>`}
 function errMsg(e){if(e&&e.code==='invalid_argument')return'You have view-only access, so this couldn\'t be saved.';if(e&&e.code==='quota_exceeded')return'Storage is full: '+e.message;if(e&&e.code==='declined')return'Download cancelled.';return(e&&e.message)||'Something went wrong. Try again.'}
 
 /* ---------- export ---------- */
@@ -688,7 +694,9 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
  try{const act=activeSlots().map(x=>x[0]),photos={},todo=activeSlots().filter(([k])=>S.photos[k]);act.forEach(k=>{if(S.keep[k])photos[k]=S.keep[k]});let n=0;
   for(const[k]of todo){btn.textContent=`Uploading photo ${++n} of ${todo.length}…`;photos[k]=await store().uploadPhoto(id,k,await shrink(S.photos[k].file))}
   btn.textContent='Saving…';const{typeOk,...clean}=r;
-  await store().saveItem({...clean,id,photos,createdAt:prev?.createdAt||now,createdBy:prev?prev.createdBy||'':ME,updatedAt:now,updatedBy:ME});
+  const rec={...clean,id,photos,createdAt:prev?.createdAt||now,createdBy:prev?prev.createdBy||'':ME,updatedAt:now,updatedBy:ME,history:(prev&&prev.history)||[]};
+  if(prev){const ch=diffItem(prev,rec);todo.forEach(([k,l])=>ch.push({f:l+' photo',note:prev.photos&&prev.photos[k]?'replaced':'added'}));if(ch.length)rec.history=[...rec.history,{at:now,by:ME,changes:ch}].slice(-200)}
+  await store().saveItem(rec);
   toast(prev?'Changes saved':'Item logged');resetForm();fillBlds()}
  catch(err){toast(errMsg(err))}finally{btn.disabled=false;btn.textContent=S.editing?'Save changes':'Save item'}});
 
