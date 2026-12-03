@@ -283,16 +283,16 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
     <select class="t" id="fType" required><option value="">Select an item type…</option></select></label>
    <p class="full note" id="cableNote" hidden style="margin:0">For cables, enter the make or tick N/A. Model and serial number are optional.</p>
    <label class="f full" id="lenWrap" hidden>Length <em>Feet or inches. Required for cables</em><span class="srow"><input class="t" id="fLen" inputmode="decimal" autocomplete="off" placeholder="e.g. 25" style="max-width:160px"><select class="t" id="fLenU" aria-label="Length unit" style="max-width:96px"><option value="ft">ft</option><option value="in">in</option></select></span></label>
-   <label class="f full" id="kitNameWrap" hidden>Kit / case name <em>What the team calls it, e.g. Anchor Kit 1</em><input class="t" id="fKitName" autocomplete="off" placeholder="e.g. Anchor Kit 1"></label>
+   <label class="f full" id="kitNameWrap" hidden>Kit / case name <em>What the team calls it, e.g. Anchor Kit 1. This logs the case itself. Once it's saved, the kit's page opens so you can add what's inside</em><input class="t" id="fKitName" autocomplete="off" placeholder="e.g. Anchor Kit 1"></label>
    <label class="f full" id="qtyWrap" hidden>How many <em>Identical cables in the same spot are logged once, with a count</em><input class="t" id="fQty" inputmode="numeric" autocomplete="off" value="1" style="max-width:120px"></label>
    <div class="full" id="subWrap" hidden><label class="f"><span id="subLab">Accessory type</span> <em id="subHint">Pick one, or add a new one at the bottom of the list</em>
     <select class="t" id="fSub"></select></label>
     <label class="f" id="subNewWrap" hidden style="margin-top:10px">Type the new one <em>It gets added to the list for everyone</em><input class="t" id="fSubNew" autocomplete="off" placeholder="e.g. Mic clip"></label></div>
-   <div><label class="f" for="fMake">Make <em>Who made it</em></label>
+   <div id="makeW"><label class="f" for="fMake">Make <em>Who made it</em></label>
     <div class="srow" style="margin-top:6px"><input class="t" id="fMake" autocomplete="off" placeholder="e.g. Shure"><label class="na" id="makeNAw" hidden><input type="checkbox" id="fMakeNA"> N/A</label></div></div>
-   <div><label class="f" for="fModel">Model <em>Model name or number</em></label>
+   <div id="modelW"><label class="f" for="fModel">Model <em>Model name or number</em></label>
     <div class="srow" style="margin-top:6px"><input class="t" id="fModel" autocomplete="off" placeholder="e.g. ULXD2/SM58"><label class="na"><input type="checkbox" id="fModelNA"> N/A</label></div></div>
-   <div class="full"><label class="f" for="fSerial">Serial number</label>
+   <div class="full" id="serialW"><label class="f" for="fSerial">Serial number</label>
     <div class="srow" style="margin-top:6px"><input class="t" id="fSerial" autocomplete="off" autocapitalize="characters" placeholder="Serial number">
      <label class="na"><input type="checkbox" id="fNA"> N/A</label></div></div>
    <div class="full"><label class="na" style="display:inline-flex"><input type="checkbox" id="fCU"> CU Asset Tag</label>
@@ -592,7 +592,7 @@ function filtered(){const toks=norm(S.q).split(' ').filter(Boolean);
 const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
 function itemRow(it){const n=SLOTS.filter(([k])=>it.photos&&it.photos[k]).length,k=kitOf(it),mem=it.type===KIT?S.items.filter(m=>m.kitId===it.id).length:0,cnt=it.type===KIT?(it.contents||[]).reduce((a,c)=>a+(+c.qty||0),0):0;
  const sub=it.type===KIT?[mem+' tracked item'+(mem===1?'':'s'),cnt?cnt+' counted':'',it.description].filter(Boolean).join(' · '):[(it.make||it.model)?it.subtype:'',k?'In '+(k.kitName||'kit'):'',it.description].filter(Boolean).join(' · ');
- return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h(nm(it))}${it.type==='Cable'&&(it.qty||1)>1?' ×'+h(it.qty):''}${isBad(it.condition)?`<span class="flag">${h(condL(it.condition))}</span>`:''}${it.tagDamaged&&it.avTag?'<span class="flag amb">Tag damaged</span>':''}${it.pulled?`<span class="flag amb">Out of kit${pullDays(it)?' '+pullDays(it)+'d':''}</span>`:''}<small>${h(sub)}</small></span><span class="sn">${it.avTag?'AV '+h(it.avTag)+' · ':''}${it.serialNA||!it.serial?'No serial':'SN '+h(it.serial)}${it.assetTag?' · CU '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
+ return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h(nm(it))}${it.type==='Cable'&&(it.qty||1)>1?' ×'+h(it.qty):''}${isBad(it.condition)?`<span class="flag">${h(condL(it.condition))}</span>`:''}${it.tagDamaged&&it.avTag?'<span class="flag amb">Tag damaged</span>':''}${it.pulled?`<span class="flag amb">Out of kit${pullDays(it)?' '+pullDays(it)+'d':''}</span>`:''}<small>${h(sub)}</small></span><span class="sn">${it.avTag?'AV '+h(it.avTag)+' · ':''}${it.type===KIT?'':it.serialNA||!it.serial?'No serial':'SN '+h(it.serial)}${it.assetTag?' · CU '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
 function renderInv(){
  const counts={},AC=S.items.filter(i=>!i.retired),nRet=S.items.length-AC.length;if(!nRet)S.ret=false;(S.ret?S.items.filter(i=>i.retired):AC).forEach(i=>counts[i.type]=(counts[i.type]||0)+1);
  const extra=Object.keys(counts).filter(t=>!TYPES.includes(t));
@@ -623,11 +623,11 @@ async function photoSrc(p){if(!p)throw 0;if(p.path){if(!G.cfg)throw 0;if(PH.has(
  const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/'))return u;throw 0}
 async function ghImg(path,el){try{const u=await photoSrc({path});el.innerHTML='';const i=new Image();i.alt='';i.src=u;el.append(i)}catch(e){el.textContent='Preview unavailable'}}
 function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
- const kt=kitOf(it);const rows=[['Item type',it.type],['Kit / case name',it.kitName],['Part of kit',kt?kt.kitName:''],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Length',lenStr(it)],['How many',it.type==='Cable'?String(it.qty||1):''],['AV tag',it.avTag?'AV '+it.avTag:it.noAvTag?"Can't be tagged: "+(it.noAvTagReason||''):it.type==='Cable'?'':'Not linked yet'],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.makeNA?'N/A':it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Logged',it.createdAt?fmtDT(it.createdAt)+(it.createdBy?' by '+it.createdBy:''):''],['Last edited',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt)+(it.updatedBy?' by '+it.updatedBy:''):'']].filter(r=>r[1]);
+ const kt=kitOf(it);const rows=[['Item type',it.type],['Kit / case name',it.kitName],['Part of kit',kt?kt.kitName:''],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Length',lenStr(it)],['How many',it.type==='Cable'?String(it.qty||1):''],['AV tag',it.avTag?'AV '+it.avTag:it.noAvTag?"Can't be tagged: "+(it.noAvTagReason||''):it.type==='Cable'?'':'Not linked yet'],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.makeNA?'N/A':it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Logged',it.createdAt?fmtDT(it.createdAt)+(it.createdBy?' by '+it.createdBy:''):''],['Last edited',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt)+(it.updatedBy?' by '+it.updatedBy:''):'']].filter(r=>r[1]&&!(it.type===KIT&&['Make','Model','Serial number','Manufacturer tag'].includes(r[0])));
  const b=openOv(nm(it)+(it.retired?' (retired)':''),`${it.retired?`<p class="warnt" style="margin-top:0">Retired ${h(fmtDT(it.retired.at))} by ${h(it.retired.by||'?')}: ${h(it.retired.reason||'')}${it.retired.note?' · '+h(it.retired.note):''}</p>`:''}<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
- <div class="pics">${SLOTS.filter(([k])=>(k!=='itemtag'||!it.noItemTag)&&(k!=='tag'||it.cuTag||(it.photos&&it.photos.tag))).map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
+ <div class="pics">${SLOTS.filter(([k])=>(k!=='itemtag'||(!it.noItemTag&&it.type!==KIT))&&(k!=='tag'||it.cuTag||(it.photos&&it.photos.tag))).map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
  <div id="itExtra">${extraHTML(it)}</div>${histHTML(it)}<div class="actions" id="itAct">${it.retired?'<button class="link" id="itDel" style="margin-right:auto">Delete (only for mistakes)</button><button class="btn" id="itBack">Bring back</button>':'<button class="btn del" id="itRet">Retire</button><button class="btn" id="itEdit">Edit</button>'}</div>`);
- SLOTS.forEach(([k])=>{const p=it.photos&&it.photos[k],el=$(`[data-slot="${k}"]`,b);if(!p)return;
+ SLOTS.forEach(([k])=>{const p=it.photos&&it.photos[k],el=$(`[data-slot="${k}"]`,b);if(!p||!el)return;
   if(p.path){if(G.cfg)ghImg(p.path,el);else el.textContent='Enter the access token to view'}
   else{const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/')){el.innerHTML='';const i=new Image();i.alt='';i.src=u;i.onerror=()=>el.textContent='Preview unavailable';el.append(i)}}});
  bindExtra(it,b);
@@ -687,7 +687,7 @@ function openExport(){
 /* ---------- input items ---------- */
 $('#fType').insertAdjacentHTML('beforeend',TYPEGROUPS.map(([g,l])=>`<optgroup label="${h(g)}">${l.map(t=>`<option value="${h(t)}">${h(t)}</option>`).join('')}</optgroup>`).join(''));
 function fillBlds(){$('#bldList').innerHTML=[...new Set([...BLDS,...S.items.map(i=>i.building).filter(Boolean)])].sort(cmp).map(b=>`<option value="${h(b)}">`).join('')}
-const activeSlots=()=>SLOTS.filter(([k])=>(k!=='itemtag'||!$('#fNoTag').checked)&&(k!=='tag'||($('#fCU').checked&&$('#fCUTag').value.trim())));
+const activeSlots=()=>SLOTS.filter(([k])=>(k!=='itemtag'||(!$('#fNoTag').checked&&$('#fType').value!==KIT))&&(k!=='tag'||($('#fCU').checked&&$('#fCUTag').value.trim())));
 let shotKey='';function syncShots(){const k=activeSlots().map(x=>x[0]).join();if(k!==shotKey)renderShots()}
 function renderShots(){shotKey=activeSlots().map(x=>x[0]).join();$('#shots').innerHTML=activeSlots().map(([k,l])=>{const nf=S.photos[k],old=S.keep[k];
  const desk=document.body.classList.contains('camok'),act=desk?'Click to take photo':'Tap to take photo',
@@ -731,7 +731,7 @@ function subValue(t){if(!subLabel(t))return'';let v=$('#fSub').value==='__new'?$
 function formRec0(){const t=$('#fType').value.trim(),ty=TYPES.find(x=>norm(x)===norm(t)||norm(x).replace(/\./g,'')===norm(t).replace(/\./g,''));
  return{type:ty||t,typeOk:!!ty,subtype:subValue(ty||t),makeNA:$('#fType').value==='Cable'&&$('#fMakeNA').checked,make:$('#fType').value==='Cable'&&$('#fMakeNA').checked?'':$('#fMake').value.trim(),modelNA:$('#fModelNA').checked,model:$('#fModelNA').checked?'':$('#fModel').value.trim(),serialNA:$('#fNA').checked,serial:$('#fNA').checked?'':$('#fSerial').value.trim(),noItemTag:$('#fNoTag').checked,cuTag:$('#fCU').checked,assetTag:$('#fCU').checked?$('#fCUTag').value.trim():'',description:$('#fDesc').value.trim(),length:$('#fType').value==='Cable'?$('#fLen').value.trim().replace(/[^0-9.]/g,''):'',lengthUnit:$('#fType').value==='Cable'?$('#fLenU').value:'',condition:$('#fCond').value,issue:BADC.includes($('#fCond').value)?$('#fIssue').value.trim():'',building:$('#fBld').value.trim(),room:$('#fRoom').value.trim()}}
 function formRec(){const r=formRec0(),t=r.type,k=t!==KIT&&t!=='Cable'?S.items.find(i=>i.id===$('#fKit').value&&i.type===KIT):null;
- r.kitName=t===KIT?$('#fKitName').value.trim():'';r.kitId=k?k.id:'';if(k){r.building=k.building||'';r.room=k.room||''}
+ r.kitName=t===KIT?$('#fKitName').value.trim():'';if(t===KIT)Object.assign(r,{make:'',makeNA:false,model:'',modelNA:false,serial:'',serialNA:true,noItemTag:true});r.kitId=k?k.id:'';if(k){r.building=k.building||'';r.room=k.room||''}
  const q=parseInt($('#fQty').value,10);r.qty=t==='Cable'?(q>0?q:0):'';
  const raw=$('#fAV').value.trim().replace(/^AV\s*/i,'');r.noAvTag=t!=='Cable'&&$('#fNoAV').checked;r.noAvTagReason=r.noAvTag?$('#fNoAVWhy').value.trim():'';
  r.avTag=t==='Cable'||r.noAvTag?'':padTag(raw);r.avBad=!!raw&&t!=='Cable'&&!r.noAvTag&&!/^\d{1,6}$/.test(raw);return r}
@@ -746,7 +746,7 @@ let dupT;function checkDup(){clearTimeout(dupT);dupT=setTimeout(()=>{const r=for
 $('#fCUTag').addEventListener('input',syncShots);
 ['fSub','fLenU','fKit'].forEach(id=>$('#'+id).addEventListener('change',checkDup));
 function fillKits(keep){const cur=keep!==undefined?keep:$('#fKit').value,ks=kitsAll();$('#fKit').innerHTML='<option value="">No, it\'s on its own</option>'+ks.map(k=>`<option value="${h(k.id)}">${h(k.kitName||'Unnamed kit')}${k.room?' · '+h(k.room):''}</option>`).join('');$('#fKit').value=ks.some(k=>k.id===cur)?cur:''}
-function syncKitUI(){const t=$('#fType').value,isK=t===KIT,cab=t==='Cable';$('#kitNameWrap').hidden=!isK;$('#qtyWrap').hidden=!cab;$('#avWrap').hidden=cab;
+function syncKitUI(){const t=$('#fType').value,isK=t===KIT,cab=t==='Cable';$('#kitNameWrap').hidden=!isK;['makeW','modelW','serialW'].forEach(i=>$('#'+i).hidden=isK);$('#fNoTag').closest('label').style.display=isK?'none':'inline-flex';if(typeof syncShots==='function')syncShots();$('#qtyWrap').hidden=!cab;$('#avWrap').hidden=cab;
  const ks=!!kitsAll().length&&!isK&&!cab;$('#kitSelWrap').hidden=!ks;if(!ks)$('#fKit').value='';const k=S.items.find(i=>i.id===$('#fKit').value);$('#locGrid').hidden=!!k;$('#kitLocNote').hidden=!k;
  if(k)$('#kitLocNote').textContent=`Location follows the kit: ${[k.building,k.room].filter(Boolean).join(' · ')||'not set yet'}. Change the kit's location to move everything in it.`}
 $('#fType').addEventListener('change',syncKitUI);$('#fKit').addEventListener('change',syncKitUI);
@@ -784,7 +784,7 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
   if(prev){if(prev.contents)rec.contents=prev.contents;if(prev.retired)rec.retired=prev.retired;if(prev.pulled&&rec.kitId===prev.kitId)rec.pulled=prev.pulled}
   await store().saveItem(rec);
   if(rec.type===KIT&&prev){const mem=S.items.filter(m=>m.kitId===rec.id&&(norm(m.building)!==norm(rec.building)||norm(m.room)!==norm(rec.room)));if(mem.length)await store().saveItems(mem.map(m=>upd(m,{building:rec.building,room:rec.room},[{f:'Location',note:'moved with '+(rec.kitName||'the kit')+': '+[rec.building,rec.room].filter(Boolean).join(' · ')}])),'Move kit contents with '+rec.kitName)}
-  toast(prev?'Changes saved':'Item logged');resetForm();fillBlds()}
+  toast(prev?'Changes saved':rec.type===KIT?'Kit saved. Now add what\'s inside':'Item logged');resetForm();fillBlds();if(rec.type===KIT&&!prev){if(!S.items.some(x=>x.id===rec.id))S.items.push(rec);openItem(rec.id)}}
  catch(err){toast(errMsg(err))}finally{btn.disabled=false;btn.textContent=S.editing?'Save changes':'Save item'}});
 
 /* ---------- weekly checks ---------- */
