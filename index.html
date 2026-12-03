@@ -743,9 +743,10 @@ function formRec(){const r=formRec0(),t=r.type,k=t!==KIT&&t!=='Cable'?S.items.fi
 function cableDup(r,ignore){if(r.type!=='Cable'||!r.subtype||!r.length)return null;return S.items.find(it=>it.id!==ignore&&it.type==='Cable'&&!it.serial&&norm(it.subtype)===norm(r.subtype)&&+it.length===+r.length&&(it.lengthUnit||'ft')===(r.lengthUnit||'ft')&&norm(it.building)===norm(r.building)&&norm(it.room)===norm(r.room))||null}
 function dupFor(r){if(r.avTag){const t=S.items.find(i=>i.id!==S.editing&&i.avTag===r.avTag);if(t)return t}if(r.type==='Cable'&&!r.serial&&!r.assetTag)return cableDup(r,S.editing);return(r.serial||r.serialNA||r.assetTag)?findDup(r,S.editing):null}
 function showDup(d,r){$('#dupMsg').hidden=!d;if(!d)return;$('#dupWhat').textContent=r&&r.avTag&&d.avTag===r.avTag?`— AV ${d.avTag} is already on ${nm(d)}`:d.type==='Cable'&&r&&r.type==='Cable'&&!r.serial?`— ${d.qty||1} of these are logged in ${d.room||'this room'}. Open it and update the count instead`:`— ${nm(d)}, ${[d.building,d.room].filter(Boolean).join(' ')}`;$('#dupView').onclick=()=>openItem(d.id)}
+const sameUnit=(a,b)=>!!a.serial&&!!b.serial&&['serial','type','make','model'].every(k=>norm(a[k])===norm(b[k]));
 function findDup(r,ignore){return S.items.find(it=>it.id!==ignore&&(
  (r.assetTag&&it.assetTag&&norm(it.assetTag)===norm(r.assetTag))||
- (!r.serialNA&&r.serial&&!it.serialNA&&norm(it.serial)===norm(r.serial))||
+ (!r.serialNA&&r.serial&&!it.serialNA&&sameUnit(it,r))||
  (r.serialNA&&it.serialNA&&r.make&&['type','make','model','building','room','description'].every(k=>norm(it[k])===norm(r[k])))))}
 let dupT;function checkDup(){clearTimeout(dupT);dupT=setTimeout(()=>{const r=formRec();showDup(dupFor(r),r)},250)}
 $('#fCUTag').addEventListener('input',syncShots);
@@ -1369,10 +1370,10 @@ function impRec(row){const name=cell(row,'name');let make=cell(row,'make'),model
   createdBy:TEAM.includes(ini)?ini:'',createdAt:Object.prototype.toString.call(cd)==='[object Date]'&&!isNaN(cd)?cd.getTime():0,oldId:cell(row,'oldId')}}
 function impPreview(){const body=$('#imBody');if(!body)return;
  const opts=(sel)=>'<option value="">(none)</option>'+IMP.hdr.map((x,i)=>x?`<option value="${i}" ${+sel===i&&sel!==undefined?'selected':''}>${h(x)}</option>`:'').join('');
- const recs=IMP.rows.map(r=>({row:r,rec:impRec(r)}));const sers={},have=new Set(S.items.filter(i=>i.serial).map(i=>norm(i.serial))),old=new Set(S.items.filter(i=>i.imported&&i.imported.oldId).map(i=>i.imported.oldId));
- recs.forEach(x=>{const k=norm(x.rec.serial);if(k)sers[k]=(sers[k]||0)+1});
- recs.forEach(x=>{const r=x.rec;x.skip=IMP.skipTest&&/^test\b/i.test(r.name)?'Starts with TEST':r.oldId&&old.has(r.oldId)?'Already imported':r.serial&&have.has(norm(r.serial))?'Serial already in the inventory':!r.name&&!r.make&&!r.model?'Empty row':'';
-  x.warn=[r.qty>1?'Qty '+r.qty+': imported as one record':'',r.serial&&sers[norm(r.serial)]>1?'Same serial on another row':'',!r.building?'No location':'',r.condition?'Out of service':''].filter(Boolean)});
+ const recs=IMP.rows.map(r=>({row:r,rec:impRec(r)}));const sers={},have=new Set(S.items.filter(i=>i.serial).map(i=>['serial','type','make','model'].map(k=>norm(i[k])).join('|'))),old=new Set(S.items.filter(i=>i.imported&&i.imported.oldId).map(i=>i.imported.oldId));
+ const uk=r=>['serial','type','make','model'].map(k=>norm(r[k])).join('|');recs.forEach(x=>{if(x.rec.serial){const k=uk(x.rec);sers[k]=(sers[k]||0)+1}});
+ recs.forEach(x=>{const r=x.rec;x.skip=IMP.skipTest&&/^test\b/i.test(r.name)?'Starts with TEST':r.oldId&&old.has(r.oldId)?'Already imported':r.serial&&have.has(uk(r))?'Already in the inventory (same type, make, model and serial)':!r.name&&!r.make&&!r.model?'Empty row':'';
+  x.warn=[r.qty>1?'Qty '+r.qty+': imported as one record':'',r.serial&&sers[uk(r)]>1?'Same type, make, model and serial on another row':'',!r.building?'No location':'',r.condition?'Out of service':''].filter(Boolean)});
  IMP.recs=recs;const go=recs.filter(x=>!x.skip),names={};go.forEach(x=>{const k=norm(x.rec.name||[x.rec.make,x.rec.model].join(' '));if(!names[k])names[k]={name:x.rec.name||[x.rec.make,x.rec.model].join(' '),n:0,t:x.rec.type,s:x.rec.subtype};names[k].n++});
  const groups=TYPEGROUPS.map(([g,l])=>`<optgroup label="${h(g)}">${l.map(t=>`<option>${h(t)}</option>`).join('')}</optgroup>`).join('');
  body.innerHTML=`<p style="margin:6px 0"><b>${h(IMP.fname)}</b>: ${recs.length} rows found. <b>${go.length}</b> will be imported, ${recs.length-go.length} skipped.</p>
