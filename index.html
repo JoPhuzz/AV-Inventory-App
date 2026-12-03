@@ -289,7 +289,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div id="checks"></div>
   <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn ghost" id="clearAll">Clear all</button><button class="btn" id="completeBtn">Checks complete</button></div>
  </div>
- <p style="text-align:right;margin:10px 4px 0"><button class="link" id="labelsBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin: QR labels</button></p>
+ <p style="text-align:right;margin:10px 4px 0"><button class="link" id="labelsBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin: QR labels</button> <span style="color:var(--mute)">·</span> <button class="link" id="pwBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin password</button></p>
 </section>
 </main>
 
@@ -330,7 +330,6 @@ const SUBGROUPS={'Rack Gear':{
  'Assistive listening':['ALS Transmitter','ALS Receiver'],
  'Video':['Wireless Video Transmitter','Wireless Video Receiver']}};
 const subGroupOf=(t,v)=>{const g=SUBGROUPS[t];if(!g||!v)return'';for(const[k,l]of Object.entries(g))if(l.some(o=>norm(o)===norm(v)))return k;return'Other'};
-const ADMIN_PW='1234'; // admin password for editing and deleting items
 const TYPES=['Audio Accessory','Audio Interface','Cable','Camera','Computer','Computer Accessory','Computer Monitor','Digital Sign','Lectern','Microphone','Microphone Accessory','Mixer','Projector','Rack Gear','Remote','Slide Advancer','Speaker','Speaker Accessory','Tool','Touch Pad','T.V.','Video Accessory','Video Conferencing System','Video Switcher','Wireless','Other'];
 const BLDS=['AHSB','ED2N','NAC','Fitzsimons'];
 const SLOTS=[['front','Front'],['back','Back'],['itemtag','Item tag'],['tag','CU asset tag']];
@@ -409,7 +408,9 @@ const ST={
   deleteItem:id=>db.collection('items').doc(id).delete(),
   async uploadPhoto(itemId,slot,blob){if(!assets)throw new Error('Your access level can\'t upload photos');const r=await assets.upload(blob);return{id:r.id,url:r.url}},
   async submit(log,statuses){await db.collection('weeklogs').doc(log.id).set(log);for(const[k,v]of Object.entries(statuses))await db.collection('status').doc(k).set(v)},
-  async download(name,blob){if(!downloads)throw new Error('Downloads aren\'t available in this view');await downloads.save({filename:name,data:blob})}
+  async download(name,blob){if(!downloads)throw new Error('Downloads aren\'t available in this view');await downloads.save({filename:name,data:blob})},
+  async getAdmin(){const d=await db.doc('config/admin').get();return d.exists?d.data():null},
+  setAdmin:a=>db.doc('config/admin').set(a)
  },
  github:{
   async saveItem(rec){S.items=await G.mutate(P.items,[],a=>{const i=a.findIndex(x=>x.id===rec.id);i>=0?a[i]=rec:a.push(rec);return a},`${S.editing?'Update':'Add'} ${rec.type}: ${rec.make} ${rec.model}`.trim());renderInv()},
@@ -417,7 +418,9 @@ const ST={
   async uploadPhoto(itemId,slot,blob){const path=`photos/${itemId}-${slot}.jpg`;let sha=null;const ex=await G.get(path);if(ex.ok)sha=(await ex.json()).sha;
    const r=await G.put(path,await blobB64(blob),sha,`Photo (${slot}) for item ${itemId}`);if(!r.ok)throw new Error('GitHub '+r.status+' uploading photo');return{path}},
   async submit(log,statuses){S.logs=await G.mutate(P.logs,[],a=>{a.unshift(log);return a},`Weekly checks: ${log.entries.length} item(s)`);S.status=await G.mutate(P.status,{},m=>Object.assign(m,statuses),'Update check status');renderChecks(false)},
-  async download(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+  async download(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)},
+  async getAdmin(){return(await G.read('data/admin.json',null)).data},
+  async setAdmin(a){await G.mutate('data/admin.json',null,()=>a,'Set admin password (hash only)')}
  }
 };
 const store=()=>ST[S.mode];
@@ -511,9 +514,12 @@ function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
   if(p.path){if(G.cfg)ghImg(p.path,el);else el.textContent='Enter the access token to view'}
   else{const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/')){el.innerHTML='';const i=new Image();i.alt='';i.src=u;i.onerror=()=>el.textContent='Preview unavailable';el.append(i)}}});
  b.querySelector('.pics').addEventListener('click',e=>{const t=e.target.closest('[data-view],.im[data-slot]');if(!t)return;const k=t.dataset.view||t.dataset.slot;if(it.photos&&it.photos[k])openPhoto(it,k)});
- function gate(what,then){const A=$('#itAct',b);A.innerHTML=`<form class="gate" id="gateF"><label class="f">Admin password to ${what}<input class="t" id="gPw" type="password" inputmode="numeric" autocomplete="off"></label><button type="button" class="btn ghost" id="gNo">Cancel</button><button class="btn">Unlock</button><p class="msg" id="gMsg" role="alert"></p></form>`;
+ async function gate(what,then){if(adminOpen()){then();return}
+  let a;try{a=ADMIN||await loadAdmin()}catch(e){toast(errMsg(e));return}
+  if(!a){adminGate('Set admin password',()=>openItem(id));return}
+  const A=$('#itAct',b);A.innerHTML=`<form class="gate" id="gateF"><label class="f">Admin password to ${what}<input class="t" id="gPw" type="password" autocomplete="current-password"></label><button type="button" class="btn ghost" id="gNo">Cancel</button><button class="btn" id="gGo">Unlock</button><p class="msg" id="gMsg" role="alert"></p></form>`;
   const pw=$('#gPw',b);pw.focus();$('#gNo',b).onclick=()=>openItem(id);
-  $('#gateF',b).onsubmit=e=>{e.preventDefault();if(pw.value===ADMIN_PW)then();else{$('#gMsg',b).textContent='Wrong password. Try again.';pw.value='';pw.focus()}}}
+  $('#gateF',b).onsubmit=async e=>{e.preventDefault();$('#gGo',b).disabled=true;const ok=await checkAdmin(pw.value);if(ok)then();else{$('#gGo',b).disabled=false;$('#gMsg',b).textContent='Wrong password. Try again.';pw.value='';pw.focus()}}}
  $('#itEdit',b).onclick=()=>gate('edit',()=>{closeOv();startEdit(it)});
  $('#itDel',b).onclick=()=>gate('delete',()=>{$('#itAct',b).innerHTML=`<span style="margin-right:auto;font-weight:600">Delete this item for everyone?</span><button class="btn ghost" id="dNo">Keep it</button><button class="btn red" id="dYes">Delete</button>`;
   $('#dNo',b).onclick=()=>openItem(id);
@@ -806,8 +812,27 @@ function labelSheet(base){const q=t=>{const g=qrcode(0,'M');g.addData(t);g.make(
  const item=a=>`<div class="lb"><div class="qr">${q(base+'#item-'+a.id)}</div><div class="tx"><b>${h(a.name)}</b><span>${h(a.cat)}${a.sub?' · '+h(a.sub):''}</span><small>Item code: stick this on the item</small></div></div>`;
  const room=([id,name])=>`<div class="lb room"><div class="qr">${q(ROOM_PREFIX+id)}</div><div class="tx"><b>${h(name)}</b><small>Room code: place inside the room or locker</small></div></div>`;
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>AV Inventory QR labels</title><style>body{font:12px/1.3 Arial,sans-serif;margin:.4in;color:#000}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 8px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lb{border:1px dashed #888;padding:8px;display:flex;gap:8px;align-items:center;break-inside:avoid}.qr{width:1.1in;flex:none}.room .qr{width:1.4in}.qr svg{width:100%;height:auto;display:block}.tx{display:flex;flex-direction:column;gap:2px}.tx small{color:#555}@media print{.np{display:none}}</style></head><body><h1>AV Inventory QR labels</h1><p class="np">Print at 100% scale, then cut on the dashed lines. Item codes open the app on that item. Room codes are only read by the app's scanner.</p><h2>Item codes</h2><div class="g">${CHECKS.map(item).join('')}</div><h2 style="break-before:page">Room codes</h2><div class="g">${HOMES.map(room).join('')}</div></body></html>`}
-function adminGate(title,then){const b=openOv(title,`<form class="gate" id="agF"><label class="f">Admin password<input class="t" id="agPw" type="password" inputmode="numeric" autocomplete="off"></label><button type="button" class="btn ghost" id="agNo">Cancel</button><button class="btn">Unlock</button><p class="msg" id="agMsg" role="alert"></p></form>`);
- const pw=$('#agPw',b);pw.focus();$('#agNo',b).onclick=closeOv;$('#agF',b).onsubmit=e=>{e.preventDefault();if(pw.value===ADMIN_PW)then();else{$('#agMsg',b).textContent='Wrong password. Try again.';pw.value='';pw.focus()}}}
+/* ---------- admin password: only a salted PBKDF2 hash is stored, in the private data ---------- */
+const ADMIN_ITER=210000;let ADMIN=null,adminUntil=0;
+const adminOpen=()=>Date.now()<adminUntil;
+const bufB64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+async function pbk(pw,salt,iter){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+ return bufB64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(atob(salt),c=>c.charCodeAt(0)),iterations:iter},k,256))}
+async function loadAdmin(){if(!canWrite())throw new Error(S.mode==='github'?'Enter the access token first (Access token, at the top).':'The shared database isn\'t available.');ADMIN=await store().getAdmin();return ADMIN}
+async function checkAdmin(pw){try{const a=ADMIN||await loadAdmin();if(!a||!pw)return false;if(await pbk(pw,a.salt,a.iter)===a.hash){adminUntil=Date.now()+15*60e3;return true}}catch(e){toast(errMsg(e))}return false}
+async function saveAdmin(pw){const salt=bufB64(crypto.getRandomValues(new Uint8Array(16)));const a={salt,iter:ADMIN_ITER,hash:await pbk(pw,salt,ADMIN_ITER),setAt:Date.now()};await store().setAdmin(a);ADMIN=a;adminUntil=Date.now()+15*60e3}
+function pwForm(b,intro,done){b.innerHTML=`<p class="note" style="margin-top:0">${intro}</p><form id="spF" style="display:grid;gap:12px;margin-top:12px"><label class="f">New admin password<input class="t" id="sp1" type="password" autocomplete="new-password" minlength="8"></label><label class="f">Type it again<input class="t" id="sp2" type="password" autocomplete="new-password"></label><p class="note" id="spMsg" role="alert" style="color:var(--red);font-weight:600;margin:0"></p><div class="actions" style="margin-top:0"><button type="button" class="btn ghost" id="spNo">Cancel</button><button class="btn" id="spGo">Save password</button></div></form>`;
+ $('#sp1',b).focus();$('#spNo',b).onclick=closeOv;
+ $('#spF',b).onsubmit=async e=>{e.preventDefault();const p1=$('#sp1',b).value,p2=$('#sp2',b).value;
+  if(p1.length<8){$('#spMsg',b).textContent='Use at least 8 characters.';return}if(p1!==p2){$('#spMsg',b).textContent='The two passwords don\'t match.';return}
+  $('#spGo',b).disabled=true;$('#spGo',b).textContent='Saving…';try{await saveAdmin(p1);toast('Admin password saved');done()}catch(err){$('#spGo',b).disabled=false;$('#spGo',b).textContent='Save password';$('#spMsg',b).textContent=errMsg(err)}}}
+async function adminGate(title,then){if(adminOpen()){then();return}
+ let a;try{a=ADMIN||await loadAdmin()}catch(e){toast(errMsg(e));return}
+ const b=openOv(a?title:'Set admin password','');
+ if(!a){pwForm(b,'No admin password is set yet. Choose one now. It unlocks editing, deleting, export and QR labels. Only a scrambled copy is saved, in the private data, never in the app\'s code.',then);return}
+ b.innerHTML=`<form class="gate" id="agF"><label class="f">Admin password<input class="t" id="agPw" type="password" autocomplete="current-password"></label><button type="button" class="btn ghost" id="agNo">Cancel</button><button class="btn" id="agGo">Unlock</button><p class="msg" id="agMsg" role="alert"></p></form><p class="note">Stays unlocked on this device for 15 minutes.</p>`;
+ const pw=$('#agPw',b);pw.focus();$('#agNo',b).onclick=closeOv;$('#agF',b).onsubmit=async e=>{e.preventDefault();$('#agGo',b).disabled=true;if(await checkAdmin(pw.value))then();else{$('#agGo',b).disabled=false;$('#agMsg',b).textContent='Wrong password. Try again.';pw.value='';pw.focus()}}}
+$('#pwBtn').onclick=()=>adminGate('Change admin password',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',closeOv));
 $('#labelsBtn').onclick=()=>adminGate('QR labels',openLabels);
 function openLabels(){const def=S.mode==='github'?location.origin+location.pathname:ls.get('avinv.labelBase','');
  const b=openOv('QR labels',`<p class="note" style="margin-top:0">Download a printable sheet with a code for each of the ${CHECKS.length} weekly-check items and the ${HOMES.length} home rooms. Item codes open this link, so use the GitHub Pages address of the app.</p>
