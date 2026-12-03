@@ -65,6 +65,10 @@ Photos are saved at up to 1280 px (usually 100–200 KB each). Admin dashboard �
 - **Counted by default:** mic stands and stand parts ("Interchangeable parts that get taken apart"), mic clips, lav mics and audio adapters ("Too small"). Picking one of these ticks Serial N/A and Can't be tagged automatically, so they go straight to *How many*. Untick either box for an item that should be tracked one by one.
 - **No serial number but tagged:** each one gets its own entry. **Log another like this** on an item's page copies everything except the photos, serial and AV tag. In the Inventory list, identical ones in the same spot collapse into one row ("JBL Control 25 ×2") that expands to show each item.
 
+## Item types and follow-ups
+
+The item types and their follow-up lists are fixed. Techs pick from them (the type search on the Input form finds the right one), and can't add their own. Anything that truly doesn't fit goes under **Other**, with a short description of what it is. Admins sort those in Admin dashboard → *Review Other items*. The tile shows how many are waiting. New follow-ups are added to the app itself.
+
 ## Possible additions
 
 Ideas parked for later, not built yet:
