@@ -233,7 +233,6 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div><h1>AV Inventory</h1><small>Campus AV gear and weekly checks</small></div>
  </div>
  <div class="mode" id="mode"><span class="dot"></span><span id="modeTxt">Starting…</span></div>
- <button class="ibtn" id="ghBtn" hidden>Access token</button>
  <span class="mode" id="meBtn" hidden style="font-weight:600;color:#fff"></span>
  <button class="ibtn" id="refreshBtn" hidden title="Load what other techs have saved. Your unsent checks stay put.">Get latest</button>
  <nav class="tabs" role="tablist">
@@ -302,7 +301,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div id="checks"></div>
   <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn ghost" id="clearAll">Clear all</button><button class="btn" id="completeBtn">Checks complete</button></div>
  </div>
- <p style="text-align:right;margin:10px 4px 0"><button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-right:8px">Admin unlocked · Lock now</button><button class="link" id="adminBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin dashboard</button></p>
+ <p style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 4px 0"><button class="link" id="ghBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute);margin-right:auto">Access token</button><span style="margin-left:auto"></span><button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-right:8px">Admin unlocked · Lock now</button><button class="link" id="adminBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin dashboard</button></p>
 </section>
 </main>
 
@@ -485,7 +484,7 @@ async function loadGitHub(){
  setMode('Loading from GitHub…','');
  try{const[a,b,c]=await Promise.all([G.read(P.items,[]),G.read(P.logs,[]),G.read(P.status,{})]);
   S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;setMode('Connected');renderAll();loadTeam()}
- catch(e){const bad=/ 40[13] /.test(e.message);setMode(bad?'Access token not working':'Can\'t reach GitHub','warn');toast(bad?'The access token is wrong or has expired. Tap Access token at the top to enter a new one.':'Couldn\'t load the inventory. Check the connection, then tap Refresh.');S.ready=false;renderAll()}
+ catch(e){const bad=/ 40[13] /.test(e.message);setMode(bad?'Access token not working':'Can\'t reach GitHub','warn');toast(bad?'The access token is wrong or has expired. Tap Access token at the bottom of Weekly checks to enter a new one.':'Couldn\'t load the inventory. Check the connection, then tap Refresh.');S.ready=false;renderAll()}
 }
 function openSettings(){
  const b=openOv('Access token',`<p class="note" style="margin-top:0">Scan the setup code your admin shows you, or paste the access token. It's saved in this browser only, so you enter it once per device. Ask your admin for a new one if it stops working.</p>
@@ -537,7 +536,7 @@ function renderInv(){
  const nBad=S.items.filter(i=>isBad(i.condition)).length;
  $('#chips').innerHTML=(nBad?`<button class="chip attn ${S.attn?'on':''}" data-attn="1">Needs attention<b>${nBad}</b></button>`:'')+`<button class="chip ${S.type?'':'on'}" data-type="">All <b>${S.items.length}</b></button>`+[...TYPEGROUPS,...(extra.length?[['Other types',extra]]:[])].map(([g,l])=>{const c=l.filter(t=>counts[t]);return c.length?`<span class="chipg">${h(g)}</span>`+c.map(t=>`<button class="chip ${S.type===t?'on':''}" data-type="${h(t)}">${h(t)}<b>${counts[t]}</b></button>`).join(''):''}).join('');
  const L=$('#invList');
- if(!S.ready){$('#invCount').textContent=S.mode==='github'&&!G.cfg?'Enter the access token to load the inventory':'Loading…';L.innerHTML=`<div class="empty"><b>${S.mode==='github'&&!G.cfg?'Not connected yet':'Loading inventory…'}</b>${S.mode==='github'&&!G.cfg?'Tap Access token at the top and paste your token.':''}</div>`;return}
+ if(!S.ready){$('#invCount').textContent=S.mode==='github'&&!G.cfg?'Enter the access token to load the inventory':'Loading…';L.innerHTML=`<div class="empty"><b>${S.mode==='github'&&!G.cfg?'Not connected yet':'Loading inventory…'}</b>${S.mode==='github'&&!G.cfg?'Tap Access token at the bottom of Weekly checks and paste your token.':''}</div>`;return}
  const list=filtered();
  const bl=new Set(S.items.map(i=>i.building).filter(Boolean)).size;
  $('#invCount').textContent=`${S.items.length} item${S.items.length===1?'':'s'} logged across ${bl} building${bl===1?'':'s'}`;
@@ -683,7 +682,7 @@ function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};$
  $('#fNoTag').checked=!!it.noItemTag;$('#fCU').checked=!!it.cuTag;$('#fCUTag').value=it.assetTag||'';$('#cuWrap').hidden=!it.cuTag;$('#formTitle').textContent='Edit item';$('#cancelEdit').hidden=false;$('#saveBtn').textContent='Save changes';syncSub(it.subtype||'');renderShots();showTab('input');scrollTo(0,0)}
 $('#cancelEdit').onclick=resetForm;$('#clearForm').onclick=resetForm;
 $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
- if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the top).':'The shared database isn\'t available.');return}
+ if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'The shared database isn\'t available.');return}
  if(!ME){signIn(()=>{const f=$('#itemForm');f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))});return}
  const r=formRec(),miss=[];if(!r.type||!r.typeOk)miss.push('item type');
  if(subLabel(r.type)&&!r.subtype)miss.push(r.type==='Other'?'what kind of item':r.type==='Remote'?'what kind of remote':SUBGROUPS[r.type]?'what kind of '+r.type.toLowerCase():'accessory type');const isCable=r.type==='Cable';if(isCable&&!r.make&&!r.makeNA)miss.push('make (or tick N/A)');if(!isCable&&!r.make&&!r.model)miss.push(r.modelNA?'make':'make or model');if(r.modelNA&&!r.description)miss.push('description (required when Model is N/A)');if(!r.condition)miss.push('condition');else if(BADC.includes(r.condition)&&!r.issue)miss.push("what's wrong with it");if(r.cuTag&&!r.assetTag)miss.push('CU asset tag number');if(!isCable&&!r.serial&&!r.serialNA)miss.push('serial number (or tick N/A)');if(isCable&&!r.serial)r.serialNA=true;if(isCable&&!(+r.length>0))miss.push('cable length');if(!r.building)miss.push('building');if(!r.room)miss.push('storage / room #');
@@ -800,7 +799,7 @@ $('#clearAll').onclick=()=>{const list=CHECKS.filter(a=>{const c=cs[a.id];return
  const b=openOv('Clear unsent checks?',`<p style="margin-top:0">This clears what's been entered for ${list.length} item${list.length===1?'':'s'} and doesn't send anything to the log:</p><p class="note">${list.map(a=>h(a.name)).join(', ')}</p><div class="actions"><button class="btn ghost" id="caNo">Keep them</button><button class="btn red" id="caYes">Clear all</button></div>`);
  $('#caNo',b).onclick=closeOv;$('#caYes',b).onclick=()=>{CHECKS.forEach(a=>cs[a.id]=blank());saveDraft();renderChecks();closeOv();toast('Cleared. Nothing was sent.')}};
 $('#completeBtn').onclick=async()=>{
- if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the top).':'The shared database isn\'t available.');return}
+ if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'The shared database isn\'t available.');return}
  const marked=CHECKS.filter(a=>cs[a.id].ini.trim());if(!marked.length&&!CHECKS.some(a=>cs[a.id].prob||cs[a.id].fixed)){toast('Tap the box beside each item you checked first.');return}
  const bad=[...marked.map(a=>[a,problem(cs[a.id])]),...CHECKS.filter(a=>!cs[a.id].ini.trim()&&(cs[a.id].prob||cs[a.id].fixed)).map(a=>[a,'Tap the box to put your initials on it so the problem report is sent'])].filter(x=>x[1]);
  if(bad.length){bad.forEach(([a])=>$(`.ck-row[data-id="${a.id}"]`).classList.add('bad'));openOv('Finish these first',`<div class="lg">${bad.map(([a,p])=>`<div class="it"><div class="nm">${h(a.name)}</div><div class="en">${h(p)}</div></div>`).join('')}</div><div class="actions"><button class="btn" id="bOk">Got it</button></div>`);$('#bOk').onclick=()=>{closeOv();$('.ck-row.bad').scrollIntoView({block:'center'})};return}
@@ -882,7 +881,7 @@ const adminOpen=()=>Date.now()<adminUntil;
 const bufB64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
 async function pbk(pw,salt,iter){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
  return bufB64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(atob(salt),c=>c.charCodeAt(0)),iterations:iter},k,256))}
-async function loadAdmin(){if(!canWrite())throw new Error(S.mode==='github'?'Enter the access token first (Access token, at the top).':'The shared database isn\'t available.');ADMIN=await store().getAdmin();return ADMIN}
+async function loadAdmin(){if(!canWrite())throw new Error(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'The shared database isn\'t available.');ADMIN=await store().getAdmin();return ADMIN}
 async function checkAdmin(pw){try{const a=ADMIN||await loadAdmin();if(!a||!pw)return false;if(await pbk(pw,a.salt,a.iter)===a.hash){adminUntil=Date.now()+15*60e3;lockState();return true}}catch(e){toast(errMsg(e))}return false}
 async function saveAdmin(pw){const salt=bufB64(crypto.getRandomValues(new Uint8Array(16)));const a={salt,iter:ADMIN_ITER,hash:await pbk(pw,salt,ADMIN_ITER),setAt:Date.now()};await store().setAdmin(a);ADMIN=a;adminUntil=Date.now()+15*60e3;lockState()}
 function pwForm(b,intro,done){b.innerHTML=`<p class="note" style="margin-top:0">${intro}</p><form id="spF" style="display:grid;gap:12px;margin-top:12px"><label class="f">New admin password<input class="t" id="sp1" type="password" autocomplete="new-password" minlength="8"></label><label class="f">Type it again<input class="t" id="sp2" type="password" autocomplete="new-password"></label><p class="note" id="spMsg" role="alert" style="color:var(--red);font-weight:600;margin:0"></p><div class="actions" style="margin-top:0"><button type="button" class="btn ghost" id="spNo">Cancel</button><button class="btn" id="spGo">Save password</button></div></form>`;
