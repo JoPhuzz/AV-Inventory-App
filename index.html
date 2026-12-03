@@ -295,7 +295,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div id="checks"></div>
   <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn ghost" id="clearAll">Clear all</button><button class="btn" id="completeBtn">Checks complete</button></div>
  </div>
- <p style="text-align:right;margin:10px 4px 0"><button class="link" id="labelsBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin: QR labels</button> <span style="color:var(--mute)">·</span> <button class="link" id="pwBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin password</button> <span style="color:var(--mute)">·</span> <button class="link" id="teamBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Team</button></p>
+ <p style="text-align:right;margin:10px 4px 0"><button class="link" id="labelsBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin: QR labels</button> <span style="color:var(--mute)">·</span> <button class="link" id="pwBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin password</button> <span style="color:var(--mute)">·</span> <button class="link" id="teamBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Team</button> <button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-left:8px">Admin unlocked · Lock now</button></p>
 </section>
 </main>
 
@@ -830,20 +830,23 @@ const bufB64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
 async function pbk(pw,salt,iter){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
  return bufB64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(atob(salt),c=>c.charCodeAt(0)),iterations:iter},k,256))}
 async function loadAdmin(){if(!canWrite())throw new Error(S.mode==='github'?'Enter the access token first (Access token, at the top).':'The shared database isn\'t available.');ADMIN=await store().getAdmin();return ADMIN}
-async function checkAdmin(pw){try{const a=ADMIN||await loadAdmin();if(!a||!pw)return false;if(await pbk(pw,a.salt,a.iter)===a.hash){adminUntil=Date.now()+15*60e3;return true}}catch(e){toast(errMsg(e))}return false}
-async function saveAdmin(pw){const salt=bufB64(crypto.getRandomValues(new Uint8Array(16)));const a={salt,iter:ADMIN_ITER,hash:await pbk(pw,salt,ADMIN_ITER),setAt:Date.now()};await store().setAdmin(a);ADMIN=a;adminUntil=Date.now()+15*60e3}
+async function checkAdmin(pw){try{const a=ADMIN||await loadAdmin();if(!a||!pw)return false;if(await pbk(pw,a.salt,a.iter)===a.hash){adminUntil=Date.now()+15*60e3;lockState();return true}}catch(e){toast(errMsg(e))}return false}
+async function saveAdmin(pw){const salt=bufB64(crypto.getRandomValues(new Uint8Array(16)));const a={salt,iter:ADMIN_ITER,hash:await pbk(pw,salt,ADMIN_ITER),setAt:Date.now()};await store().setAdmin(a);ADMIN=a;adminUntil=Date.now()+15*60e3;lockState()}
 function pwForm(b,intro,done){b.innerHTML=`<p class="note" style="margin-top:0">${intro}</p><form id="spF" style="display:grid;gap:12px;margin-top:12px"><label class="f">New admin password<input class="t" id="sp1" type="password" autocomplete="new-password" minlength="8"></label><label class="f">Type it again<input class="t" id="sp2" type="password" autocomplete="new-password"></label><p class="note" id="spMsg" role="alert" style="color:var(--red);font-weight:600;margin:0"></p><div class="actions" style="margin-top:0"><button type="button" class="btn ghost" id="spNo">Cancel</button><button class="btn" id="spGo">Save password</button></div></form>`;
  $('#sp1',b).focus();$('#spNo',b).onclick=closeOv;
  $('#spF',b).onsubmit=async e=>{e.preventDefault();const p1=$('#sp1',b).value,p2=$('#sp2',b).value;
   if(p1.length<8){$('#spMsg',b).textContent='Use at least 8 characters.';return}if(p1!==p2){$('#spMsg',b).textContent='The two passwords don\'t match.';return}
   $('#spGo',b).disabled=true;$('#spGo',b).textContent='Saving…';try{await saveAdmin(p1);toast('Admin password saved');done()}catch(err){$('#spGo',b).disabled=false;$('#spGo',b).textContent='Save password';$('#spMsg',b).textContent=errMsg(err)}}}
-async function adminGate(title,then){if(adminOpen()){then();return}
+async function adminGate(title,then,force){if(adminOpen()&&!force){then();return}
  let a;try{a=ADMIN||await loadAdmin()}catch(e){toast(errMsg(e));return}
  const b=openOv(a?title:'Set admin password','');
  if(!a){pwForm(b,'No admin password is set yet. Choose one now. It unlocks editing, deleting, export and QR labels. Only a scrambled copy is saved, in the private data, never in the app\'s code.',then);return}
  b.innerHTML=`<form class="gate" id="agF"><label class="f">Admin password<input class="t" id="agPw" type="password" autocomplete="current-password"></label><button type="button" class="btn ghost" id="agNo">Cancel</button><button class="btn" id="agGo">Unlock</button><p class="msg" id="agMsg" role="alert"></p></form><p class="note">Stays unlocked on this device for 15 minutes.</p>`;
  const pw=$('#agPw',b);pw.focus();$('#agNo',b).onclick=closeOv;$('#agF',b).onsubmit=async e=>{e.preventDefault();$('#agGo',b).disabled=true;if(await checkAdmin(pw.value))then();else{$('#agGo',b).disabled=false;$('#agMsg',b).textContent='Wrong password. Try again.';pw.value='';pw.focus()}}}
-$('#pwBtn').onclick=()=>adminGate('Change admin password',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',closeOv));
+$('#pwBtn').onclick=()=>adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',closeOv),true);
+function lockState(){const l=$('#lockBtn');if(l)l.hidden=!adminOpen()}
+setInterval(lockState,5000);
+$('#lockBtn').onclick=()=>{adminUntil=0;lockState();toast('Admin tools locked')};
 $('#labelsBtn').onclick=()=>adminGate('QR labels',openLabels);
 function openLabels(){const def=S.mode==='github'?location.origin+location.pathname:ls.get('avinv.labelBase','');
  const b=openOv('QR labels',`<p class="note" style="margin-top:0">Download a printable sheet with a code for each of the ${CHECKS.length} weekly-check items and the ${HOMES.length} home rooms. Item codes open this link, so use the GitHub Pages address of the app.</p>
