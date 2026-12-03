@@ -730,7 +730,7 @@ async function openCam(k,l,dev){
 $('#shots').addEventListener('click',e=>{const bt=e.target.closest('[data-cam]');if(!bt)return;e.preventDefault();const sl=SLOTS.find(x=>x[0]===bt.dataset.cam);if(sl)openCam(sl[0],sl[1])});
 try{if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&matchMedia('(hover: hover) and (pointer: fine)').matches)document.body.classList.add('camok')}catch(e){}
 $('#shots').addEventListener('change',e=>{const i=e.target,f=i.files&&i.files[0];if(!f)return;const k=i.dataset.slot;if(S.photos[k])URL.revokeObjectURL(S.photos[k].url);S.photos[k]={file:f,url:URL.createObjectURL(f)};renderShots()});
-async function shrink(file){try{const bm=await createImageBitmap(file),s=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.82))}catch(e){return file}}
+async function shrink(file){try{const bm=await createImageBitmap(file),s=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b&&b.size<file.size?b:file),'image/jpeg',.75))}catch(e){return file}}
 const subLabel=t=>t==='Other'?'What kind of item?':t==='Remote'?'What kind of remote?':SUBGROUPS[t]?'What kind of '+t.toLowerCase()+'?':/Accessory/.test(t)?'Accessory type':'';
 function subOptions(t){const m=new Map();[...(SUBS[t]||[]),...(SUBGROUPS[t]?Object.values(SUBGROUPS[t]).flat():[]),...S.items.filter(i=>i.type===t&&i.subtype).map(i=>i.subtype)].forEach(v=>{const k=norm(v);if(k&&!m.has(k))m.set(k,String(v).trim())});return[...m.values()].sort(cmp)}
 function syncSub(keep){const cab=$('#fType').value==='Cable',mna=cab||$('#fType').value==='Lectern';$('#cableNote').hidden=$('#lenWrap').hidden=!cab;$('#makeNAw').hidden=!mna;if(!mna){$('#fMakeNA').checked=false;$('#fMake').disabled=false}const t=$('#fType').value,lab=subLabel(t);$('#subWrap').hidden=!lab;if(!lab){$('#fSub').innerHTML='';$('#subNewWrap').hidden=true;$('#fSubNew').value='';return}
@@ -1439,6 +1439,25 @@ function openSubs(){const m=new Map();S.items.forEach(i=>{if(!i.subtype||builtIn
   const recs=x.ids.map(id=>S.items.find(i=>i.id===id)).filter(Boolean).map(i=>upd(i,{type:T,subtype:Sb},[{f:'Follow-up merged',from:`${i.type} › ${i.subtype}`,to:`${T} › ${Sb}`}]));
   if(await saveRecs(recs,`Merge ${x.t} › ${x.s} into ${T} › ${Sb}`)){toast(`Moved ${recs.length} item${recs.length===1?'':'s'} to ${Sb}`);openSubs()}else btn.disabled=false})}
 
+/* ---------- storage panel ---------- */
+const fmtMB=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+async function openStorage(){if(S.mode!=='github'||!G.cfg){openOv('Storage','<p style="margin-top:0">The storage panel is for the GitHub version of the app, where photos and data live in your private repo.</p>');return}
+ const b=openOv('Storage','<p class="note" style="margin-top:0">Checking GitHub…</p>');
+ try{const api=p=>fetch(`https://api.github.com/repos/${encodeURIComponent(G.cfg.owner)}/${encodeURIComponent(G.cfg.repo)}${p}`,{headers:G.hdr(),cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('GitHub '+r.status);return r.json()});
+  const [repo,tree]=await Promise.all([api(''),api('/git/trees/'+encodeURIComponent(G.cfg.branch)+'?recursive=1')]);
+  const files=(tree.tree||[]).filter(x=>x.type==='blob'),sum=pre=>files.filter(x=>x.path.startsWith(pre)).reduce((a,x)=>a+(x.size||0),0);
+  const ph=files.filter(x=>x.path.startsWith('photos/')),phB=sum('photos/'),dataB=sum('data/'),refB=sum('reference/'),cur=phB+dataB+refB+files.filter(x=>!/^(photos|data|reference)\//.test(x.path)).reduce((a,x)=>a+(x.size||0),0);
+  const total=(repo.size||0)*1024,GB=1e9,pct=Math.min(100,total/GB*100),avg=ph.length?phB/ph.length:250e3,newAvg=Math.min(avg,150e3);
+  const left=Math.max(0,GB-total),more=Math.floor(left/newAvg),items=Math.floor(more/3.5);
+  const col=pct<50?'#3fae6a':pct<80?'#e0a43a':'var(--red)';
+  b.innerHTML=`<p style="margin:0 0 6px"><b>${fmtMB(total)}</b> of the 1 GB GitHub recommends for one repo</p>
+  <div class="abar" style="height:14px"><i style="width:${pct.toFixed(1)}%;background:${col}"></i></div>
+  <p class="note" style="margin:6px 0 14px">${pct<50?'Plenty of room.':pct<80?'Getting fuller. Worth planning a separate photo repo (see Possible additions in the README).':'Close to the recommended size. Time to move photos to their own repo.'} This counts every version GitHub keeps, including retaken photos, so it's bigger than the files you see today.</p>
+  <dl class="kv"><dt>Photos</dt><dd>${ph.length} · ${fmtMB(phB)}${ph.length?' · about '+fmtMB(avg)+' each':''}</dd><dt>Inventory and check data</dt><dd>${fmtMB(dataB)}</dd><dt>Weekly-check reference photos</dt><dd>${fmtMB(refB)}</dd><dt>Current files total</dt><dd>${fmtMB(cur)}</dd>
+  <dt>Room left (to 1 GB)</dt><dd>${fmtMB(left)} · about ${more.toLocaleString()} more photos, roughly ${items.toLocaleString()} more fully photographed items</dd></dl>
+  <p class="note">New photos are saved at up to 1280 px, usually about ${fmtMB(150e3)} or less each. The estimate uses that size. GitHub can take a few hours to update the repo size after big changes.</p>`}
+ catch(e){b.innerHTML=`<p style="margin-top:0">Couldn't reach GitHub: ${h(errMsg(e))}</p>`}}
+
 /* ---------- admin dashboard ---------- */
 const ADMIN_TOOLS=[
  ['export','Export to Excel','Download the inventory as a spreadsheet, with the columns you pick.'],
@@ -1448,6 +1467,7 @@ const ADMIN_TOOLS=[
  ['audit','Yearly audit','Start or finish an audit, export results for finance, and see past audits.'],
  ['sugs','Suggestions','Read the ideas techs have sent for improving the app.'],
  ['subs','Clean up follow-ups','See the follow-ups techs added themselves, and merge any that duplicate an existing one.'],
+ ['storage','Storage','How full the data repo is, and how many more photos fit.'],
  ['tags','AV inventory tags','Print numbered QR tags to stick on gear, or reprint damaged ones.'],
  ['team','Team','Add or remove the initials techs sign in with.'],
  ['signin','Change sign-in on this device','Fix the initials this phone or computer is signed in as.'],
@@ -1457,7 +1477,7 @@ function openAdmin(){const b=openOv('Admin dashboard',`<p class="note" style="ma
  $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
-  else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='team')openTeam();
+  else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',closeOv),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}

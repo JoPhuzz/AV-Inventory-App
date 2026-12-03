@@ -55,6 +55,10 @@ Admin dashboard → *Import from Excel*. Pick the spreadsheet exported from the 
 
 Imported items are marked **Needs details** (there's a chip in the Inventory tab). A tech opens one, taps *Edit*, adds photos and fills in what's missing, and saving clears the flag. Each import is listed under *Past imports*, where an admin can remove the items no one has edited yet.
 
+## Storage
+
+Photos are saved at up to 1280 px (usually 100–200 KB each). Admin dashboard → *Storage* shows how full the data repo is against GitHub's recommended 1 GB, what's taking the space, and about how many more photos fit.
+
 ## Possible additions
 
 Ideas parked for later, not built yet:
@@ -63,3 +67,5 @@ Ideas parked for later, not built yet:
 - **Purchase date** (optional) per item, for age and replacement planning.
 - **Suggestion status and replies.** Admins mark each idea New, Planned, Done or Not doing, with an optional short reply, and techs see a "Your suggestions" list showing them.
 - **Link inventory items to weekly checks.** An optional "On the weekly checks?" field on the item form, with an *Inventory record* link on the matching weekly check. Built once, then removed.
+- **Separate photo repo.** New photos go to their own private repo (e.g. *AV-Inventory-Photos*). When it nears 1 GB, an admin starts the next one from the Admin dashboard, and each photo remembers which repo it's in. The access token needs those repos added on GitHub.
+- **Yearly archive.** Once a year, an admin moves the weekly checks log and finished audits into a yearly archive repo (e.g. *AV-Inventory-Archive-2026*), so the live repo stays small and old records are kept.
