@@ -336,7 +336,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
  <div class="panel"><p class="note" style="margin:0">Tap the box beside each item you check to put your initials on it. Home and Not home unlock once it's yours. Only items with initials are sent to the log.</p>
   <div class="bar" style="margin:12px 0 0"><span style="font-size:14px;color:var(--mute)">Show:</span><div class="seg" role="group" aria-label="Group weekly checks"><button type="button" data-cg="type">By type</button><button type="button" data-cg="loc">By location</button></div></div>
   <div class="srow" style="margin-top:12px"><input class="t" id="ckQ" type="search" placeholder="Search checks: name, room, home, not home…" autocomplete="off" aria-label="Search weekly checks" style="flex:1;min-width:0"></div>
-  <div class="chips" id="ckChips" style="margin-top:8px;flex-wrap:wrap;overflow:visible"><button type="button" class="chip" data-cq="home">Home</button><button type="button" class="chip" data-cq="not home">Not home</button><button type="button" class="chip" data-cq="needs repair">Needs repair</button><button type="button" class="chip" data-cq="broken">Broken</button></div>
+  <div class="chips" id="ckChips" style="margin-top:8px;flex-wrap:wrap;overflow:visible"><button type="button" class="chip on" data-cq="">All items</button><button type="button" class="chip" data-cq="home">Home</button><button type="button" class="chip" data-cq="not home">Not home</button><button type="button" class="chip" data-cq="needs repair">Needs repair</button><button type="button" class="chip" data-cq="broken">Broken</button></div>
   <p class="note" id="ckNone" hidden>No checks match.</p>
   <div id="attn"></div>
   <div id="checks"></div>
@@ -865,7 +865,7 @@ function ckFilter(){const raw=norm($('#ckQ').value);let q=' '+raw+' ',want={};
  $$('#checks section.cat').forEach(sec=>sec.hidden=!!raw&&!sec.querySelector('.ck-row:not([hidden])'));
  $('#ckNone').hidden=!raw||!!shown;$$('[data-cq]').forEach(b=>b.classList.toggle('on',norm(b.dataset.cq)===raw))}
 $('#ckQ').addEventListener('input',ckFilter);
-$('#ckChips').addEventListener('click',e=>{const b=e.target.closest('[data-cq]');if(!b)return;$('#ckQ').value=norm($('#ckQ').value)===b.dataset.cq?'':b.dataset.cq;ckFilter()});
+$('#ckChips').addEventListener('click',e=>{const b=e.target.closest('[data-cq]');if(!b)return;$('#ckQ').value=norm($('#ckQ').value)===b.dataset.cq?'':b.dataset.cq;ckFilter();$('#ckQ').blur()});
 let compVis=false;
 function pending(){try{return CHECKS.filter(a=>cs[a.id].ini.trim()).length}catch(e){return 0}}
 function placeTop(){const hb=$('.top').getBoundingClientRect().bottom,y=Math.max(10,hb+8)+'px';$('#pill').style.top=y;$('#toast').style.top=y}
