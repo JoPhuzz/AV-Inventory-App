@@ -21,7 +21,7 @@ Scan an item's QR sticker with the phone camera (or tap **Scan items**), then sc
 
 - **Kits and road cases.** Log the case as a *Kit / Road Case* with a name. Items inside it pick the kit under *Part of a kit*, and they follow the kit's location. Small things (spare cables, clips, batteries) are counted on the kit's page. Use *Pull from kit* with a reason when something is borrowed. Anything out for 7 days or more shows under *Needs attention*.
 - **Counted cables.** Identical loose cables in the same spot are one entry with a count. Logging a matching cable again points you to the existing one to update the count.
-- **AV inventory tags.** An admin prints numbered QR tags from the Admin dashboard (*AV inventory tags*). Numbers are reserved in `data/tags.json`, so they're never reused. Stick a tag on, cover it with clear tape, then link it from the item's page or when logging the item. One tag per item. Moving or removing a tag needs the admin password and shows in the item's history. *Scan tag* on the Inventory tab opens the item a tag belongs to.
+- **AV inventory tags.** An admin prints numbered QR tags from the Admin dashboard (*AV inventory tags*). Numbers are reserved in `data/tags.json`, so they're never reused. Stick a tag on, cover it with clear tape, then link it from the item's page or when logging the item. One tag per item. Moving or removing a tag needs the admin password and shows in the item's history. *Scan tag* on the Inventory tab opens the item a tag belongs to. If a tag gets damaged, any tech can tap *Tag damaged* on the item. Admins see the flagged tags under *AV inventory tags* and can print them all on one sheet. The flag clears itself the first time the new tag is scanned.
 
 ## Yearly audit
 
