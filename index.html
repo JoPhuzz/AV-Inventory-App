@@ -196,6 +196,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 .lg .it{padding:8px 0;border-bottom:1px solid var(--line)}
 .lg .it .nm{font-size:15px}
 .lg .en{font-size:14px;margin-top:2px}.lg .en.out b{color:var(--red)}
+.lg .more{margin-top:4px}.lg .more summary{cursor:pointer;font-size:13px;color:var(--mute);min-height:28px;display:list-item}.lg .more .en{padding-left:14px;opacity:.85}
 .lg .none{font-size:13px;color:var(--mute)}
 .note{font-size:14px;color:var(--mute);margin:6px 0 0}
 .warnbox{background:var(--redsoft);border:1px solid var(--red);border-radius:10px;padding:14px;margin-bottom:16px}
@@ -817,7 +818,8 @@ function openLog(){const by={};S.logs.forEach(l=>(by[l.week]=by[l.week]||[]).pus
  $$('.wk').forEach(b=>b.onclick=()=>openWeek(b.dataset.k,by[b.dataset.k]))}
 function openWeek(k,logs){const all=logs.flatMap(l=>l.entries).sort((a,b)=>a.at-b.at);
  const body=CATS.map(cat=>`<h3>${h(cat)}</h3>`+CHECKS.filter(a=>a.cat===cat).map(a=>{const es=all.filter(e=>e.assetId===a.id);
-  return `<div class="it"><div class="nm">${h(a.name)}${a.sub?` <span class="none">· ${h(a.sub)}</span>`:''}</div>${es.length?es.map(e=>`<div class="en ${e.state}">${h(fmtDT(e.at))} · ${h(e.initials)} · <b>${h(describe(e,a))}</b></div>`).join(''):'<div class="none">Not checked this week</div>'}</div>`}).join('')).join('');
+  return `<div class="it"><div class="nm">${h(a.name)}${a.sub?` <span class="none">· ${h(a.sub)}</span>`:''}</div>${(()=>{if(!es.length)return'<div class="none">Not checked this week</div>';const ln=e=>`<div class="en ${e.state}">${h(fmtDT(e.at))} · ${h(e.initials)} · <b>${h(describe(e,a))}</b></div>`,rev=es.slice().reverse();
+   return ln(rev[0])+(rev.length>1?`<details class="more"><summary>${rev.length-1} earlier check${rev.length===2?'':'s'} this week</summary>${rev.slice(1).map(ln).join('')}</details>`:'')})()}</div>`}).join('')).join('');
  const b=openOv(weekLabel(k),`<button class="link" id="wBack">‹ All weeks</button><p class="note">${logs.length} submission${logs.length===1?'':'s'} · last at ${h(fmtDT(Math.max(...logs.map(l=>l.at))))}</p><div class="lg">${body}</div>`);$('#wBack',b).onclick=openLog}
 $('#logBtn').onclick=openLog;
 $('#weekNow').textContent=weekLabel(weekKey(Date.now()));
