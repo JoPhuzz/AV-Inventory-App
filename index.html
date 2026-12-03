@@ -467,20 +467,41 @@ async function loadGitHub(){
  catch(e){const bad=/ 40[13] /.test(e.message);setMode(bad?'Access token not working':'Can\'t reach GitHub','warn');toast(bad?'The access token is wrong or has expired. Tap Access token at the top to enter a new one.':'Couldn\'t load the inventory. Check the connection, then tap Refresh.');S.ready=false;renderAll()}
 }
 function openSettings(){
- const b=openOv('Access token',`<p class="note" style="margin-top:0">Paste the access token you were given. It's saved in this browser only, so you enter it once per device. Ask your admin for a new one if it stops working.</p>
+ const b=openOv('Access token',`<p class="note" style="margin-top:0">Scan the setup code your admin shows you, or paste the access token. It's saved in this browser only, so you enter it once per device. Ask your admin for a new one if it stops working.</p>
  <label class="f" style="margin-top:14px">Access token<input class="t" id="gToken" type="password" autocomplete="off" placeholder="${G.cfg?'A token is saved. Paste a new one to replace it':'github_pat_…'}"></label>
  <p class="note" id="gMsg" role="status"></p>
- <div class="actions">${G.cfg?'<button class="btn ghost" id="gForget">Remove from this device</button>':''}<button class="btn" id="gSave">Save and connect</button></div>`);
+ <div class="actions">${G.cfg?'<button class="btn ghost" id="gForget">Remove from this device</button>':''}<button class="btn ghost" id="gScan">Scan setup code</button><button class="btn" id="gSave">Save and connect</button></div>`);
  $('#gToken',b).focus();
  $('#gSave',b).onclick=async()=>{const token=$('#gToken').value.trim();if(!token){$('#gMsg').textContent='Paste the token first.';return}
-  $('#gMsg').textContent='Checking…';
+  connectToken(token,$('#gMsg'))};
+ $('#gScan',b).onclick=openTokenScan;
+ const f=$('#gForget',b);if(f)f.onclick=()=>{G.cfg=null;try{localStorage.removeItem('avinv.gh')}catch(e){}S.ready=false;S.items=[];S.logs=[];S.status={};closeOv();setMode('Not connected','warn');$('#refreshBtn').hidden=true;renderAll()};
+}
+async function connectToken(token,msg){msg.textContent='Checking…';
   try{const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(GH_REPO.owner)}/${encodeURIComponent(GH_REPO.repo)}`,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
    if(!r.ok)throw new Error(r.status===401?'That token isn\'t valid, or it has expired.':r.status===404?'That token doesn\'t have access to the inventory.':'GitHub said '+r.status+'. Try again.');
    const j=await r.json();if(j.permissions&&!j.permissions.push)throw new Error('That token can view the inventory but can\'t save to it.');
    G.cfg={...GH_REPO,token};ls.set('avinv.gh',{token});$('#refreshBtn').hidden=false;closeOv();await loadGitHub();toast('Connected')}
-  catch(e){$('#gMsg').textContent=e.message}};
- const f=$('#gForget',b);if(f)f.onclick=()=>{G.cfg=null;try{localStorage.removeItem('avinv.gh')}catch(e){}S.ready=false;S.items=[];S.logs=[];S.status={};closeOv();setMode('Not connected','warn');$('#refreshBtn').hidden=true;renderAll()};
-}
+  catch(e){msg.textContent=e.message}}
+const TOKEN_PREFIX='AVINV-TOKEN:';
+async function openTokenScan(){const b=openOv('Scan setup code',`<div class="cam" id="tsCam"><video id="tsV" playsinline muted autoplay></video><div class="aim"></div></div><p class="note" id="tsMsg" role="status">Point the camera at the setup code your admin is showing.</p><div class="actions"><button class="btn ghost" id="tsBack">Paste instead</button></div>`);
+ $('#tsBack',b).onclick=openSettings;
+ try{CAM.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}catch(e){$('#tsCam').hidden=true;$('#tsMsg').textContent='The camera isn\'t available. Allow camera access for this site, or paste the token instead.';return}
+ if($('#ov').hidden){stopCam();return}
+ const v=$('#tsV');v.srcObject=CAM.stream;try{await v.play()}catch(e){}
+ const c=document.createElement('canvas');let done=false;
+ const loop=()=>{if(!CAM.stream||done)return;if(v.readyState>=2&&window.jsQR&&v.videoWidth){const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));c.width=v.videoWidth*k|0;c.height=v.videoHeight*k|0;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,c.width,c.height);
+   const q=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'});
+   if(q&&q.data){if(q.data.startsWith(TOKEN_PREFIX)){done=true;stopCam();$('#tsCam').hidden=true;connectToken(q.data.slice(TOKEN_PREFIX.length).trim(),$('#tsMsg'));return}$('#tsMsg').textContent='That isn\'t the setup code. Point at the code your admin is showing.'}}
+  CAM.t=setTimeout(loop,180)};loop()}
+function openSetupQR(){const b=openOv('Show token setup code',`<p class="note" style="margin-top:0">Paste the access token. It's only used to draw the code and isn't saved anywhere. Show it to the team, then hide it.</p><form class="gate" id="sqF"><label class="f">Access token<input class="t" id="sqTok" type="password" autocomplete="off"></label><button class="btn">Show code</button><p class="msg" id="sqMsg" role="alert"></p></form>`);
+ $('#sqTok',b).focus();
+ $('#sqF',b).onsubmit=e=>{e.preventDefault();const t=$('#sqTok',b).value.trim();if(t.length<20){$('#sqMsg',b).textContent='That doesn\'t look like a full token.';return}if(!window.qrcode){$('#sqMsg',b).textContent='The QR maker is still loading. Try again in a moment.';return}
+  const g=qrcode(0,'M');g.addData(TOKEN_PREFIX+t);g.make();
+  b.innerHTML=`<div style="background:#fff;padding:16px;border-radius:12px;max-width:520px;margin:0 auto">${g.createSvgTag({cellSize:6,margin:2,scalable:true})}</div><p style="text-align:center;margin:12px 0 0">Techs: open the app, tap <b>Access token</b>, then <b>Scan setup code</b>.</p><p class="note" style="text-align:center" id="sqLeft"></p><div class="actions" style="justify-content:center"><button class="btn" id="sqHide">Hide code</button></div>`;
+  const sv=b.querySelector('svg');if(sv){sv.style.width='100%';sv.style.height='auto';sv.style.display='block'}
+  let left=120;const tick=()=>{const el=$('#sqLeft');if(!el)return;el.textContent=`Hides itself in ${left}s`;if(left--<=0){closeOv();toast('Setup code hidden');return}CAM.t2=setTimeout(tick,1000)};tick();
+  $('#sqHide',b).onclick=()=>{clearTimeout(CAM.t2);closeOv()}}}
 $('#ghBtn').onclick=openSettings;$('#refreshBtn').onclick=loadGitHub;
 
 /* ---------- inventory log ---------- */
@@ -581,7 +602,7 @@ function renderShots(){shotKey=activeSlots().map(x=>x[0]).join();$('#shots').inn
  return desk?`<button type="button" class="shot ${nf||old?'has':''}" data-cam="${k}" aria-label="Take ${l} photo">${inner}</button>`
   :`<label class="shot ${nf||old?'has':''}">${inner}<input type="file" accept="image/*" capture="environment" data-slot="${k}" aria-label="Take ${l} photo"></label>`}).join('')}
 const CAM={stream:null};
-function stopCam(){if(CAM.stream)CAM.stream.getTracks().forEach(t=>t.stop());CAM.stream=null}
+function stopCam(){clearTimeout(CAM.t);if(CAM.stream)CAM.stream.getTracks().forEach(t=>t.stop());CAM.stream=null}
 async function openCam(k,l,dev){
  const b=openOv(`Take ${l.startsWith('CU')?l:l.toLowerCase()} photo`,`<div class="cam wide"><video id="cmV" playsinline muted autoplay></video><img id="cmImg" alt="" hidden></div>
  <label class="f" id="cmDevW" hidden style="margin-top:12px">Camera<select class="t" id="cmDev"></select></label>
@@ -882,6 +903,7 @@ function openTeam(){const b=openOv('Team','');const draw=()=>{b.innerHTML=`<p cl
 /* ---------- admin dashboard ---------- */
 const ADMIN_TOOLS=[
  ['export','Export to Excel','Download the inventory as a spreadsheet, with the columns you pick.'],
+ ['setupqr','Show token setup code','Show a QR code the team scans to connect. The token isn\'t saved.'],
  ['labels','QR labels','Print the item and room QR codes for weekly checks.'],
  ['team','Team','Add or remove the initials techs sign in with.'],
  ['signin','Change sign-in on this device','Fix the initials this phone or computer is signed in as.'],
@@ -890,6 +912,7 @@ const ADMIN_TOOLS=[
 function openAdmin(){const b=openOv('Admin dashboard',`<p class="note" style="margin-top:0">Editing and deleting items is on each item in the Inventory tab.</p><div class="adm">${ADMIN_TOOLS.map(([k,t,d])=>`<button type="button" class="admt" data-adm="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`);
  $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
+  else if(k==='setupqr')openSetupQR();
   else if(k==='labels')openLabels();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',closeOv),true);

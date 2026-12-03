@@ -8,7 +8,8 @@ This repo holds only the app. Inventory records, weekly check logs and photos ar
 
 1. Open the app's GitHub Pages link.
 2. The **Access token** box opens on first use (or tap **Access token** at the top).
-3. Paste the token you were given and tap **Save and connect**. This is only needed once per browser.
+3. Tap **Scan setup code** and point the camera at the code your admin shows, or paste the token and tap **Save and connect**. This is only needed once per browser.
+4. Type your initials when asked. The phone remembers them.
 
 Where the data is saved is set in the app's code (`GH_REPO` in `index.html`), not on each device.
 
