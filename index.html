@@ -805,6 +805,12 @@ function syncClip(){const v=$('#fType').value==='Microphone Accessory'?subValue(
 ['fType','fSub','fClip'].forEach(i=>$('#'+i).addEventListener('change',()=>setTimeout(syncClip)));$('#fSubNew').addEventListener('input',syncClip);
 function syncPwr(){const on=$('#fType').value==='Power Supply';$('#pwrWrap').hidden=!on;if(on)$('#pwrList').innerHTML=[...new Set(S.items.filter(i=>i.powerFor).map(i=>i.powerFor))].sort(cmp).map(v=>`<option value="${h(v)}">`).join('')}
 $('#fType').addEventListener('change',syncPwr);
+const COUNT_DEFAULTS=[[/^Microphone Accessory$/,/^(Complete Stand|Round Base|Stand Pole)/,'Interchangeable parts that get taken apart'],[/^Microphone Accessory$/,/^Mic Clip/,'Too small'],[/^Microphone$/,/^Lav /,'Too small']];
+function countDefaults(){const t=$('#fType').value,v=subValue(t),m=COUNT_DEFAULTS.find(([a,b])=>a.test(t)&&b.test(v||''));if(!m)return;
+ let ch=false;if(!$('#fNA').checked&&!$('#fSerial').value.trim()){$('#fNA').checked=true;$('#fNA').dispatchEvent(new Event('change',{bubbles:true}));ch=true}
+ if(!$('#fNoAV').checked&&!$('#fAV').value.trim()){$('#fNoAV').checked=true;$('#fNoAVWhy').value=m[2];$('#fNoAV').dispatchEvent(new Event('change',{bubbles:true}));if($('#fNoAVWhy').value!==m[2])$('#fNoAVWhy').value=m[2];ch=true}
+ if(ch){setTimeout(()=>{syncQty();syncShots()},0);toast('Set to No serial and Can\'t be tagged, so these are counted. Fill in How many at the bottom.')}}
+$('#fSub').addEventListener('change',()=>setTimeout(countDefaults));
 function syncKitUI(){const t=$('#fType').value,isK=t===KIT,cab=t==='Cable';$('#kitNameWrap').hidden=!isK;['makeW','modelW','serialW'].forEach(i=>$('#'+i).hidden=isK);$('#fNoTag').closest('label').style.display=isK?'none':'inline-flex';if(typeof syncSerUI==='function')syncSerUI();if(typeof syncShots==='function')syncShots();syncQty();$('#avWrap').hidden=cab;
  const ks=!!kitsAll().length&&!isK&&!cab;$('#kitSelWrap').hidden=!ks;if(!ks)$('#fKit').value='';const k=S.items.find(i=>i.id===$('#fKit').value);$('#locGrid').hidden=!!k;$('#kitLocNote').hidden=!k;
  if(k)$('#kitLocNote').textContent=`Location follows the kit: ${[k.building,k.room].filter(Boolean).join(' · ')||'not set yet'}. Change the kit's location to move everything in it.`}

@@ -62,6 +62,7 @@ Photos are saved at up to 1280 px (usually 100–200 KB each). Admin dashboard �
 ## Identical items
 
 - **No serial number and can't be tagged** (lavs, clips, small parts): logged **once with a count** ("How many"), like cables. Logging another identical one points you to update the count on the existing entry.
+- **Counted by default:** mic stands and stand parts ("Interchangeable parts that get taken apart"), mic clips and lav mics ("Too small"). Picking one of these ticks Serial N/A and Can't be tagged automatically, so they go straight to *How many*. Untick either box for an item that should be tracked one by one.
 - **No serial number but tagged:** each one gets its own entry. **Log another like this** on an item's page copies everything except the photos, serial and AV tag. In the Inventory list, identical ones in the same spot collapse into one row ("JBL Control 25 ×2") that expands to show each item.
 
 ## Possible additions
