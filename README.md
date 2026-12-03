@@ -59,6 +59,11 @@ Imported items are marked **Needs details** (there's a chip in the Inventory tab
 
 Photos are saved at up to 1280 px (usually 100–200 KB each). Admin dashboard → *Storage* shows how full the data repo is against GitHub's recommended 1 GB, what's taking the space, and about how many more photos fit.
 
+## Identical items
+
+- **No serial number and can't be tagged** (lavs, clips, small parts): logged **once with a count** ("How many"), like cables. Logging another identical one points you to update the count on the existing entry.
+- **No serial number but tagged:** each one gets its own entry. **Log another like this** on an item's page copies everything except the photos, serial and AV tag. In the Inventory list, identical ones in the same spot collapse into one row ("JBL Control 25 ×2") that expands to show each item.
+
 ## Possible additions
 
 Ideas parked for later, not built yet:
