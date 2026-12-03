@@ -289,7 +289,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
    <label class="f full" id="qtyWrap" hidden>How many <em>Identical cables in the same spot are logged once, with a count</em><input class="t" id="fQty" inputmode="numeric" autocomplete="off" value="1" style="max-width:120px"></label>
    <div class="full" id="subWrap" hidden><label class="f"><span id="subLab">Accessory type</span> <em id="subHint">Pick one, or add a new one at the bottom of the list</em>
     <select class="t" id="fSub"></select></label>
-    <label class="f" id="subNewWrap" hidden style="margin-top:10px">Type the new one <em>It gets added to the list for everyone</em><input class="t" id="fSubNew" autocomplete="off" placeholder="e.g. Mic clip"></label></div>
+    <label class="f" id="subNewWrap" hidden style="margin-top:10px">Type the new one <em>It gets added to the list for everyone</em><input class="t" id="fSubNew" autocomplete="off" placeholder="e.g. Mic clip"></label><p class="note warnt" id="subHint" hidden style="margin:8px 0 0"></p></div>
    <div id="makeW"><label class="f" for="fMake">Make <em>Who made it</em></label>
     <div class="srow" style="margin-top:6px"><input class="t" id="fMake" autocomplete="off" placeholder="e.g. Shure"><label class="na" id="makeNAw" hidden><input type="checkbox" id="fMakeNA"> N/A</label></div></div>
    <div id="modelW"><label class="f" for="fModel">Model <em>Model name or number</em></label>
@@ -754,7 +754,7 @@ function findDup(r,ignore){return S.items.find(it=>it.id!==ignore&&(
  (r.serialNA&&it.serialNA&&r.make&&['type','make','model','building','room','description'].every(k=>norm(it[k])===norm(r[k])))))}
 const TY_SYN={'body pack':'bodypack transmitter','beltpack':'bodypack transmitter','belt pack':'bodypack transmitter','lav':'bodypack transmitter|microphone','lavalier':'bodypack transmitter|microphone','handheld':'microphone','mic':'microphone','di':'d.i. box','direct box':'d.i. box','tripod':'microphone stand - tripod|speaker stands','bulb':'projector lamp','projector bulb':'projector lamp','tv':'t.v.','tvs':'t.v.','television':'t.v.','display':'t.v.|computer monitor|digital sign','screen':'t.v.|computer monitor','podium':'lectern','road case':'kit / road case','case':'kit / road case','clicker':'slide advancer','presenter':'slide advancer','touch panel':'touch pad','crestron':'touch pad|control processor','amp':'amplifier','switch':'network switch|video switcher','router':'network switch','ap':'wireless access point','iem':'iem transmitter|iem bodypack receiver','in ear':'iem transmitter|iem bodypack receiver','assistive':'als transmitter|als receiver','hearing':'als transmitter|als receiver','extender':'hdbaset extender','hdbaset':'hdbaset extender','webcam':'camera','conference':'video conferencing system','zoom':'video conferencing system','charger':'microphone charger','battery':'rechargeable battery pack','clip':'mic clip','ups':'ups','power strip':'rack pdu / power strip','surge':'power conditioner'};
 function tyAll(){const L=[];TYPES.forEach(t=>{L.push({t,s:''});subOptions(t).forEach(s=>L.push({t,s,g:subGroupOf(t,s)}))});return L}
-function tySearch(){const raw=norm($('#tyQ').value),R=$('#tyR');if(!raw){R.innerHTML='';return}const sq=raw.replace(/[\s\-\/.]/g,''),pad=' '+raw+' ';
+function tyRank(raw){const sq=raw.replace(/[\s\-\/.]/g,''),pad=' '+raw+' ';
  const syn=Object.entries(TY_SYN).filter(([k])=>pad.includes(' '+k+' ')||(raw.length>=3&&k.startsWith(raw))).flatMap(([,v])=>v.split('|'));
  const words=s=>norm(s).split(/[\s\/().,-]+/).filter(Boolean),wstart=(txt,w)=>words(txt).some(x=>x.startsWith(w));
  const L0=tyAll().map(x=>{const nm2=x.s||x.t,hay=[x.t,x.s,x.g].join(' '),sq2=norm(nm2).replace(/[\s\-\/.]/g,'');let sc=0;
@@ -762,11 +762,17 @@ function tySearch(){const raw=norm($('#tyQ').value),R=$('#tyR');if(!raw){R.inner
    else if(raw.length>=4&&sq2.includes(sq))sc=x.s?80:75;
    else if(raw.split(' ').every(w=>wstart(nm2,w)))sc=x.s?70:65;
    else if(raw.split(' ').every(w=>wstart(hay,w)))sc=50;
-   else if(syn.some(v=>v.split(' ').filter(w=>w.length>2).some(w=>wstart(nm2,w))))sc=40;return{...x,sc}}).filter(x=>x.sc).sort((a,b)=>b.sc-a.sc||cmp(a.t,b.t)||cmp(a.s,b.s));const top=L0.length?L0[0].sc:0,L=L0.filter(x=>top<70||x.sc>=60).slice(0,8);
+   else if(syn.some(v=>v.split(' ').filter(w=>w.length>2).some(w=>wstart(nm2,w))))sc=40;if(sc&&x.s&&!builtInSubs(x.t).has(norm(x.s)))sc-=25;return{...x,sc}}).filter(x=>x.sc).sort((a,b)=>b.sc-a.sc||cmp(a.t,b.t)||cmp(a.s,b.s));return L0}
+function tySearch(){const raw=norm($('#tyQ').value),R=$('#tyR');if(!raw){R.innerHTML='';return}const L0=tyRank(raw),top=L0.length?L0[0].sc:0,L=L0.filter(x=>top<70||x.sc>=60).slice(0,8);
  R.innerHTML=L.length?L.map(x=>`<button type="button" class="item" data-ty="${h(x.t)}" data-su="${h(x.s)}" style="padding:10px 12px"><span class="mm">${x.s?h(x.s):h(x.t)}<small>${x.s?h(x.t)+(x.g&&x.g!=='Other'?' › '+h(x.g):''):'Item type'}</small></span></button>`).join(''):'<p class="note" style="margin:4px 0">No match. Pick the closest type below, or Other.</p>'}
 $('#tyQ').addEventListener('input',tySearch);
-$('#tyR').addEventListener('click',e=>{const b=e.target.closest('[data-ty]');if(!b)return;const f=$('#fType');f.value=b.dataset.ty;f.dispatchEvent(new Event('change',{bubbles:true}));
- if(b.dataset.su){const sel=$('#fSub');if(sel){sel.value=b.dataset.su;sel.dispatchEvent(new Event('change',{bubbles:true}))}}$('#tyQ').value='';$('#tyR').innerHTML='';toast(b.dataset.su?`${b.dataset.ty} › ${b.dataset.su}`:b.dataset.ty)});
+function pickTy(t,su){const f=$('#fType');f.value=t;f.dispatchEvent(new Event('change',{bubbles:true}));if(su){const sel=$('#fSub');if(sel){sel.value=su;sel.dispatchEvent(new Event('change',{bubbles:true}))}}$('#tyQ').value='';$('#tyR').innerHTML='';subHint();toast(su?`${t} › ${su}`:t)}
+$('#tyR').addEventListener('click',e=>{const b=e.target.closest('[data-ty]');if(b)pickTy(b.dataset.ty,b.dataset.su)});
+function tyBest(text,t){const raw=norm(text);if(raw.length<2)return null;const b=tyRank(raw).find(x=>!(x.t===t&&norm(x.s)===raw)&&!(x.t===t&&!x.s));return b&&b.sc>=70?b:null}
+const tyLbl=b=>b.s?`${b.s} (${b.t}${b.g&&b.g!=='Other'?' › '+b.g:''})`:`${b.t} (item type)`;
+function subHint(){const el=$('#subHint');if(!el)return;const t=$('#fType').value,v=$('#fSub').value==='__new'?$('#fSubNew').value.trim():'';const b=v&&!subOptions(t).some(o=>norm(o)===norm(v))?tyBest(v,t):null;
+ el.hidden=!b;if(!b)return;el.innerHTML=`Already exists: <b>${h(tyLbl(b))}</b> <button type="button" class="link" id="subUse">Use that</button>`;$('#subUse').onclick=()=>pickTy(b.t,b.s)}
+$('#fSubNew').addEventListener('input',subHint);$('#fSub').addEventListener('change',subHint);$('#fType').addEventListener('change',subHint);
 let dupT;function checkDup(){clearTimeout(dupT);dupT=setTimeout(()=>{const r=formRec();showDup(dupFor(r),r)},250)}
 $('#fCUTag').addEventListener('input',syncShots);
 ['fSub','fLenU','fKit'].forEach(id=>$('#'+id).addEventListener('change',checkDup));
@@ -789,7 +795,7 @@ const descHint=()=>{$('#descHint').textContent=$('#fModelNA').checked?'Required 
 $('#fModelNA').onchange=()=>{const on=$('#fModelNA').checked;$('#fModel').disabled=on;if(on)$('#fModel').value='';descHint();checkDup()};
 $('#fMakeNA').onchange=()=>{const on=$('#fMakeNA').checked;$('#fMake').disabled=on;if(on)$('#fMake').value='';checkDup()};
 $('#fNA').onchange=()=>{$('#fSerial').disabled=$('#fNA').checked;if($('#fNA').checked)$('#fSerial').value='';checkDup()};
-function resetForm(){$('#itemForm').reset();$('#fMake').disabled=false;syncSub('');$('#fSerial').disabled=false;$('#fModel').disabled=false;descHint();syncCond();$('#cuWrap').hidden=true;Object.values(S.photos).forEach(p=>URL.revokeObjectURL(p.url));S.photos={};S.keep={};S.editing=null;$('#formTitle').textContent='Input items';$('#cancelEdit').hidden=true;$('#saveBtn').textContent='Save item';$('#dupMsg').hidden=true;$('#tyR').innerHTML='';$('#fAV').disabled=false;$('#fAVScan').disabled=false;$('#noAVWrap').hidden=true;$('#fQty').value='1';fillKits('');syncKitUI();renderShots()}
+function resetForm(){$('#itemForm').reset();$('#fMake').disabled=false;syncSub('');$('#fSerial').disabled=false;$('#fModel').disabled=false;descHint();syncCond();$('#cuWrap').hidden=true;Object.values(S.photos).forEach(p=>URL.revokeObjectURL(p.url));S.photos={};S.keep={};S.editing=null;$('#formTitle').textContent='Input items';$('#cancelEdit').hidden=true;$('#saveBtn').textContent='Save item';$('#dupMsg').hidden=true;$('#tyR').innerHTML='';S.subOk='';$('#subHint').hidden=true;$('#fAV').disabled=false;$('#fAVScan').disabled=false;$('#noAVWrap').hidden=true;$('#fQty').value='1';fillKits('');syncKitUI();renderShots()}
 function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};$('#fType').value=it.type||'';$('#fMake').value=it.make||'';$('#fMakeNA').checked=!!it.makeNA;$('#fMake').disabled=!!it.makeNA;$('#fModel').value=it.model||'';$('#fModelNA').checked=!!it.modelNA;$('#fModel').disabled=!!it.modelNA;descHint();$('#fNA').checked=!!it.serialNA;$('#fSerial').value=it.serialNA?'':it.serial||'';$('#fSerial').disabled=!!it.serialNA;$('#fDesc').value=it.description||'';$('#fLen').value=it.length||'';$('#fLenU').value=it.lengthUnit||'ft';$('#fCond').value=condL(it.condition);syncCond();$('#fIssue').value=it.issue||'';$('#fBld').value=it.building||'';$('#fRoom').value=it.room||'';
  $('#fNoTag').checked=!!it.noItemTag;$('#fCU').checked=!!it.cuTag;$('#fCUTag').value=it.assetTag||'';$('#cuWrap').hidden=!it.cuTag;$('#formTitle').textContent='Edit item';$('#cancelEdit').hidden=false;$('#saveBtn').textContent='Save changes';syncSub(it.subtype||'');$('#fKitName').value=it.kitName||'';$('#fQty').value=it.qty||1;$('#fNoAV').checked=!!it.noAvTag;$('#fAV').value=it.avTag||'';$('#fAV').disabled=$('#fAVScan').disabled=!!it.noAvTag;$('#fNoAVWhy').value=it.noAvTagReason||'';$('#fSerDiff').checked=!!it.serialSeparate;$('#noAVWrap').hidden=!it.noAvTag;fillKits(it.kitId||'');syncKitUI();renderShots();showTab('input');scrollTo(0,0)}
 $('#cancelEdit').onclick=resetForm;$('#clearForm').onclick=resetForm;
@@ -800,6 +806,8 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
  if(subLabel(r.type)&&!r.subtype)miss.push(r.type==='Other'?'what kind of item':r.type==='Remote'?'what kind of remote':SUBGROUPS[r.type]?'what kind of '+r.type.toLowerCase():'accessory type');const isCable=r.type==='Cable';if(isCable&&!r.make&&!r.makeNA)miss.push('make (or tick N/A)');if(r.type==='Lectern'){if(!r.make&&!r.makeNA)miss.push('make (or tick N/A)');if(!r.model&&!r.modelNA)miss.push('model (or tick N/A)')}if(!isCable&&r.type!==KIT&&r.type!=='Lectern'&&!r.make&&!r.model)miss.push(r.modelNA?'make':'make or model');if(r.modelNA&&!r.description)miss.push('description (required when Model is N/A)');if(!r.condition)miss.push('condition');else if(BADC.includes(r.condition)&&!r.issue)miss.push("what's wrong with it");if(r.cuTag&&!r.assetTag)miss.push('CU asset tag number');if(!isCable&&r.type!==KIT&&!r.serial&&!r.serialNA)miss.push('serial number (or tick N/A)');if(isCable&&!r.serial)r.serialNA=true;if(isCable&&!(+r.length>0))miss.push('cable length');if(!r.building)miss.push('building');if(!r.room)miss.push('storage / room #');
  const noPic=activeSlots().filter(([k])=>!S.photos[k]&&!S.keep[k]).map(([,l])=>(l.startsWith('CU')?l:l.toLowerCase())+' photo');miss.push(...noPic);
  if(miss.length){toast('Still needed: '+miss.join(', ')+'.');return}
+ {const sv=$('#fSub').value==='__new'?$('#fSubNew').value.trim():'';if(sv&&S.subOk!==norm(sv)&&!subOptions(r.type).some(o=>norm(o)===norm(sv))){const bb=tyBest(sv,r.type);if(bb){const ov=openOv('Already exists?',`<p style="margin-top:0">“${h(sv)}” looks like <b>${h(tyLbl(bb))}</b>, which is already in the list.</p><p class="note">Using the existing one keeps the same kind of gear together. Save it as new only if it's really something different.</p><div class="actions"><button type="button" class="btn ghost" id="soNew">Save as a new one</button><button type="button" class="btn" id="soUse">Use ${h(bb.s||bb.t)}</button></div>`);
+  $('#soUse',ov).onclick=()=>{closeOv();pickTy(bb.t,bb.s);toast('Switched. Check the form, then tap Save')};$('#soNew',ov).onclick=()=>{closeOv();S.subOk=norm(sv);const f=$('#itemForm');f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))};return}}}
  const d=dupFor(r);if(d){showDup(d,r);toast(d.avTag&&d.avTag===r.avTag?'That AV tag is already on another item':d.type==='Cable'&&r.type==='Cable'&&!r.serial?'Already logged. Update the count on that one instead':'Already logged');return}
  const pv0=S.editing&&S.items.find(x=>x.id===S.editing);if(pv0&&pv0.avTag&&pv0.avTag!==r.avTag&&!adminOpen()){adminGate('Changing a linked AV tag needs admin',()=>{closeOv();const f=$('#itemForm');f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))});return}
  const btn=$('#saveBtn');btn.disabled=true;const prev=S.editing?S.items.find(x=>x.id===S.editing):null,id=S.editing||uid(),now=Date.now();
@@ -1414,6 +1422,17 @@ function impPreview(){const body=$('#imBody');if(!body)return;
   try{await store().saveItems(recs2,`Import ${recs2.length} items from ${IMP.fname}`);closeOv();toast(`Imported ${recs2.length} items. They're under Needs details in the Inventory tab.`);S.nd=true;S.type='';showTab('inventory');renderInv()}
   catch(err){e.target.disabled=false;e.target.textContent=`Import ${go.length} items`;$('#imMsg').textContent=errMsg(err)}}}
 
+/* ---------- follow-up cleanup ---------- */
+function builtInSubs(t){return new Set([...(SUBS[t]||[]),...(SUBGROUPS[t]?Object.values(SUBGROUPS[t]).flat():[])].map(norm))}
+function openSubs(){const m=new Map();S.items.forEach(i=>{if(!i.subtype||builtInSubs(i.type).has(norm(i.subtype)))return;const k=i.type+'|'+norm(i.subtype);if(!m.has(k))m.set(k,{t:i.type,s:i.subtype,ids:[]});m.get(k).ids.push(i.id)});
+ const L=[...m.values()].sort((a,b)=>cmp(a.t,b.t)||cmp(a.s,b.s));
+ const allOpts=(x,sel)=>'<option value="">Keep as its own</option>'+TYPES.filter(t=>subLabel(t)).map(t=>`<optgroup label="${h(t)}">${subOptions(t).filter(o=>!(t===x.t&&norm(o)===norm(x.s))).map(o=>{const v=t+'\u0001'+o;return`<option value="${h(v)}" ${sel===v?'selected':''}>${h(o)}</option>`}).join('')}</optgroup>`).join('');
+ const b=openOv('Clean up follow-ups',`<p class="note" style="margin-top:0">These are follow-ups techs typed in themselves. Where one duplicates something already in the list, pick the right one and tap Merge. Its items move over, and the change shows in each item's history.</p>
+ ${L.length?L.map((x,i)=>{const bb=tyBest(x.s,x.t),sel=bb&&bb.s?bb.t+'\u0001'+bb.s:'';return`<div class="ar" style="flex-wrap:wrap"><span class="grow" style="min-width:180px"><b>${h(x.s)}</b><small>${h(x.t)} · ${x.ids.length} item${x.ids.length===1?'':'s'}${bb?' · looks like '+h(tyLbl(bb)):''}</small></span><span class="mb" style="max-width:100%;flex:1 1 220px"><select class="t" data-mg="${i}" style="flex:1;min-width:0">${allOpts(x,sel)}</select><button type="button" class="mbt" data-mgo="${i}">Merge</button></span></div>`}).join(''):'<p class="note">No custom follow-ups yet.</p>'}`);
+ $$('[data-mgo]',b).forEach(btn=>btn.onclick=async()=>{const x=L[+btn.dataset.mgo],v=$(`[data-mg="${btn.dataset.mgo}"]`,b).value;if(!v){toast('Pick what to merge it into');return}if(!ME){signIn();return}const[T,Sb]=v.split('\u0001');btn.disabled=true;
+  const recs=x.ids.map(id=>S.items.find(i=>i.id===id)).filter(Boolean).map(i=>upd(i,{type:T,subtype:Sb},[{f:'Follow-up merged',from:`${i.type} › ${i.subtype}`,to:`${T} › ${Sb}`}]));
+  if(await saveRecs(recs,`Merge ${x.t} › ${x.s} into ${T} › ${Sb}`)){toast(`Moved ${recs.length} item${recs.length===1?'':'s'} to ${Sb}`);openSubs()}else btn.disabled=false})}
+
 /* ---------- admin dashboard ---------- */
 const ADMIN_TOOLS=[
  ['export','Export to Excel','Download the inventory as a spreadsheet, with the columns you pick.'],
@@ -1422,6 +1441,7 @@ const ADMIN_TOOLS=[
  ['labels','QR labels','Print the item and room QR codes for weekly checks.'],
  ['audit','Yearly audit','Start or finish an audit, export results for finance, and see past audits.'],
  ['sugs','Suggestions','Read the ideas techs have sent for improving the app.'],
+ ['subs','Clean up follow-ups','See the follow-ups techs added themselves, and merge any that duplicate an existing one.'],
  ['tags','AV inventory tags','Print numbered QR tags to stick on gear, or reprint damaged ones.'],
  ['team','Team','Add or remove the initials techs sign in with.'],
  ['signin','Change sign-in on this device','Fix the initials this phone or computer is signed in as.'],
@@ -1431,7 +1451,7 @@ function openAdmin(){const b=openOv('Admin dashboard',`<p class="note" style="ma
  $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
-  else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='team')openTeam();
+  else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',closeOv),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}
