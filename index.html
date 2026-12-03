@@ -117,8 +117,13 @@ button.shot{font:inherit;font-weight:600;color:inherit;padding:0;width:100%}butt
 .cat h4{font-size:14px;color:var(--mute);margin:14px 0 2px;text-transform:none}
 .ck-row{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:6px 14px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
 .ck-row.bad{background:var(--redsoft);box-shadow:-8px 0 0 var(--redsoft),8px 0 0 var(--redsoft)}
-.ini{border:2px solid var(--ink);border-radius:8px;min-height:48px;width:100%;text-align:center;font:700 17px "Inter Tight";text-transform:uppercase;background:var(--card);padding:0 4px}
-.ini::placeholder{font:500 13px Inter;text-transform:none;color:var(--mute)}
+.ini{border:2px dashed var(--line);border-radius:8px;min-height:48px;width:100%;text-align:center;background:var(--card);padding:0 4px;font:500 12px/1.2 Inter;color:var(--mute);cursor:pointer}
+.ini.on{border:2px solid var(--ink);background:var(--ink);color:var(--card);font:700 17px "Inter Tight"}
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin-top:12px}
+.who button{min-height:64px;border:2px solid var(--line);border-radius:10px;background:var(--card);font:700 22px "Inter Tight";cursor:pointer}
+.who button:hover,.who button:focus-visible{border-color:var(--ink)}
+.team{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.team span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 10px;font-weight:700}
+.team span button{border:0;background:var(--soft);border-radius:6px;min-width:32px;min-height:32px;font-size:16px;cursor:pointer}
 .nm{font-weight:600;font-size:16px}
 .rthumb{float:left;width:64px;height:64px;margin:2px 12px 4px 0;border-radius:8px;border:1px solid var(--line);overflow:hidden;padding:0;background:var(--soft);font-size:11px;color:var(--mute);cursor:zoom-in}.rthumb{position:relative}.rthumb img{width:100%;height:100%;object-fit:cover;display:block}.rthumb .cnt{position:absolute;right:3px;bottom:3px;background:var(--hdr);color:#fff;font-size:10px;font-weight:700;border-radius:4px;padding:0 4px;line-height:16px}
 .sub,.hm,.last{font-size:13px;color:var(--mute)}
@@ -224,6 +229,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
  </div>
  <div class="mode" id="mode"><span class="dot"></span><span id="modeTxt">Starting…</span></div>
  <button class="ibtn" id="ghBtn" hidden>Access token</button>
+ <button class="ibtn" id="meBtn" hidden>Sign in</button>
  <button class="ibtn" id="refreshBtn" hidden title="Load what other techs have saved. Your unsent checks stay put.">Get latest</button>
  <nav class="tabs" role="tablist">
   <button role="tab" data-tab="checks" aria-selected="true">Weekly checks</button>
@@ -283,13 +289,13 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 <section class="view on" id="v-checks">
  <div class="ph"><div><h2>Weekly checks</h2><p id="weekNow"></p></div>
   <button class="btn ghost" id="logBtn">Weekly checks log</button><button class="btn" id="scanBtn">Scan items</button></div>
- <div class="panel"><p class="note" style="margin:0">Enter your initials beside each item you check. Home and Not home unlock once initials are in. Only items with initials are sent to the log.</p>
+ <div class="panel"><p class="note" style="margin:0">Tap the box beside each item you check to put your initials on it. Home and Not home unlock once it's yours. Only items with initials are sent to the log.</p>
   <div class="bar" style="margin:12px 0 0"><span style="font-size:14px;color:var(--mute)">Show:</span><div class="seg" role="group" aria-label="Group weekly checks"><button type="button" data-cg="type">By type</button><button type="button" data-cg="loc">By location</button></div></div>
   <div id="attn"></div>
   <div id="checks"></div>
   <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn ghost" id="clearAll">Clear all</button><button class="btn" id="completeBtn">Checks complete</button></div>
  </div>
- <p style="text-align:right;margin:10px 4px 0"><button class="link" id="labelsBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin: QR labels</button> <span style="color:var(--mute)">·</span> <button class="link" id="pwBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin password</button></p>
+ <p style="text-align:right;margin:10px 4px 0"><button class="link" id="labelsBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin: QR labels</button> <span style="color:var(--mute)">·</span> <button class="link" id="pwBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin password</button> <span style="color:var(--mute)">·</span> <button class="link" id="teamBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Team</button></p>
 </section>
 </main>
 
@@ -410,7 +416,9 @@ const ST={
   async submit(log,statuses){await db.collection('weeklogs').doc(log.id).set(log);for(const[k,v]of Object.entries(statuses))await db.collection('status').doc(k).set(v)},
   async download(name,blob){if(!downloads)throw new Error('Downloads aren\'t available in this view');await downloads.save({filename:name,data:blob})},
   async getAdmin(){const d=await db.doc('config/admin').get();return d.exists?d.data():null},
-  setAdmin:a=>db.doc('config/admin').set(a)
+  setAdmin:a=>db.doc('config/admin').set(a),
+  async getTeam(){const d=await db.doc('config/team').get();return d.exists?d.data().list:[]},
+  setTeam:l=>db.doc('config/team').set({list:l})
  },
  github:{
   async saveItem(rec){S.items=await G.mutate(P.items,[],a=>{const i=a.findIndex(x=>x.id===rec.id);i>=0?a[i]=rec:a.push(rec);return a},`${S.editing?'Update':'Add'} ${rec.type}: ${rec.make} ${rec.model}`.trim());renderInv()},
@@ -420,7 +428,9 @@ const ST={
   async submit(log,statuses){S.logs=await G.mutate(P.logs,[],a=>{a.unshift(log);return a},`Weekly checks: ${log.entries.length} item(s)`);S.status=await G.mutate(P.status,{},m=>Object.assign(m,statuses),'Update check status');renderChecks(false)},
   async download(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)},
   async getAdmin(){return(await G.read('data/admin.json',null)).data},
-  async setAdmin(a){await G.mutate('data/admin.json',null,()=>a,'Set admin password (hash only)')}
+  async setAdmin(a){await G.mutate('data/admin.json',null,()=>a,'Set admin password (hash only)')},
+  async getTeam(){return(await G.read('data/team.json',[])).data},
+  async setTeam(l){await G.mutate('data/team.json',[],()=>l,'Update team list')}
  }
 };
 const store=()=>ST[S.mode];
@@ -438,6 +448,7 @@ async function initClaude(){
  db.collection('items').onSnapshot(s=>{S.items=s.docs.map(d=>({...d.data(),id:d.id}));S.ready=true;if(!s.metadata.fromCache&&!S.loaded){S.loaded=true;clearTimeout(tm);setMode('Shared database · live')}renderInv()},
   e=>{clearTimeout(tm);setMode(e.code==='revoked'?'Access changed':'Couldn\'t load data','warn')});
  db.collection('weeklogs').orderBy('at','desc').limit(1000).onSnapshot(s=>{S.logs=s.docs.map(d=>({...d.data(),id:d.id}))},()=>{});
+ loadTeam();
  db.collection('status').onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());S.status=m;renderChecks(false)},()=>{});
 }
 
@@ -450,7 +461,7 @@ async function initGitHub(){
 async function loadGitHub(){
  setMode('Loading from GitHub…','');
  try{const[a,b,c]=await Promise.all([G.read(P.items,[]),G.read(P.logs,[]),G.read(P.status,{})]);
-  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;setMode('Connected');renderAll()}
+  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;setMode('Connected');renderAll();loadTeam()}
  catch(e){const bad=/ 40[13] /.test(e.message);setMode(bad?'Access token not working':'Can\'t reach GitHub','warn');toast(bad?'The access token is wrong or has expired. Tap Access token at the top to enter a new one.':'Couldn\'t load the inventory. Check the connection, then tap Refresh.');S.ready=false;renderAll()}
 }
 function openSettings(){
@@ -657,7 +668,7 @@ function outHTML(c){let f='';
  const RESR=['staged','inuse','rented'];if(RESR.includes(c.reason))f+=`<div class="pair"><label>Reservation number<input data-f="res" value="${h(c.res||'')}" inputmode="numeric" maxlength="6" placeholder="6 digits" autocomplete="off"></label></div>`;
  return `<div class="out"><div class="reasons">${REASONS.map(([k,l])=>`<button type="button" data-act="reason" data-r="${k}" class="${c.reason===k?'on':''}">${l}</button>`).join('')}</div>${f}</div>`}
 function rowHTML(a){const c=cs[a.id],dis=c.ini.trim()?'':'disabled';
- return `<div class="ck-row" data-id="${a.id}"><input class="ini" value="${h(c.ini)}" maxlength="4" placeholder="Initials" aria-label="Tech initials for ${h(a.name)}" autocapitalize="characters" autocomplete="off" spellcheck="false">
+ return `<div class="ck-row" data-id="${a.id}"><button type="button" class="ini ${c.ini.trim()?'on':''}" data-act="mine" aria-pressed="${c.ini.trim()?'true':'false'}" aria-label="${c.ini.trim()?'Checked by '+h(c.ini)+'. Tap to remove':'Mark '+h(a.name)+' as checked by you'}">${c.ini.trim()?h(c.ini):'Tap to<br>check'}</button>
  <div class="what">${REF[a.id]&&S.mode!=='claude'?`<button type="button" class="rthumb" data-ref="${a.id}" data-n="${REF[a.id].length}" aria-label="See ${REF[a.id].length>1?REF[a.id].length+' photos':'photo'} of ${h(a.name)}">Photo</button>`:''}<div class="nm">${h(a.name)}</div>${a.detail?`<div class="sub">${h(a.detail)}</div>`:''}<div class="hm">Home: ${h(a.home)}</div><div class="last"></div></div>
  <div class="hb"><button type="button" class="b-home ${c.state==='home'?'on':''}" data-act="home" ${dis}>${h(a.homeLabel)}</button><button type="button" class="b-out ${c.state==='out'?'on':''}" data-act="out" ${dis}>Not home</button></div>
  ${c.state?`<div class="stamp">Checked by <b>${h(c.by)}</b> at ${fmtT(c.at)}${c.state==='home'?(c.method==='scanned'?' <span class="mth sc">Scanned ✓</span>':' <span class="mth">Manual input</span>'):''} · not sent to the log until Checks complete</div>`:''}${c.state==='out'?outHTML(c):''}<div class="pb"></div><div class="prob">${probHTML(c)}${(c.state||c.prob||c.fixed)?'<button type="button" class="link plink" data-act="clearRow" style="margin-left:14px">Clear this item</button>':''}</div></div>`}
@@ -710,13 +721,13 @@ $$('[data-cg]').forEach(b=>b.onclick=()=>{S.ckGroup=b.dataset.cg;ls.set('avinv.c
 function groupProgress(){$$('.gp').forEach(g=>{const ids=g.dataset.ids.split(','),n=ids.filter(id=>cs[id]&&cs[id].ini.trim()&&cs[id].state).length;g.textContent=`${n} of ${ids.length} checked`;g.classList.toggle('done',n===ids.length)})}
 function summary(){updatePill();attn();groupProgress();const n=CHECKS.filter(a=>cs[a.id].ini.trim()).length,d=CHECKS.filter(a=>cs[a.id].ini.trim()&&cs[a.id].state).length;$('#ckSummary').textContent=n?`${n} item${n===1?'':'s'} with initials · ${d} marked`:'No items checked yet'}
 $('#checks').addEventListener('input',e=>{const row=e.target.closest('.ck-row');if(!row)return;const c=cs[row.dataset.id],t=e.target;row.classList.remove('bad');
- if(t.classList.contains('ini')){c.ini=t.value.toUpperCase();$$('.hb button',row).forEach(b=>b.disabled=!c.ini.trim())}
- else if(t.dataset.f==='ab'||t.dataset.f==='ar'){const i=+t.closest('.area').dataset.i;c.areas[i][t.dataset.f==='ab'?'b':'r']=t.value;const last=c.areas[c.areas.length-1];
+ if(t.dataset.f==='ab'||t.dataset.f==='ar'){const i=+t.closest('.area').dataset.i;c.areas[i][t.dataset.f==='ab'?'b':'r']=t.value;const last=c.areas[c.areas.length-1];
   if(last.b.trim()&&last.r.trim()){c.areas.push({b:'',r:''});$('.alist',row).insertAdjacentHTML('beforeend',areaHTML(c.areas.at(-1),c.areas.length-1))}}
  else if(t.dataset.f==='pIssue'){if(c.prob)c.prob.issue=t.value}
  else if(t.dataset.f==='res'){const v=t.value.replace(/\D/g,'').slice(0,6);if(v!==t.value)t.value=v;c.res=v}
  else if(t.dataset.f)c[t.dataset.f]=t.value;saveDraft()});
 $('#checks').addEventListener('click',e=>{const rf=e.target.closest('[data-ref]');if(rf){openRef(rf.dataset.ref);return}const b=e.target.closest('[data-act]');if(!b)return;const row=b.closest('.ck-row'),id=row.dataset.id,c=cs[id],act=b.dataset.act;row.classList.remove('bad');
+ if(act==='mine'){if(c.ini.trim()){cs[id]=blank();rerow(id);return}if(!ME){signIn(()=>{cs[id].ini=ME;rerow(id)});return}c.ini=ME;rerow(id);return}
  if(act==='home'||act==='out'){if(!c.ini.trim())return;c.state=act;c.method='manual';c.at=Date.now();c.by=c.ini.trim();if(act==='home')c.reason=null;rerow(id)}
  else if(act==='reason'){c.reason=b.dataset.r;if(c.reason==='unfound'){c.done=false;if(!c.areas.length)c.areas=[{b:'',r:''}]}rerow(id,'.out input')}
  else if(act==='done'){const a=c.areas.filter(x=>x.b.trim()||x.r.trim());if(!a.length){toast('Add at least one building and room you checked.');return}c.areas=a;c.done=true;rerow(id)}
@@ -737,8 +748,8 @@ $('#clearAll').onclick=()=>{const list=CHECKS.filter(a=>{const c=cs[a.id];return
  $('#caNo',b).onclick=closeOv;$('#caYes',b).onclick=()=>{CHECKS.forEach(a=>cs[a.id]=blank());saveDraft();renderChecks();closeOv();toast('Cleared. Nothing was sent.')}};
 $('#completeBtn').onclick=async()=>{
  if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the top).':'The shared database isn\'t available.');return}
- const marked=CHECKS.filter(a=>cs[a.id].ini.trim());if(!marked.length&&!CHECKS.some(a=>cs[a.id].prob||cs[a.id].fixed)){toast('Enter your initials on the items you checked.');return}
- const bad=[...marked.map(a=>[a,problem(cs[a.id])]),...CHECKS.filter(a=>!cs[a.id].ini.trim()&&(cs[a.id].prob||cs[a.id].fixed)).map(a=>[a,'Enter your initials so the problem report is sent'])].filter(x=>x[1]);
+ const marked=CHECKS.filter(a=>cs[a.id].ini.trim());if(!marked.length&&!CHECKS.some(a=>cs[a.id].prob||cs[a.id].fixed)){toast('Tap the box beside each item you checked first.');return}
+ const bad=[...marked.map(a=>[a,problem(cs[a.id])]),...CHECKS.filter(a=>!cs[a.id].ini.trim()&&(cs[a.id].prob||cs[a.id].fixed)).map(a=>[a,'Tap the box to put your initials on it so the problem report is sent'])].filter(x=>x[1]);
  if(bad.length){bad.forEach(([a])=>$(`.ck-row[data-id="${a.id}"]`).classList.add('bad'));openOv('Finish these first',`<div class="lg">${bad.map(([a,p])=>`<div class="it"><div class="nm">${h(a.name)}</div><div class="en">${h(p)}</div></div>`).join('')}</div><div class="actions"><button class="btn" id="bOk">Got it</button></div>`);$('#bOk').onclick=()=>{closeOv();$('.ck-row.bad').scrollIntoView({block:'center'})};return}
  const now=Date.now(),entries=marked.map(a=>{const c=cs[a.id],e={assetId:a.id,name:a.name,cat:a.cat,sub:a.sub,initials:c.ini.trim(),state:c.state,at:c.at,method:c.method||'manual'};
   if(c.state==='out'){e.reason=c.reason;e.reasonLabel=RL[c.reason];if(c.reason==='staged'||c.reason==='inuse'){e.bld=c.bld.trim();e.room=c.room.trim()}if(c.reason==='rented'){e.client=c.client.trim();e.dept=c.dept.trim()}if(['staged','inuse','rented'].includes(c.reason))e.res=c.res;if(c.reason==='unfound')e.areas=c.areas.map(x=>({b:x.b.trim(),r:x.r.trim()}))}if(c.prob)e.problem={cond:c.prob.cond,issue:c.prob.issue.trim()};if(c.fixed)e.fixed=true;return e});
@@ -772,14 +783,14 @@ function focusRow(id){showTab('checks');const row=$(`.ck-row[data-id="${id}"]`);
 async function openScanner(itemId){
  const b=openOv('Scan items',`<div class="cam" id="scCam"><video id="scV" playsinline muted autoplay></video><div class="aim"></div></div>
  <p class="sstep" id="scStep">Starting camera…</p><div class="bar2"><i id="scBar"></i></div><p class="note" id="scMsg" style="margin-top:0"></p><p id="scWarn" role="alert" style="margin:4px 0 0;color:var(--red);font-weight:600;font-size:14px"></p>
- <label class="f" id="scIniW" style="max-width:220px">Your initials<input class="t" id="scIni" maxlength="4" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"></label>
+ 
  <div class="actions" id="scAct" style="justify-content:flex-start"></div>`);
- $('#scIni',b).value=ls.get('avinv.myIni','');
+ 
  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('none');
   SC.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
   if($('#ov').hidden){stopScan();return}
   const v=$('#scV');v.srcObject=SC.stream;try{await v.play()}catch(e){}scanLoop()}
- catch(e){$('#scCam').hidden=true;$('#scIniW').hidden=true;$('#scStep').textContent='The camera isn\'t available';
+ catch(e){$('#scCam').hidden=true;$('#scStep').textContent='The camera isn\'t available';
   $('#scMsg').textContent=S.mode==='claude'?'Scanning works in the GitHub Pages version of the app. Here, use the Home and Not home buttons (logged as Manual input).':'Allow camera access for this site in your browser settings, then try again. You can still use the Home and Not home buttons (logged as Manual input).';
   $('#scAct').innerHTML=itemId?'<button class="btn" id="scGo">Go to this item</button>':'';if(itemId)$('#scGo').onclick=()=>{closeOv();focusRow(itemId)};return}
  if(itemId&&CHECKS.some(a=>a.id===itemId))gotItem(itemId);else waitItem()}
@@ -795,8 +806,8 @@ function onCode(txt){if(!$('#scStep'))return;if(txt===SC.last&&Date.now()-SC.las
  if(p.kind==='item'){gotItem(p.id);return}
  if(p.kind==='room'){if(SC.phase!=='room'){$('#scWarn').textContent='That\'s a room code. Scan the item first.';return}
   if(p.id!==homeId(SC.item)){const hm=HOMES.find(x=>x[0]===p.id);$('#scWarn').textContent=`Wrong room. That code is for ${hm?hm[1]:'another room'}, and ${SC.item.name} lives in ${SC.item.home}.`;return}
-  const ini=$('#scIni').value.trim().toUpperCase();if(!ini){$('#scWarn').textContent='Enter your initials, then scan the room code again.';$('#scIni').focus();SC.last='';return}
-  ls.set('avinv.myIni',ini);const a=SC.item,c=cs[a.id];Object.assign(c,{ini,state:'home',method:'scanned',at:Date.now(),by:ini,reason:null});rerow(a.id);buzz();
+  const ini=ME;if(!ini){$('#scWarn').textContent='Sign in first (top of the screen), then scan again.';SC.last='';return}
+  const a=SC.item,c=cs[a.id];Object.assign(c,{ini,state:'home',method:'scanned',at:Date.now(),by:ini,reason:null});rerow(a.id);buzz();
   clearInterval(SC.timer);SC.phase='item';SC.item=null;$('#scWarn').textContent='';$('#scBar').style.width='100%';
   $('#scStep').innerHTML=`<b>${h(a.name)}</b> verified home ✓`;$('#scMsg').textContent='Scan the next item, or close this when you\'re done. Then press Checks complete.';$('#scAct').innerHTML='';return}
  $('#scWarn').textContent='That QR code isn\'t one of the inventory codes.'}
@@ -805,7 +816,7 @@ function scanLoop(){const v=$('#scV');if(!v||!SC.stream)return;
   c.width=v.videoWidth*k|0;c.height=v.videoHeight*k|0;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,c.width,c.height);
   const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'});if(r&&r.data)onCode(r.data)}
  SC.loopT=setTimeout(scanLoop,180)}
-$('#scanBtn').onclick=()=>openScanner();
+$('#scanBtn').onclick=()=>{if(!ME){signIn(()=>openScanner());return}openScanner()};
 
 /* ---------- QR label sheet ---------- */
 function labelSheet(base){const q=t=>{const g=qrcode(0,'M');g.addData(t);g.make();return g.createSvgTag({cellSize:4,margin:2,scalable:true})};
@@ -841,6 +852,27 @@ function openLabels(){const def=S.mode==='github'?location.origin+location.pathn
  $('#lbGo',b).onclick=async()=>{let base=$('#lbBase').value.trim().replace(/#.*$/,'');if(!/^https:\/\/\S+$/.test(base)){$('#lbMsg').textContent='Enter the full https:// address of the app.';return}
   if(!window.qrcode){$('#lbMsg').textContent='The QR code maker is still loading. Try again in a moment.';return}
   ls.set('avinv.labelBase',base);try{await store().download('AV-Inventory-QR-labels.html',new Blob([labelSheet(base)]));closeOv();toast('Label sheet downloaded. Open it and print at 100%.')}catch(e){$('#lbMsg').textContent=errMsg(e)}}}
+
+/* ---------- team sign-in (initials only, no passwords) ---------- */
+let TEAM=[],ME=ls.get('avinv.me','');
+function showMe(){const b=$('#meBtn');b.hidden=!S.mode;b.textContent=ME?ME+' · Switch':'Sign in'}
+function signIn(after){const pending=CHECKS.filter(a=>{const c=cs[a.id];return c.ini.trim()&&c.ini.trim()!==ME});
+ const b=openOv('Who\'s checking?','');
+ if(ME&&CHECKS.some(a=>{const c=cs[a.id];return c.ini.trim()||c.state||c.prob||c.fixed})){b.innerHTML=`<p style="margin-top:0">You have unsent checks under <b>${h(ME)}</b>. Send them with Checks complete, or clear them, before switching.</p><div class="actions"><button class="btn" id="siOk">OK</button></div>`;$('#siOk',b).onclick=closeOv;return}
+ if(!TEAM.length){b.innerHTML=`<p class="note" style="margin-top:0">The team list hasn't been set up yet. Type your initials (first and last, no periods).</p><form id="siF" class="gate"><label class="f">Your initials<input class="t" id="siIni" maxlength="3" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"></label><button class="btn">Sign in</button></form>`;
+  $('#siF',b).onsubmit=e=>{e.preventDefault();const v=$('#siIni',b).value.replace(/[^a-z]/gi,'').toUpperCase();if(v.length<2)return;setMe(v);closeOv();after&&after()};return}
+ b.innerHTML=`<p class="note" style="margin-top:0">Tap your initials. This phone remembers you, so you only do this once.</p><div class="who">${TEAM.map(t=>`<button type="button" data-me="${h(t)}">${h(t)}</button>`).join('')}</div><p class="note">Not on the list? Ask your admin to add you.</p>`;
+ $$('[data-me]',b).forEach(x=>x.onclick=()=>{setMe(x.dataset.me);closeOv();toast('Signed in as '+ME);after&&after()})}
+function setMe(v){ME=v;ls.set('avinv.me',v);showMe()}
+$('#meBtn').onclick=()=>signIn();
+async function loadTeam(){try{const t=await store().getTeam();TEAM=Array.isArray(t)?t:[]}catch(e){TEAM=[]}showMe();if(S.ready&&!ME&&$('#ov').hidden&&!pendingScan)signIn()}
+function openTeam(){const b=openOv('Team','');const draw=()=>{b.innerHTML=`<p class="note" style="margin-top:0">Techs sign in by tapping their initials. Use first and last initial, no periods.</p>
+ <div class="team">${TEAM.length?TEAM.map(t=>`<span>${h(t)}<button type="button" data-rm="${h(t)}" aria-label="Remove ${h(t)}">×</button></span>`).join(''):'<em class="note">No one yet</em>'}</div>
+ <form class="gate" id="tmF"><label class="f">Add initials<input class="t" id="tmIni" maxlength="3" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"></label><button class="btn">Add</button><p class="msg" id="tmMsg" role="alert"></p></form>`;
+ $$('[data-rm]',b).forEach(x=>x.onclick=()=>save(TEAM.filter(t=>t!==x.dataset.rm)));
+ $('#tmF',b).onsubmit=e=>{e.preventDefault();const v=$('#tmIni',b).value.replace(/[^a-z]/gi,'').toUpperCase();if(v.length<2){$('#tmMsg',b).textContent='Use 2 or 3 letters.';return}if(TEAM.includes(v)){$('#tmMsg',b).textContent=v+' is already on the list.';return}save([...TEAM,v].sort())}};
+ const save=async list=>{try{await store().setTeam(list);TEAM=list;draw()}catch(e){toast(errMsg(e))}};draw()}
+$('#teamBtn').onclick=()=>adminGate('Team',openTeam);
 
 /* ---------- start ---------- */
 function renderAll(){renderInv();renderChecks();fillBlds()}
