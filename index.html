@@ -258,6 +258,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div class="grid">
    <label class="f full">Item type <em>Pick one from the list</em>
     <select class="t" id="fType" required><option value="">Select an item type…</option></select></label>
+   <p class="full note" id="cableNote" hidden style="margin:0">For cables, make, model and serial number are optional. Fill them in only if they're printed on it.</p>
    <div class="full" id="subWrap" hidden><label class="f"><span id="subLab">Accessory type</span> <em id="subHint">Pick one, or add a new one at the bottom of the list</em>
     <select class="t" id="fSub"></select></label>
     <label class="f" id="subNewWrap" hidden style="margin-top:10px">Type the new one <em>It gets added to the list for everyone</em><input class="t" id="fSubNew" autocomplete="off" placeholder="e.g. Mic clip"></label></div>
@@ -331,6 +332,12 @@ const SUBGROUPS={'Rack Gear':{
  'Control':['Control Processor','Relay / I/O Module'],
  'Network':['Network Switch','Wireless Access Point'],
  'Power':['Power Conditioner','UPS','Rack PDU / Power Strip']},
+ 'Cable':{
+ 'Audio':['XLR','1/4" (TS/TRS)','1/8" (3.5 mm)','RCA','Speakon','Multicore / Snake'],
+ 'Video':['HDMI','DisplayPort','USB-C (video)','VGA','SDI / BNC'],
+ 'Network':['Ethernet (Cat5e/Cat6)','Fiber'],
+ 'Data / USB':['USB-A','USB-C','USB-B','Lightning'],
+ 'Power':['Power Cord (IEC)','Extension Cord','PowerCON']},
  'Wireless':{
  'Wireless mics':['Bodypack Transmitter','Plug-on Transmitter','Tabletop Receiver'],
  'In-ear monitors':['IEM Transmitter','IEM Bodypack Receiver'],
@@ -509,7 +516,7 @@ function filtered(){const toks=norm(S.q).split(' ').filter(Boolean);
  return S.items.filter(it=>{if(S.type&&it.type!==S.type)return false;if(S.attn&&!isBad(it.condition))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue,it.createdBy].join(' '));return toks.every(t=>hay.includes(t))})}
 const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
 function itemRow(it){const n=SLOTS.filter(([k])=>it.photos&&it.photos[k]).length;
- return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h([it.make,it.model].filter(Boolean).join(' ')||it.subtype||'Unnamed item')}${isBad(it.condition)?`<span class="flag">${h(condL(it.condition))}</span>`:''}<small>${h([it.subtype,it.description].filter(Boolean).join(' · '))}</small></span><span class="sn">${it.serialNA?'No serial':'SN '+h(it.serial)}${it.assetTag?' · Tag '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
+ return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h([it.make,it.model].filter(Boolean).join(' ')||(it.subtype?(it.type==='Cable'?it.subtype+' cable':it.subtype):'Unnamed item'))}${isBad(it.condition)?`<span class="flag">${h(condL(it.condition))}</span>`:''}<small>${h([(it.make||it.model)?it.subtype:'',it.description].filter(Boolean).join(' · '))}</small></span><span class="sn">${it.serialNA?'No serial':'SN '+h(it.serial)}${it.assetTag?' · Tag '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
 function renderInv(){
  const counts={};S.items.forEach(i=>counts[i.type]=(counts[i.type]||0)+1);
  const extra=Object.keys(counts).filter(t=>!TYPES.includes(t));
@@ -625,7 +632,7 @@ $('#shots').addEventListener('change',e=>{const i=e.target,f=i.files&&i.files[0]
 async function shrink(file){try{const bm=await createImageBitmap(file),s=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.82))}catch(e){return file}}
 const subLabel=t=>t==='Other'?'What kind of item?':t==='Remote'?'What kind of remote?':SUBGROUPS[t]?'What kind of '+t.toLowerCase()+'?':/Accessory/.test(t)?'Accessory type':'';
 function subOptions(t){const m=new Map();[...(SUBS[t]||[]),...(SUBGROUPS[t]?Object.values(SUBGROUPS[t]).flat():[]),...S.items.filter(i=>i.type===t&&i.subtype).map(i=>i.subtype)].forEach(v=>{const k=norm(v);if(k&&!m.has(k))m.set(k,String(v).trim())});return[...m.values()].sort(cmp)}
-function syncSub(keep){const t=$('#fType').value,lab=subLabel(t);$('#subWrap').hidden=!lab;if(!lab){$('#fSub').innerHTML='';$('#subNewWrap').hidden=true;$('#fSubNew').value='';return}
+function syncSub(keep){$('#cableNote').hidden=$('#fType').value!=='Cable';const t=$('#fType').value,lab=subLabel(t);$('#subWrap').hidden=!lab;if(!lab){$('#fSub').innerHTML='';$('#subNewWrap').hidden=true;$('#fSubNew').value='';return}
  $('#subLab').textContent=lab;$('#subHint').textContent=t==='Wireless'?'Handheld wireless mics go under Microphone, and racked receivers under Rack Gear. Pick one, or add a new one at the bottom.':'Pick one, or add a new one at the bottom of the list';const cur=keep!==undefined?keep:$('#fSub').value,opts=subOptions(t);
  const op=o=>`<option value="${h(o)}">${h(o)}</option>`;let body;
  if(SUBGROUPS[t]){const gs=SUBGROUPS[t],extra=opts.filter(o=>subGroupOf(t,o)==='Other');body=Object.entries(gs).map(([g,l])=>`<optgroup label="${h(g)}">${l.map(op).join('')}</optgroup>`).join('')+(extra.length?`<optgroup label="Other">${extra.map(op).join('')}</optgroup>`:'')}
@@ -641,7 +648,7 @@ function findDup(r,ignore){return S.items.find(it=>it.id!==ignore&&(
  (r.assetTag&&it.assetTag&&norm(it.assetTag)===norm(r.assetTag))||
  (!r.serialNA&&r.serial&&!it.serialNA&&norm(it.serial)===norm(r.serial))||
  (r.serialNA&&it.serialNA&&r.make&&['type','make','model','building','room','description'].every(k=>norm(it[k])===norm(r[k])))))}
-let dupT;function checkDup(){clearTimeout(dupT);dupT=setTimeout(()=>{const r=formRec(),d=(r.serial||r.serialNA||r.assetTag)?findDup(r,S.editing):null;$('#dupMsg').hidden=!d;if(d){$('#dupWhat').textContent=`— ${[d.make,d.model].filter(Boolean).join(' ')}, ${[d.building,d.room].filter(Boolean).join(' ')}`;$('#dupView').onclick=()=>openItem(d.id)}},250)}
+let dupT;function checkDup(){clearTimeout(dupT);dupT=setTimeout(()=>{const r=formRec(),d=(r.type==='Cable'?(r.serial||r.assetTag):(r.serial||r.serialNA||r.assetTag))?findDup(r,S.editing):null;$('#dupMsg').hidden=!d;if(d){$('#dupWhat').textContent=`— ${[d.make,d.model].filter(Boolean).join(' ')}, ${[d.building,d.room].filter(Boolean).join(' ')}`;$('#dupView').onclick=()=>openItem(d.id)}},250)}
 $('#fCUTag').addEventListener('input',syncShots);
 $('#fNoTag').addEventListener('change',syncShots);
 ['fSerial','fCUTag','fMake','fModel','fBld','fRoom','fDesc','fType'].forEach(id=>$('#'+id).addEventListener('input',checkDup));
@@ -660,10 +667,10 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
  if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the top).':'The shared database isn\'t available.');return}
  if(!ME){signIn(()=>{const f=$('#itemForm');f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))});return}
  const r=formRec(),miss=[];if(!r.type||!r.typeOk)miss.push('item type');
- if(subLabel(r.type)&&!r.subtype)miss.push(r.type==='Other'?'what kind of item':r.type==='Remote'?'what kind of remote':SUBGROUPS[r.type]?'what kind of '+r.type.toLowerCase():'accessory type');if(!r.make&&!r.model)miss.push(r.modelNA?'make':'make or model');if(r.modelNA&&!r.description)miss.push('description (required when Model is N/A)');if(!r.condition)miss.push('condition');else if(BADC.includes(r.condition)&&!r.issue)miss.push("what's wrong with it");if(r.cuTag&&!r.assetTag)miss.push('CU asset tag number');if(!r.serial&&!r.serialNA)miss.push('serial number (or tick N/A)');if(!r.building)miss.push('building');if(!r.room)miss.push('storage / room #');
+ if(subLabel(r.type)&&!r.subtype)miss.push(r.type==='Other'?'what kind of item':r.type==='Remote'?'what kind of remote':SUBGROUPS[r.type]?'what kind of '+r.type.toLowerCase():'accessory type');const isCable=r.type==='Cable';if(!isCable&&!r.make&&!r.model)miss.push(r.modelNA?'make':'make or model');if(r.modelNA&&!r.description)miss.push('description (required when Model is N/A)');if(!r.condition)miss.push('condition');else if(BADC.includes(r.condition)&&!r.issue)miss.push("what's wrong with it");if(r.cuTag&&!r.assetTag)miss.push('CU asset tag number');if(!isCable&&!r.serial&&!r.serialNA)miss.push('serial number (or tick N/A)');if(isCable&&!r.serial)r.serialNA=true;if(!r.building)miss.push('building');if(!r.room)miss.push('storage / room #');
  const noPic=activeSlots().filter(([k])=>!S.photos[k]&&!S.keep[k]).map(([,l])=>(l.startsWith('CU')?l:l.toLowerCase())+' photo');miss.push(...noPic);
  if(miss.length){toast('Still needed: '+miss.join(', ')+'.');return}
- const d=findDup(r,S.editing);if(d){$('#dupMsg').hidden=false;$('#dupWhat').textContent=`— ${[d.make,d.model].filter(Boolean).join(' ')}, ${[d.building,d.room].filter(Boolean).join(' ')}`;$('#dupView').onclick=()=>openItem(d.id);toast('Already logged');return}
+ const d=(r.type==='Cable'&&!r.serial&&!r.assetTag)?null:findDup(r,S.editing);if(d){$('#dupMsg').hidden=false;$('#dupWhat').textContent=`— ${[d.make,d.model].filter(Boolean).join(' ')}, ${[d.building,d.room].filter(Boolean).join(' ')}`;$('#dupView').onclick=()=>openItem(d.id);toast('Already logged');return}
  const btn=$('#saveBtn');btn.disabled=true;const prev=S.editing?S.items.find(x=>x.id===S.editing):null,id=S.editing||uid(),now=Date.now();
  try{const act=activeSlots().map(x=>x[0]),photos={},todo=activeSlots().filter(([k])=>S.photos[k]);act.forEach(k=>{if(S.keep[k])photos[k]=S.keep[k]});let n=0;
   for(const[k]of todo){btn.textContent=`Uploading photo ${++n} of ${todo.length}…`;photos[k]=await store().uploadPhoto(id,k,await shrink(S.photos[k].file))}
