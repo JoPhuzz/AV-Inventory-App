@@ -297,9 +297,6 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
      <label class="na"><input type="checkbox" id="fNA"> N/A</label></div></div>
    <div class="full"><label class="na" style="display:inline-flex"><input type="checkbox" id="fCU"> CU Asset Tag</label>
     <label class="f" id="cuWrap" hidden style="margin-top:10px">Asset tag number<input class="t" id="fCUTag" autocomplete="off" placeholder="Type the number on the CU tag"></label></div>
-   <div class="full" id="avWrap"><label class="f" for="fAV">AV inventory tag <em>Optional for now. Scan the QR tag you stuck on it, or type its number</em></label>
-    <div class="srow" style="margin-top:6px"><input class="t" id="fAV" inputmode="numeric" autocomplete="off" placeholder="e.g. 000123" style="max-width:170px"><button type="button" class="btn ghost" id="fAVScan">Scan tag</button><label class="na"><input type="checkbox" id="fNoAV"> Can't be tagged</label></div>
-    <label class="f" id="noAVWrap" hidden style="margin-top:10px">Why can't it be tagged?<input class="t" id="fNoAVWhy" autocomplete="off" placeholder="e.g. Too small, ceiling mounted"></label></div>
    <div class="full dup" id="dupMsg" hidden><span>Already logged</span><span id="dupWhat" style="font-weight:400"></span><button type="button" class="link" id="dupView">View it</button></div>
    <label class="f full">Description <em id="descHint">A short description of the item</em><textarea class="t" id="fDesc" rows="2" placeholder="e.g. Wireless handheld mic, black, with clip"></textarea></label>
    <label class="f full">Condition <em>What shape is it in right now?</em>
@@ -315,6 +312,10 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
     <label class="na" style="display:inline-flex;margin-bottom:12px"><input type="checkbox" id="fNoTag"> This item has no manufacturer tag</label>
     <div class="shots" id="shots"></div>
     <p class="note">Front, back and item tag (the manufacturer's label) photos are required. If there's no manufacturer tag, tick the box above and that photo is skipped. The CU asset tag photo box appears, and is required, once a CU asset tag number is entered. Tap a box to take a photo with the camera. Uploading saved files isn't allowed.</p></fieldset>
+   <div class="full" id="avWrap"><label class="f" for="fAV">AV inventory tag <em>Optional for now. Scan the QR tag you stuck on it, or type its number</em></label>
+    <div class="srow" style="margin-top:6px"><input class="t" id="fAV" inputmode="numeric" autocomplete="off" placeholder="e.g. 000123" style="flex:1;min-width:0"><button type="button" class="btn ghost" id="fAVScan" style="flex:none;white-space:nowrap">Scan tag</button></div>
+    <label class="na" style="display:inline-flex;margin-top:10px"><input type="checkbox" id="fNoAV"> Can't be tagged</label>
+    <label class="f" id="noAVWrap" hidden style="margin-top:10px">Why can't it be tagged?<input class="t" id="fNoAVWhy" autocomplete="off" placeholder="e.g. Too small, ceiling mounted"></label></div>
   </div>
   <div class="actions"><button type="button" class="btn ghost" id="cancelEdit" hidden>Cancel edit</button><button type="button" class="btn ghost" id="clearForm">Clear</button><button class="btn" id="saveBtn">Save item</button></div>
  </form>
