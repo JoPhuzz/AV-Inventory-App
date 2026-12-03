@@ -39,10 +39,6 @@ Scan an item's QR sticker with the phone camera (or tap **Scan items**), then sc
 
 Gear that leaves (surplused, e-waste, lost, stolen, transferred) is **retired**, not deleted. It takes a reason and the admin password. Retired items drop out of the inventory and the audit, but their record and history stay. They're under the *Retired* chip, where an admin can bring them back. Delete is only for records logged by mistake.
 
-## Weekly checks link
-
-An inventory item can be linked to its weekly-check item (*On the weekly checks?* on the item form). The weekly check then shows an *Inventory record* link.
-
 ## Suggestions
 
 Techs tap *Suggest an idea* at the bottom of Weekly checks. They can pick which part of the app it's about and can leave their initials off. Ideas are saved in the private data repo (`data/suggestions.json`). Admins read them under *Suggestions* in the Admin dashboard, newest first, with new ones marked.
@@ -54,3 +50,4 @@ Ideas parked for later, not built yet:
 - **Purchase price** (optional) per item. Finance could use it, and it could set the high-value cutoff for CU asset tags.
 - **Purchase date** (optional) per item, for age and replacement planning.
 - **Suggestion status and replies.** Admins mark each idea New, Planned, Done or Not doing, with an optional short reply, and techs see a "Your suggestions" list showing them.
+- **Link inventory items to weekly checks.** An optional "On the weekly checks?" field on the item form, with an *Inventory record* link on the matching weekly check. Built once, then removed.
