@@ -22,3 +22,30 @@ Scan an item's QR sticker with the phone camera (or tap **Scan items**), then sc
 - **Kits and road cases.** Log the case as a *Kit / Road Case* with a name. Items inside it pick the kit under *Part of a kit*, and they follow the kit's location. Small things (spare cables, clips, batteries) are counted on the kit's page. Use *Pull from kit* with a reason when something is borrowed. Anything out for 7 days or more shows under *Needs attention*.
 - **Counted cables.** Identical loose cables in the same spot are one entry with a count. Logging a matching cable again points you to the existing one to update the count.
 - **AV inventory tags.** An admin prints numbered QR tags from the Admin dashboard (*AV inventory tags*). Numbers are reserved in `data/tags.json`, so they're never reused. Stick a tag on, cover it with clear tape, then link it from the item's page or when logging the item. One tag per item. Moving or removing a tag needs the admin password and shows in the item's history. *Scan tag* on the Inventory tab opens the item a tag belongs to.
+
+## Yearly audit
+
+- **Start:** an admin opens the Admin dashboard, then *Yearly audit*, then *Start new audit*. An **Audit** tab appears for everyone until the audit is finished.
+- **Walk a room:** pick the room you're in, then tap *Scan*. It reads AV QR tags and CU asset tag barcodes. You can type a tag number if a barcode is damaged.
+  - An item listed in that room is marked **Found in place**.
+  - An item listed somewhere else asks: move it to this room, or *just visiting*. Either way it's marked **Found elsewhere**.
+  - Tag numbers that aren't in the inventory can be logged on the spot.
+- **By hand:** each item in the room list has *Here* and *Missing* buttons. *Find an item* covers gear without tags.
+- **Kits:** *Check contents* lists the tracked items (Here, Pulled out or Missing) and the counted items. Saving can update the kit's counts.
+- **Exports:** *Finance view* lists items with a CU asset tag and their audit result. *Full export* lists everything, plus how each kit's counts compared.
+- **Finish:** finishing saves a snapshot and a summary. Past audits stay listed with their exports.
+
+## Retiring gear
+
+Gear that leaves (surplused, e-waste, lost, stolen, transferred) is **retired**, not deleted. It takes a reason and the admin password. Retired items drop out of the inventory and the audit, but their record and history stay. They're under the *Retired* chip, where an admin can bring them back. Delete is only for records logged by mistake.
+
+## Weekly checks link
+
+An inventory item can be linked to its weekly-check item (*On the weekly checks?* on the item form). The weekly check then shows an *Inventory record* link.
+
+## Possible additions
+
+Ideas parked for later, not built yet:
+
+- **Purchase price** (optional) per item. Finance could use it, and it could set the high-value cutoff for CU asset tags.
+- **Purchase date** (optional) per item, for age and replacement planning.
