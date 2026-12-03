@@ -43,6 +43,18 @@ Gear that leaves (surplused, e-waste, lost, stolen, transferred) is **retired**,
 
 Techs tap *Suggest an idea* at the bottom of Weekly checks. They can pick which part of the app it's about and can leave their initials off. Ideas are saved in the private data repo (`data/suggestions.json`). Admins read them under *Suggestions* in the Admin dashboard, newest first, with new ones marked.
 
+## Importing from the old system
+
+Admin dashboard → *Import from Excel*. Pick the spreadsheet exported from the old system (ClickUp's export works as-is). The app:
+
+- **Matches the columns:** Make/Model, SN, Building/Room, In-Room Location, Quantity, notes, comments, Created By and Task ID. You can change any match under *Columns*.
+- **Guesses item types:** each type comes from the item's name, with its follow-up (e.g. *Video Accessory / Projector Lamp*). Fix any that are wrong before importing.
+- **Reads status groups:** OUT OF SERVICE becomes *Out of service*, with the latest comment as *What's wrong*. IN USE is noted in the description. The in-room spot (e.g. Shelf I4) goes in the description.
+- **Skips some rows:** TEST rows, rows already imported (by Task ID), and serials already in the inventory.
+- **Flags others:** rows with a quantity over 1, a serial repeated on another row, or no location.
+
+Imported items are marked **Needs details** (there's a chip in the Inventory tab). A tech opens one, taps *Edit*, adds photos and fills in what's missing, and saving clears the flag. Each import is listed under *Past imports*, where an admin can remove the items no one has edited yet.
+
 ## Possible additions
 
 Ideas parked for later, not built yet:

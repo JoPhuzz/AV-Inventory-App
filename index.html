@@ -481,6 +481,7 @@ const ST={
  claude:{
   saveItem:rec=>db.collection('items').doc(rec.id).set(rec),
   deleteItem:id=>db.collection('items').doc(id).delete(),
+  async deleteItems(ids){for(const id of ids)await db.collection('items').doc(id).delete();S.items=S.items.filter(x=>!ids.includes(x.id));renderInv()},
   async uploadPhoto(itemId,slot,blob){if(!assets)throw new Error('Your access level can\'t upload photos');const r=await assets.upload(blob);return{id:r.id,url:r.url}},
   async submit(log,statuses){await db.collection('weeklogs').doc(log.id).set(log);for(const[k,v]of Object.entries(statuses))await db.collection('status').doc(k).set(v)},
   async download(name,blob){if(!downloads)throw new Error('Downloads aren\'t available in this view');await downloads.save({filename:name,data:blob})},
@@ -499,6 +500,7 @@ const ST={
  github:{
   async saveItem(rec){S.items=await G.mutate(P.items,[],a=>{const i=a.findIndex(x=>x.id===rec.id);i>=0?a[i]=rec:a.push(rec);return a},`${S.editing?'Update':'Add'} ${rec.type}: ${rec.make} ${rec.model}`.trim());renderInv()},
   async deleteItem(id){S.items=await G.mutate(P.items,[],a=>a.filter(x=>x.id!==id),'Remove inventory item');renderInv()},
+  async deleteItems(ids,msg){const k=new Set(ids);S.items=await G.mutate(P.items,[],a=>a.filter(x=>!k.has(x.id)),msg||'Remove items');renderInv()},
   async uploadPhoto(itemId,slot,blob){const path=`photos/${itemId}-${slot}.jpg`;let sha=null;const ex=await G.get(path);if(ex.ok)sha=(await ex.json()).sha;
    const r=await G.put(path,await blobB64(blob),sha,`Photo (${slot}) for item ${itemId}`);if(!r.ok)throw new Error('GitHub '+r.status+' uploading photo');return{path}},
   async submit(log,statuses){S.logs=await G.mutate(P.logs,[],a=>{a.unshift(log);return a},`Weekly checks: ${log.entries.length} item(s)`);S.status=await G.mutate(P.status,{},m=>Object.assign(m,statuses),'Update check status');renderChecks(false)},
@@ -588,16 +590,16 @@ $('#ghBtn').onclick=openSettings;$('#refreshBtn').onclick=loadGitHub;
 
 /* ---------- inventory log ---------- */
 function filtered(){const toks=norm(S.q).split(' ').filter(Boolean);
- return S.items.filter(it=>{if(S.type&&it.type!==S.type)return false;if(!!it.retired!==!!S.ret)return false;if(S.attn&&!needsAttn(it))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue,it.createdBy,lenStr(it),it.kitName,(kitOf(it)||{}).kitName,it.avTag,it.avTag?'AV'+it.avTag:'',it.noAvTag?'no tag':''].join(' '));return toks.every(t=>hay.includes(t))})}
+ return S.items.filter(it=>{if(S.type&&it.type!==S.type)return false;if(!!it.retired!==!!S.ret)return false;if(S.nd&&!it.needsDetails)return false;if(S.attn&&!needsAttn(it))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue,it.createdBy,lenStr(it),it.kitName,(kitOf(it)||{}).kitName,it.avTag,it.avTag?'AV'+it.avTag:'',it.noAvTag?'no tag':''].join(' '));return toks.every(t=>hay.includes(t))})}
 const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
 function itemRow(it){const n=SLOTS.filter(([k])=>it.photos&&it.photos[k]).length,k=kitOf(it),mem=it.type===KIT?S.items.filter(m=>m.kitId===it.id).length:0,cnt=it.type===KIT?(it.contents||[]).reduce((a,c)=>a+(+c.qty||0),0):0;
  const sub=it.type===KIT?[mem+' tracked item'+(mem===1?'':'s'),cnt?cnt+' counted':'',it.description].filter(Boolean).join(' · '):[(it.make||it.model)?it.subtype:'',k?'In '+(k.kitName||'kit'):'',it.description].filter(Boolean).join(' · ');
- return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h(nm(it))}${it.type==='Cable'&&(it.qty||1)>1?' ×'+h(it.qty):''}${isBad(it.condition)?`<span class="flag">${h(condL(it.condition))}</span>`:''}${it.tagDamaged&&it.avTag?'<span class="flag amb">Tag damaged</span>':''}${it.pulled?`<span class="flag amb">Out of kit${pullDays(it)?' '+pullDays(it)+'d':''}</span>`:''}<small>${h(sub)}</small></span><span class="sn">${it.avTag?'AV '+h(it.avTag)+' · ':''}${it.type===KIT?'':it.serialNA||!it.serial?'No serial':'SN '+h(it.serial)}${it.assetTag?' · CU '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
+ return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h(nm(it))}${it.type==='Cable'&&(it.qty||1)>1?' ×'+h(it.qty):''}${isBad(it.condition)?`<span class="flag">${h(condL(it.condition))}</span>`:''}${it.needsDetails?'<span class="flag amb">Needs details</span>':''}${it.tagDamaged&&it.avTag?'<span class="flag amb">Tag damaged</span>':''}${it.pulled?`<span class="flag amb">Out of kit${pullDays(it)?' '+pullDays(it)+'d':''}</span>`:''}<small>${h(sub)}</small></span><span class="sn">${it.avTag?'AV '+h(it.avTag)+' · ':''}${it.type===KIT?'':it.serialNA||!it.serial?'No serial':'SN '+h(it.serial)}${it.assetTag?' · CU '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
 function renderInv(){
  const counts={},AC=S.items.filter(i=>!i.retired),nRet=S.items.length-AC.length;if(!nRet)S.ret=false;(S.ret?S.items.filter(i=>i.retired):AC).forEach(i=>counts[i.type]=(counts[i.type]||0)+1);
  const extra=Object.keys(counts).filter(t=>!TYPES.includes(t));
- const nBad=AC.filter(needsAttn).length;
- $('#chips').innerHTML=(nRet?`<button class="chip ${S.ret?'on':''}" data-ret="1">${S.ret?'Showing retired':'Retired'}<b>${nRet}</b></button>`:'')+(nBad&&!S.ret?`<button class="chip attn ${S.attn?'on':''}" data-attn="1">Needs attention<b>${nBad}</b></button>`:'')+`<button class="chip ${S.type?'':'on'}" data-type="">All <b>${S.ret?nRet:AC.length}</b></button>`+[...TYPEGROUPS,...(extra.length?[['Other types',extra]]:[])].map(([g,l])=>{const c=l.filter(t=>counts[t]);return c.length?`<span class="chipg">${h(g)}</span>`+c.map(t=>`<button class="chip ${S.type===t?'on':''}" data-type="${h(t)}">${h(t)}<b>${counts[t]}</b></button>`).join(''):''}).join('');
+ const nBad=AC.filter(needsAttn).length,nND=AC.filter(i=>i.needsDetails).length;if(!nND)S.nd=false;
+ $('#chips').innerHTML=(nND&&!S.ret?`<button class="chip ${S.nd?'on':''}" data-nd="1">Needs details<b>${nND}</b></button>`:'')+(nRet?`<button class="chip ${S.ret?'on':''}" data-ret="1">${S.ret?'Showing retired':'Retired'}<b>${nRet}</b></button>`:'')+(nBad&&!S.ret?`<button class="chip attn ${S.attn?'on':''}" data-attn="1">Needs attention<b>${nBad}</b></button>`:'')+`<button class="chip ${S.type?'':'on'}" data-type="">All <b>${S.ret?nRet:AC.length}</b></button>`+[...TYPEGROUPS,...(extra.length?[['Other types',extra]]:[])].map(([g,l])=>{const c=l.filter(t=>counts[t]);return c.length?`<span class="chipg">${h(g)}</span>`+c.map(t=>`<button class="chip ${S.type===t?'on':''}" data-type="${h(t)}">${h(t)}<b>${counts[t]}</b></button>`).join(''):''}).join('');
  const L=$('#invList');
  if(!S.ready){$('#invCount').textContent=S.mode==='github'&&!G.cfg?'Enter the access token to load the inventory':'Loading…';L.innerHTML=`<div class="empty"><b>${S.mode==='github'&&!G.cfg?'Not connected yet':'Loading inventory…'}</b>${S.mode==='github'&&!G.cfg?'Tap Access token at the bottom of Weekly checks and paste your token.':''}</div>`;return}
  const list=filtered();
@@ -614,7 +616,7 @@ function renderInv(){
  L.innerHTML=out;fillKits();syncKitUI();try{renderAudit()}catch(e){}
 }
 $('#q').addEventListener('input',e=>{S.q=e.target.value;renderInv()});
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.ret){S.ret=!S.ret;S.type='';S.attn=false}else if(b.dataset.attn)S.attn=!S.attn;else S.type=b.dataset.type;renderInv()});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.nd){S.nd=!S.nd}else if(b.dataset.ret){S.ret=!S.ret;S.type='';S.attn=false;S.nd=false}else if(b.dataset.attn)S.attn=!S.attn;else S.type=b.dataset.type;renderInv()});
 $$('.seg button').forEach(b=>b.onclick=()=>{S.group=b.dataset.g;$$('.seg button').forEach(x=>x.classList.toggle('on',x===b));renderInv()});
 $('#invList').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){showTab(g.dataset.go);return}const b=e.target.closest('.item');if(b)openItem(b.dataset.id)});
 
@@ -624,7 +626,7 @@ async function photoSrc(p){if(!p)throw 0;if(p.path){if(!G.cfg)throw 0;if(PH.has(
 async function ghImg(path,el){try{const u=await photoSrc({path});el.innerHTML='';const i=new Image();i.alt='';i.src=u;el.append(i)}catch(e){el.textContent='Preview unavailable'}}
 function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
  const kt=kitOf(it);const rows=[['Item type',it.type],['Kit / case name',it.kitName],['Part of kit',kt?kt.kitName:''],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Length',lenStr(it)],['How many',it.type==='Cable'?String(it.qty||1):''],['AV tag',it.avTag?'AV '+it.avTag:it.noAvTag?"Can't be tagged: "+(it.noAvTagReason||''):it.type==='Cable'?'':'Not linked yet'],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.makeNA?'N/A':it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Logged',it.createdAt?fmtDT(it.createdAt)+(it.createdBy?' by '+it.createdBy:''):''],['Last edited',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt)+(it.updatedBy?' by '+it.updatedBy:''):'']].filter(r=>r[1]&&!(it.type===KIT&&['Make','Model','Serial number','Manufacturer tag'].includes(r[0])));
- const b=openOv(nm(it)+(it.retired?' (retired)':''),`${it.retired?`<p class="warnt" style="margin-top:0">Retired ${h(fmtDT(it.retired.at))} by ${h(it.retired.by||'?')}: ${h(it.retired.reason||'')}${it.retired.note?' · '+h(it.retired.note):''}</p>`:''}<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
+ const b=openOv(nm(it)+(it.retired?' (retired)':''),`${it.needsDetails?`<p class="warnt" style="margin-top:0">Imported from the old inventory${it.imported&&it.imported.src?' ('+h(it.imported.src)+')':''}. Tap Edit to check it, add photos and fill in what's missing.</p>`:''}${it.retired?`<p class="warnt" style="margin-top:0">Retired ${h(fmtDT(it.retired.at))} by ${h(it.retired.by||'?')}: ${h(it.retired.reason||'')}${it.retired.note?' · '+h(it.retired.note):''}</p>`:''}<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
  <div class="pics">${SLOTS.filter(([k])=>(k!=='itemtag'||(!it.noItemTag&&it.type!==KIT))&&(k!=='tag'||it.cuTag||(it.photos&&it.photos.tag))).map(([k,l])=>{const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
  <div id="itExtra">${extraHTML(it)}</div>${histHTML(it)}<div class="actions" id="itAct">${it.retired?'<button class="link" id="itDel" style="margin-right:auto">Delete (only for mistakes)</button><button class="btn" id="itBack">Bring back</button>':'<button class="btn del" id="itRet">Retire</button><button class="btn" id="itEdit">Edit</button>'}</div>`);
  SLOTS.forEach(([k])=>{const p=it.photos&&it.photos[k],el=$(`[data-slot="${k}"]`,b);if(!p||!el)return;
@@ -781,7 +783,7 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
   btn.textContent='Saving…';const{typeOk,avBad,...clean}=r;
   const rec={...clean,id,photos,createdAt:prev?.createdAt||now,createdBy:prev?prev.createdBy||'':ME,updatedAt:now,updatedBy:ME,history:(prev&&prev.history)||[]};
   if(prev){const ch=diffItem(prev,rec);todo.forEach(([k,l])=>ch.push({f:l+' photo',note:prev.photos&&prev.photos[k]?'replaced':'added'}));if(ch.length)rec.history=[...rec.history,{at:now,by:ME,changes:ch}].slice(-200)}
-  if(prev){if(prev.contents)rec.contents=prev.contents;if(prev.retired)rec.retired=prev.retired;if(prev.pulled&&rec.kitId===prev.kitId)rec.pulled=prev.pulled}
+  if(prev){if(prev.imported)rec.imported=prev.imported;if(prev.needsDetails)rec.history=[...rec.history,{at:now,by:ME,changes:[{f:'Details filled in',note:'(imported item)'}]}].slice(-200);if(prev.contents)rec.contents=prev.contents;if(prev.retired)rec.retired=prev.retired;if(prev.pulled&&rec.kitId===prev.kitId)rec.pulled=prev.pulled}
   await store().saveItem(rec);
   if(rec.type===KIT&&prev){const mem=S.items.filter(m=>m.kitId===rec.id&&(norm(m.building)!==norm(rec.building)||norm(m.room)!==norm(rec.room)));if(mem.length)await store().saveItems(mem.map(m=>upd(m,{building:rec.building,room:rec.room},[{f:'Location',note:'moved with '+(rec.kitName||'the kit')+': '+[rec.building,rec.room].filter(Boolean).join(' · ')}])),'Move kit contents with '+rec.kitName)}
   toast(prev?'Changes saved':rec.type===KIT?'Kit saved. Now add what\'s inside':'Item logged');resetForm();fillBlds();if(rec.type===KIT&&!prev){if(!S.items.some(x=>x.id===rec.id))S.items.push(rec);openItem(rec.id)}}
@@ -1299,9 +1301,84 @@ async function openSugs(){let l;try{l=await store().getSugs()||[]}catch(e){toast
   $$('[data-sgd]',b).forEach(z=>z.onclick=async()=>{const id=z.dataset.sgd;z.disabled=true;try{l=await store().sugMutate(a=>a.filter(y=>y.id!==id),'Remove suggestion');draw()}catch(e){toast(errMsg(e));z.disabled=false}})};
  const b=openOv('Suggestions','');draw()}
 
+/* ---------- import from Excel ---------- */
+const IMP_FIELDS=[['name','Item name',/^(task )?name$|^item( name)?$|^title$/i],['makeModel','Make/Model (together)',/make ?\/ ?model/i],['make','Make',/^make\b|manufacturer|brand/i],['model','Model',/^model\b/i],['serial','Serial number',/^sn\b|serial/i],
+ ['loc','Building/Room (together)',/building ?\/ ?room|^location\b/i],['building','Building',/^building\b/i],['room','Room',/^room\b|storage/i],['spot','Spot in the room',/in-room|spot|shelf|bin/i],['qty','Quantity',/quantity \(number\)|^qty|^quantity$/i],
+ ['notes','Notes',/task content|^notes?\b|description|includes/i],['comment','Latest comment',/latest comment|^comments?$/i],['status','Status',/^status\b/i],['createdBy','Created by',/created by/i],['created','Date created',/date created|created (at|on)/i],['oldId','Old ID',/task id|^id$/i],['cuTag','CU asset tag',/asset tag|cu tag/i]];
+function impGuess(name){const n=' '+norm(name)+' ',t=x=>n.includes(x);
+ if(t('lamp'))return['Video Accessory',/halogen/.test(n)?'Halogen Lamp':'Projector Lamp'];if(t('projector lens'))return['Video Accessory','Projector Lens'];if(t('mount extender'))return['Video Accessory','Projector Mount Extender'];if(t('projector mount')||t('ceiling mount'))return['Video Accessory','Projector Mount'];
+ if(t('projector remote'))return['Remote','Projector Remote'];if(t('projector'))return['Projector',''];if(t('speaker stand'))return['Speaker Accessory','Speaker Stands'];
+ if(t('network switch'))return['Rack Gear','Network Switch'];if(t('access point'))return['Rack Gear','Wireless Access Point'];if(t('power conditioner'))return['Rack Gear','Power Conditioner'];if(t('rack mount'))return['Rack Gear','Rack Mount Kit'];
+ if(t('control module'))return['Rack Gear','Control Processor'];if(t('room controller'))return['Rack Gear','Scaler'];if(t('switch and receiver'))return['Rack Gear','Video Switcher'];
+ if(t('receiver')&&/shure|wireless|qlxd|blx|pgxd|ulxd/.test(n))return['Rack Gear','Wireless Mic Receiver'];if(t('amplifier'))return['Rack Gear','Amplifier'];
+ if(t('switcher'))return['Video Switcher',''];if(t('hum destroyer'))return['Audio Accessory','Hum Destroyer'];if(t('charging base'))return['Microphone Accessory','Microphone Battery Pack Charger'];if(t('microphone base'))return['Microphone Accessory','Gooseneck Base'];
+ if(t('mic stand'))return['Microphone Accessory','Microphone Stand'];if(t('case strap'))return['Other','Case Straps'];if(t(' case '))return['Other',name.trim()];if(t('interface')||t('x2u'))return['Audio Interface',''];
+ if(t('console')||t('mixer'))return['Mixer',''];if(t('microphone')||t(' mic')||t(' lav')||t('single kit')||t('mics'))return['Microphone',''];if(t('speaker')||t('anchor'))return['Speaker',''];
+ if(t('monitor'))return['Computer Monitor',''];if(t('keyboard'))return['Computer Accessory','Keyboard'];if(t('computer'))return['Computer',''];if(t('camera'))return['Camera',''];if(t('touch panel')||t('tap remote')||t('touch'))return['Touch Pad',''];
+ if(t('logi')||t('rally')||t('conferenc'))return['Video Conferencing System',''];if(t('lectern')||t('podium'))return['Lectern',''];if(t('tester')||t('mallet'))return['Tool',''];if(t(' tv ')||t('t.v.'))return['T.V.',''];
+ return['Other',name.trim()]}
+const IMP={};
+async function openImport(){if(!window.XLSX){toast('The spreadsheet reader is still loading. Try again in a moment.');return}
+ const b=openOv('Import from Excel',`<p class="note" style="margin-top:0">Bring in gear from the old system's spreadsheet. Nothing is saved until you review it and tap Import. Imported items are marked <b>Needs details</b> until a tech edits them and adds photos.</p>
+ <label class="f">Spreadsheet (.xlsx or .csv)<input class="t" type="file" id="imF" accept=".xlsx,.xls,.csv"></label><p class="note" id="imMsg" role="alert" style="color:var(--red);font-weight:600"></p><div id="imBody"></div>${impPast()}`);
+ $('#imF',b).onchange=async()=>{const f=$('#imF',b).files[0];if(!f)return;$('#imMsg').textContent='';
+  try{const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});impParse(wb,f.name)}catch(e){$('#imMsg').textContent='Couldn\'t read that file: '+(e.message||e)}};
+ bindPast(b)}
+function impPast(){const g={};S.items.forEach(i=>{if(i.imported&&i.imported.at){const k=i.imported.at;(g[k]=g[k]||{at:k,src:i.imported.src,by:i.imported.by,n:0,left:0}).n++;if(i.needsDetails)g[k].left++}});const L=Object.values(g).sort((a,b)=>b.at-a.at);
+ return L.length?`<h4 style="margin:20px 0 4px">Past imports</h4>${L.map(x=>`<div class="ar"><span class="grow"><b>${h(x.src||'Spreadsheet')}</b><small>${h(fmtDT(x.at))} by ${h(x.by||'?')} · ${x.n} items · ${x.left} still need details</small></span><span class="mb">${x.left?`<button type="button" class="mbt" data-undo="${x.at}">Remove ${x.left} unedited</button>`:''}</span></div>`).join('')}`:''}
+function bindPast(b){$$('[data-undo]',b).forEach(x=>x.onclick=()=>{const at=+x.dataset.undo,ids=S.items.filter(i=>i.imported&&i.imported.at===at&&i.needsDetails).map(i=>i.id);
+ x.parentNode.innerHTML=`<span style="font-size:14px">Remove ${ids.length}? Edited items stay.</span><button type="button" class="mbt" data-un="no">Keep</button><button type="button" class="mbt" data-un="yes">Remove</button>`;
+ $$('[data-un]',b).forEach(y=>y.onclick=async()=>{if(y.dataset.un==='no'){openImport();return}y.disabled=true;try{await store().deleteItems(ids,'Remove '+ids.length+' imported items');toast(ids.length+' imported items removed');openImport()}catch(e){toast(errMsg(e))}})})}
+function impParse(wb,fname){const ws=wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+ const isHdr=r=>{const c=r.filter(v=>String(v).trim()!=='');return c.length>=3&&r.some(v=>IMP_FIELDS.some(([k,,re])=>k!=='notes'&&re.test(String(v).trim())))};
+ const hi=A.findIndex(isHdr);if(hi<0){$('#imMsg').textContent='Couldn\'t find a header row (a row with column names like Name, Make, Serial).';return}
+ const hdr=A[hi].map(v=>String(v).trim());const map={};IMP_FIELDS.forEach(([k,,re])=>{const i=hdr.findIndex((x,j)=>re.test(x)&&!Object.values(map).includes(j));if(i>=0)map[k]=i});
+ const rows=[];let grp='';for(let i=hi-1;i>=0;i--){const f=A[i].filter(v=>String(v).trim()!=='');if(f.length===1){if(i<hi-1||true){grp=String(f[0]).trim()}break}if(f.length)break}const hdrKey=A[hi].join('\u0001');
+ for(let i=hi+1;i<A.length;i++){const r=A[i],filled=r.filter(v=>String(v).trim()!=='');if(!filled.length)continue;if(r.join('\u0001')===hdrKey)continue;
+  if(filled.length===1&&String(r[0]).trim()&&filled[0]===r[0]){grp=String(r[0]).trim();continue}rows.push({r,grp,line:i+1})}
+ Object.assign(IMP,{fname,hdr,map,rows,types:{},skipTest:true});impPreview()}
+const cell=(row,k)=>{const i=IMP.map[k];if(i===undefined||i===''||i<0)return'';const v=row.r[i];return Object.prototype.toString.call(v)==='[object Date]'?v:String(v??'').replace(/\s+/g,' ').trim()};
+const sim=(a,b)=>{const f=x=>norm(x).replace(/[^a-z0-9]/g,'').slice(0,14);return f(a)===f(b)};
+function impRec(row){const name=cell(row,'name');let make=cell(row,'make'),model=cell(row,'model');const mm=cell(row,'makeModel');
+ if(mm&&!make&&!model){const k=mm.indexOf('/');if(k>=0){make=mm.slice(0,k).trim();model=mm.slice(k+1).trim()}else{const p=mm.split(' ');make=p.shift();model=p.join(' ')}}
+ let building=cell(row,'building'),room=cell(row,'room');const loc=cell(row,'loc');if(loc&&!building&&!room){const p=loc.split('/').map(x=>x.trim()).filter(Boolean);building=p.shift()||'';room=p.join(', ')}
+ const B=BLDS.find(x=>norm(x)===norm(building));if(B)building=B;
+ const st=(cell(row,'status')||row.grp||'').toLowerCase(),out=/out of service|broken|repair/.test(st),inuse=/in use|checked out/.test(st);
+ const q=parseInt(cell(row,'qty'),10),cmt=cell(row,'comment'),notes=cell(row,'notes'),spot=cell(row,'spot');
+ const tg=IMP.types[norm(name)]||impGuess(name||[make,model].join(' '));
+ const desc=[name&&!(tg[0]==='Other'&&norm(tg[1])===norm(name))?name:'',notes,!out&&cmt&&!(notes&&sim(notes,cmt))?'Note: '+cmt:'',spot?'Spot: '+spot:'',q>1?`Qty ${q} (one record in the old system)`:'',inuse?'Was marked In use in the old system':''].filter(Boolean).join(' · ');
+ const who=cell(row,'createdBy'),ini=who?who.split(/\s+/).filter(Boolean).map(w=>w[0]).join('').toUpperCase().slice(0,3):'',cd=cell(row,'created');
+ return{name,type:tg[0],subtype:tg[1]||'',make,model,serial:cell(row,'serial'),cuTag:!!cell(row,'cuTag'),assetTag:cell(row,'cuTag'),building,room,description:desc,condition:out?'Out of service':'',issue:out?(cmt||'Marked out of service in the old system'):'',qty:q>1?q:1,
+  createdBy:TEAM.includes(ini)?ini:'',createdAt:Object.prototype.toString.call(cd)==='[object Date]'&&!isNaN(cd)?cd.getTime():0,oldId:cell(row,'oldId')}}
+function impPreview(){const body=$('#imBody');if(!body)return;
+ const opts=(sel)=>'<option value="">(none)</option>'+IMP.hdr.map((x,i)=>x?`<option value="${i}" ${+sel===i&&sel!==undefined?'selected':''}>${h(x)}</option>`:'').join('');
+ const recs=IMP.rows.map(r=>({row:r,rec:impRec(r)}));const sers={},have=new Set(S.items.filter(i=>i.serial).map(i=>norm(i.serial))),old=new Set(S.items.filter(i=>i.imported&&i.imported.oldId).map(i=>i.imported.oldId));
+ recs.forEach(x=>{const k=norm(x.rec.serial);if(k)sers[k]=(sers[k]||0)+1});
+ recs.forEach(x=>{const r=x.rec;x.skip=IMP.skipTest&&/^test\b/i.test(r.name)?'Starts with TEST':r.oldId&&old.has(r.oldId)?'Already imported':r.serial&&have.has(norm(r.serial))?'Serial already in the inventory':!r.name&&!r.make&&!r.model?'Empty row':'';
+  x.warn=[r.qty>1?'Qty '+r.qty+': imported as one record':'',r.serial&&sers[norm(r.serial)]>1?'Same serial on another row':'',!r.building?'No location':'',r.condition?'Out of service':''].filter(Boolean)});
+ IMP.recs=recs;const go=recs.filter(x=>!x.skip),names={};go.forEach(x=>{const k=norm(x.rec.name||[x.rec.make,x.rec.model].join(' '));if(!names[k])names[k]={name:x.rec.name||[x.rec.make,x.rec.model].join(' '),n:0,t:x.rec.type,s:x.rec.subtype};names[k].n++});
+ const groups=TYPEGROUPS.map(([g,l])=>`<optgroup label="${h(g)}">${l.map(t=>`<option>${h(t)}</option>`).join('')}</optgroup>`).join('');
+ body.innerHTML=`<p style="margin:6px 0"><b>${h(IMP.fname)}</b>: ${recs.length} rows found. <b>${go.length}</b> will be imported, ${recs.length-go.length} skipped.</p>
+ <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:600">Columns (${Object.keys(IMP.map).length} matched automatically)</summary><div class="grid" style="margin-top:8px">${IMP_FIELDS.map(([k,l])=>`<label class="f">${h(l)}<select class="t" data-map="${k}">${opts(IMP.map[k])}</select></label>`).join('')}</div></details>
+ <label class="na" style="display:flex;margin:8px 0"><input type="checkbox" id="imTest" ${IMP.skipTest?'checked':''}> Skip rows whose name starts with TEST</label>
+ <h4 style="margin:16px 0 4px">Item types (${Object.keys(names).length})</h4><p class="note" style="margin:0 0 6px">Guessed from each item's name. Fix any that are wrong. The second box is the follow-up (like Projector Lamp), where the type needs one.</p>
+ ${Object.entries(names).sort((a,b)=>cmp(a[1].name,b[1].name)).map(([k,v])=>`<div class="ar"><span class="grow">${h(v.name)}${v.n>1?` <small style="display:inline">×${v.n}</small>`:''}</span><span class="mb" style="max-width:62%"><select class="t" data-ty="${h(k)}" style="max-width:190px">${groups}</select><input class="t" data-su="${h(k)}" value="${h(v.s)}" placeholder="Follow-up" style="max-width:160px" ${subLabel(v.t)?'':'hidden'}></span></div>`).join('')}
+ <h4 style="margin:16px 0 4px">Rows</h4><div style="max-height:46vh;overflow:auto">${recs.map(x=>{const r=x.rec;return`<div class="ar" style="${x.skip?'opacity:.5':''}"><span class="grow">${h(r.name||[r.make,r.model].join(' ')||'(no name)')}<small>${h([r.type+(r.subtype&&r.subtype!==r.name?' · '+r.subtype:''),[r.make,r.model].filter(Boolean).join(' '),r.serial?'SN '+r.serial:'',[r.building,r.room].filter(Boolean).join(' · ')].filter(Boolean).join(' · '))}</small>${x.skip?`<small>Skipped: ${h(x.skip)}</small>`:x.warn.length?`<small class="warnt">${h(x.warn.join(' · '))}</small>`:''}</span></div>`}).join('')}</div>
+ <div class="actions"><button type="button" class="btn" id="imGo" ${go.length?'':'disabled'}>Import ${go.length} item${go.length===1?'':'s'}</button></div>`;
+ $$('[data-ty]',body).forEach(sel=>{const k=sel.dataset.ty;sel.value=names[k].t;sel.onchange=()=>{const su=$$('[data-su]',body).find(z=>z.dataset.su===k);let s2=su.value;if(!subLabel(sel.value))s2='';else if(!s2&&sel.value==='Other')s2=names[k].name;IMP.types[k]=[sel.value,s2];impPreview()}});
+ $$('[data-su]',body).forEach(inp=>inp.onchange=()=>{const k=inp.dataset.su;IMP.types[k]=[$$('[data-ty]',body).find(z=>z.dataset.ty===k).value,inp.value.trim()];impPreview()});
+ $$('[data-map]',body).forEach(sel=>sel.onchange=()=>{const v=sel.value;if(v==='')delete IMP.map[sel.dataset.map];else IMP.map[sel.dataset.map]=+v;impPreview()});
+ $('#imTest',body).onchange=e=>{IMP.skipTest=e.target.checked;impPreview()};
+ $('#imGo',body).onclick=async e=>{if(!ME){signIn();return}e.target.disabled=true;e.target.textContent='Importing…';const now=Date.now();
+  const recs2=go.map(x=>{const r=x.rec;return{id:uid(),type:r.type,subtype:r.subtype,make:r.make,makeNA:false,model:r.model,modelNA:false,serial:r.serial,serialNA:false,cuTag:r.cuTag,assetTag:r.assetTag,building:r.building,room:r.room,description:r.description,condition:r.condition,issue:r.issue,
+   photos:{},createdAt:r.createdAt||now,createdBy:r.createdBy||ME,updatedAt:now,updatedBy:ME,history:[{at:now,by:ME,changes:[{f:'Imported from',note:IMP.fname}]}],imported:{at:now,by:ME,src:IMP.fname,oldId:r.oldId},needsDetails:true}});
+  try{await store().saveItems(recs2,`Import ${recs2.length} items from ${IMP.fname}`);closeOv();toast(`Imported ${recs2.length} items. They're under Needs details in the Inventory tab.`);S.nd=true;S.type='';showTab('inventory');renderInv()}
+  catch(err){e.target.disabled=false;e.target.textContent=`Import ${go.length} items`;$('#imMsg').textContent=errMsg(err)}}}
+
 /* ---------- admin dashboard ---------- */
 const ADMIN_TOOLS=[
  ['export','Export to Excel','Download the inventory as a spreadsheet, with the columns you pick.'],
+ ['import','Import from Excel','Bring in gear recorded in the old system. Techs then fill in the rest.'],
  ['setupqr','Show token setup code','Show a QR code the team scans to connect. The token isn\'t saved.'],
  ['labels','QR labels','Print the item and room QR codes for weekly checks.'],
  ['audit','Yearly audit','Start or finish an audit, export results for finance, and see past audits.'],
@@ -1315,7 +1392,7 @@ function openAdmin(){const b=openOv('Admin dashboard',`<p class="note" style="ma
  $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
-  else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='team')openTeam();
+  else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',closeOv),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}
