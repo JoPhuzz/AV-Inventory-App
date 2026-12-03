@@ -374,7 +374,13 @@ const OLDC={'Needs repair':'Usable, needs repair','Broken':'Out of service'};
 const condL=v=>OLDC[v]||v||'';
 const isBad=v=>BADC.includes(condL(v));
 // Follow-up picks shown in sections. Anything a tech adds lands under "Other".
-const SUBGROUPS={'Rack Gear':{
+const SUBGROUPS={'Microphone':{
+ 'Handheld':['Wireless Handheld','Wired Handheld'],
+ 'Lavalier':['Lav - 4 pin (TA4F)','Lav - 3 pin (TA3F)','Lav - 3.5 mm'],
+ 'Headset':['Headset - 4 pin','Headset - 3 pin','Headset - 3.5 mm'],
+ 'Table and podium':['Gooseneck','Boundary / Tabletop','Wireless Tabletop'],
+ 'Room and other':['Ceiling / Array','Shotgun','Instrument','USB Mic']},
+ 'Rack Gear':{
  'Audio':['Amplifier','DSP','Wireless Mic Receiver','Rack Mixer','Assistive Listening Transmitter'],
  'Video':['Video Switcher','Scaler','Distribution Amplifier','HDBaseT Extender','Encoder / Decoder','Recorder'],
  'Control':['Control Processor','Relay / I/O Module'],
@@ -752,7 +758,7 @@ function findDup(r,ignore){return S.items.find(it=>it.id!==ignore&&(
  (r.assetTag&&it.assetTag&&norm(it.assetTag)===norm(r.assetTag))||
  (!r.serialNA&&r.serial&&!it.serialNA&&sameUnit(it,r))||
  (r.serialNA&&it.serialNA&&r.make&&['type','make','model','building','room','description'].every(k=>norm(it[k])===norm(r[k])))))}
-const TY_SYN={'body pack':'bodypack transmitter','beltpack':'bodypack transmitter','belt pack':'bodypack transmitter','lav':'bodypack transmitter|microphone','lavalier':'bodypack transmitter|microphone','handheld':'microphone','mic':'microphone','di':'d.i. box','direct box':'d.i. box','tripod':'microphone stand - tripod|speaker stands','bulb':'projector lamp','projector bulb':'projector lamp','tv':'t.v.','tvs':'t.v.','television':'t.v.','display':'t.v.|computer monitor|digital sign','screen':'t.v.|computer monitor','podium':'lectern','road case':'kit / road case','case':'kit / road case','clicker':'slide advancer','presenter':'slide advancer','touch panel':'touch pad','crestron':'touch pad|control processor','amp':'amplifier','switch':'network switch|video switcher','router':'network switch','ap':'wireless access point','iem':'iem transmitter|iem bodypack receiver','in ear':'iem transmitter|iem bodypack receiver','assistive':'als transmitter|als receiver','hearing':'als transmitter|als receiver','extender':'hdbaset extender','hdbaset':'hdbaset extender','webcam':'camera','conference':'video conferencing system','zoom':'video conferencing system','charger':'microphone charger','battery':'rechargeable battery pack','clip':'mic clip','ups':'ups','power strip':'rack pdu / power strip','surge':'power conditioner'};
+const TY_SYN={'body pack':'bodypack transmitter','beltpack':'bodypack transmitter','belt pack':'bodypack transmitter','lav':'lav - 4 pin (ta4f)|lav - 3 pin (ta3f)|lav - 3.5 mm','lavalier':'lav - 4 pin (ta4f)|lav - 3 pin (ta3f)|lav - 3.5 mm','handheld':'wireless handheld|wired handheld','headset':'headset - 4 pin|headset - 3 pin|headset - 3.5 mm','boundary':'boundary / tabletop','pzm':'boundary / tabletop','ceiling mic':'ceiling / array','array':'ceiling / array','mic':'microphone','di':'d.i. box','direct box':'d.i. box','tripod':'microphone stand - tripod|speaker stands','bulb':'projector lamp','projector bulb':'projector lamp','tv':'t.v.','tvs':'t.v.','television':'t.v.','display':'t.v.|computer monitor|digital sign','screen':'t.v.|computer monitor','podium':'lectern','road case':'kit / road case','case':'kit / road case','clicker':'slide advancer','presenter':'slide advancer','touch panel':'touch pad','crestron':'touch pad|control processor','amp':'amplifier','switch':'network switch|video switcher','router':'network switch','ap':'wireless access point','iem':'iem transmitter|iem bodypack receiver','in ear':'iem transmitter|iem bodypack receiver','assistive':'als transmitter|als receiver','hearing':'als transmitter|als receiver','extender':'hdbaset extender','hdbaset':'hdbaset extender','webcam':'camera','conference':'video conferencing system','zoom':'video conferencing system','charger':'microphone charger','battery':'rechargeable battery pack','clip':'mic clip','ups':'ups','power strip':'rack pdu / power strip','surge':'power conditioner'};
 function tyAll(){const L=[];TYPES.forEach(t=>{L.push({t,s:''});subOptions(t).forEach(s=>L.push({t,s,g:subGroupOf(t,s)}))});return L}
 function tyRank(raw){const sq=raw.replace(/[\s\-\/.]/g,''),pad=' '+raw+' ';
  const syn=Object.entries(TY_SYN).filter(([k])=>pad.includes(' '+k+' ')||(raw.length>=3&&k.startsWith(raw))).flatMap(([,v])=>v.split('|'));
@@ -1360,7 +1366,7 @@ function impGuess(name){const n=' '+norm(name)+' ',t=x=>n.includes(x);
  if(t('receiver')&&/shure|wireless|qlxd|blx|pgxd|ulxd/.test(n))return['Rack Gear','Wireless Mic Receiver'];if(t('amplifier'))return['Rack Gear','Amplifier'];
  if(t('switcher'))return['Video Switcher',''];if(t('hum destroyer'))return['Audio Accessory','Hum Destroyer'];if(t('charging base'))return['Microphone Accessory','Microphone Charger'];if(t('microphone base'))return['Microphone Accessory','Gooseneck Base'];
  if(t('mic stand')||t('microphone stand'))return['Microphone Accessory',/tripod/.test(n)?'Microphone Stand - Tripod':/table|desk/.test(n)?'Microphone Stand - Tabletop':/round/.test(n)?'Microphone Stand - Round Base':''];if(t('case strap'))return['Other','Case Straps'];if(t(' case '))return['Other',name.trim()];if(t('interface')||t('x2u'))return['Audio Interface',''];
- if(t('console')||t('mixer'))return['Mixer',''];if(t('microphone')||t(' mic')||t(' lav')||t('single kit')||t('mics'))return['Microphone',''];if(t('speaker')||t('anchor'))return['Speaker',''];
+ if(t('console')||t('mixer'))return['Mixer',''];if(t('gooseneck')&&(t('microphone')||t(' mic')))return['Microphone','Gooseneck'];if(t('handheld')&&t('wireless'))return['Microphone','Wireless Handheld'];if(t('microphone')||t(' mic')||t(' lav')||t('single kit')||t('mics'))return['Microphone',''];if(t('speaker')||t('anchor'))return['Speaker',''];
  if(t('monitor'))return['Computer Monitor',''];if(t('keyboard'))return['Computer Accessory','Keyboard'];if(t('computer'))return['Computer',''];if(t('camera'))return['Camera',''];if(t('touch panel')||t('tap remote')||t('touch'))return['Touch Pad',''];
  if(t('logi')||t('rally')||t('conferenc'))return['Video Conferencing System',''];if(t('lectern')||t('podium'))return['Lectern',''];if(t('tester')||t('mallet'))return['Tool',''];if(t(' tv ')||t('t.v.'))return['T.V.',''];
  return['Other',name.trim()]}
