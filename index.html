@@ -229,7 +229,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
  </div>
  <div class="mode" id="mode"><span class="dot"></span><span id="modeTxt">Starting…</span></div>
  <button class="ibtn" id="ghBtn" hidden>Access token</button>
- <button class="ibtn" id="meBtn" hidden>Sign in</button>
+ <span class="mode" id="meBtn" hidden style="font-weight:600;color:#fff"></span>
  <button class="ibtn" id="refreshBtn" hidden title="Load what other techs have saved. Your unsent checks stay put.">Get latest</button>
  <nav class="tabs" role="tablist">
   <button role="tab" data-tab="checks" aria-selected="true">Weekly checks</button>
@@ -295,7 +295,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div id="checks"></div>
   <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn ghost" id="clearAll">Clear all</button><button class="btn" id="completeBtn">Checks complete</button></div>
  </div>
- <p style="text-align:right;margin:10px 4px 0"><button class="link" id="labelsBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin: QR labels</button> <span style="color:var(--mute)">·</span> <button class="link" id="pwBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin password</button> <span style="color:var(--mute)">·</span> <button class="link" id="teamBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Team</button> <button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-left:8px">Admin unlocked · Lock now</button></p>
+ <p style="text-align:right;margin:10px 4px 0"><button class="link" id="labelsBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin: QR labels</button> <span style="color:var(--mute)">·</span> <button class="link" id="pwBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin password</button> <span style="color:var(--mute)">·</span> <button class="link" id="teamBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Team</button> <span style="color:var(--mute)">·</span> <button class="link" id="meResetBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Change sign-in</button> <button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-left:8px">Admin unlocked · Lock now</button></p>
 </section>
 </main>
 
@@ -806,7 +806,7 @@ function onCode(txt){if(!$('#scStep'))return;if(txt===SC.last&&Date.now()-SC.las
  if(p.kind==='item'){gotItem(p.id);return}
  if(p.kind==='room'){if(SC.phase!=='room'){$('#scWarn').textContent='That\'s a room code. Scan the item first.';return}
   if(p.id!==homeId(SC.item)){const hm=HOMES.find(x=>x[0]===p.id);$('#scWarn').textContent=`Wrong room. That code is for ${hm?hm[1]:'another room'}, and ${SC.item.name} lives in ${SC.item.home}.`;return}
-  const ini=ME;if(!ini){$('#scWarn').textContent='Sign in first (top of the screen), then scan again.';SC.last='';return}
+  const ini=ME;if(!ini){$('#scWarn').textContent='Close this and sign in with your initials first.';SC.last='';return}
   const a=SC.item,c=cs[a.id];Object.assign(c,{ini,state:'home',method:'scanned',at:Date.now(),by:ini,reason:null});rerow(a.id);buzz();
   clearInterval(SC.timer);SC.phase='item';SC.item=null;$('#scWarn').textContent='';$('#scBar').style.width='100%';
   $('#scStep').innerHTML=`<b>${h(a.name)}</b> verified home ✓`;$('#scMsg').textContent='Scan the next item, or close this when you\'re done. Then press Checks complete.';$('#scAct').innerHTML='';return}
@@ -858,7 +858,7 @@ function openLabels(){const def=S.mode==='github'?location.origin+location.pathn
 
 /* ---------- team sign-in (initials only, no passwords) ---------- */
 let TEAM=[],ME=ls.get('avinv.me','');
-function showMe(){const b=$('#meBtn');b.hidden=!S.mode;b.textContent=ME?ME+' · Switch':'Sign in'}
+function showMe(){const b=$('#meBtn');b.hidden=!S.mode||!ME;b.textContent=ME?'Signed in: '+ME:''}
 function signIn(after){const pending=CHECKS.filter(a=>{const c=cs[a.id];return c.ini.trim()&&c.ini.trim()!==ME});
  const b=openOv('Who\'s checking?','');
  if(ME&&CHECKS.some(a=>{const c=cs[a.id];return c.ini.trim()||c.state||c.prob||c.fixed})){b.innerHTML=`<p style="margin-top:0">You have unsent checks under <b>${h(ME)}</b>. Send them with Checks complete, or clear them, before switching.</p><div class="actions"><button class="btn" id="siOk">OK</button></div>`;$('#siOk',b).onclick=closeOv;return}
@@ -869,7 +869,7 @@ function signIn(after){const pending=CHECKS.filter(a=>{const c=cs[a.id];return c
   if(TEAM.length&&!TEAM.includes(v)){$('#siMsg',b).textContent=v+' isn\'t on the team list. Check the letters, or ask your admin to add you.';return}
   setMe(v);closeOv();toast('Signed in as '+v);after&&after()}}
 function setMe(v){ME=v;ls.set('avinv.me',v);showMe()}
-$('#meBtn').onclick=()=>signIn();
+$('#meResetBtn').onclick=()=>adminGate('Change sign-in on this device',()=>{closeOv();signIn()});
 async function loadTeam(){try{const t=await store().getTeam();TEAM=Array.isArray(t)?t:[]}catch(e){TEAM=[]}showMe();if(S.ready&&!ME&&$('#ov').hidden&&!pendingScan)signIn()}
 function openTeam(){const b=openOv('Team','');const draw=()=>{b.innerHTML=`<p class="note" style="margin-top:0">Techs sign in by tapping their initials. Use first and last initial, no periods.</p>
  <div class="team">${TEAM.length?TEAM.map(t=>`<span>${h(t)}<button type="button" data-rm="${h(t)}" aria-label="Remove ${h(t)}">×</button></span>`).join(''):'<em class="note">No one yet</em>'}</div>
