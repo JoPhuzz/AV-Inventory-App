@@ -122,6 +122,9 @@ button.shot{font:inherit;font-weight:600;color:inherit;padding:0;width:100%}butt
 .who{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin-top:12px}
 .who button{min-height:64px;border:2px solid var(--line);border-radius:10px;background:var(--card);font:700 22px "Inter Tight";cursor:pointer}
 .who button:hover,.who button:focus-visible{border-color:var(--ink)}
+.adm{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.admt{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:14px;min-height:88px;cursor:pointer}
+.admt:hover,.admt:focus-visible{border-color:var(--ink)}.admt b{font-family:"Inter Tight";font-size:16px}.admt span{font-size:13px;color:var(--mute)}
 .team{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.team span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 10px;font-weight:700}
 .team span button{border:0;background:var(--soft);border-radius:6px;min-width:32px;min-height:32px;font-size:16px;cursor:pointer}
 .nm{font-weight:600;font-size:16px}
@@ -240,8 +243,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 
 <main>
 <section class="view" id="v-inventory">
- <div class="ph"><div><h2>Inventory log</h2><p id="invCount">Loading…</p></div>
-  <button class="btn ghost" id="exportBtn">Export to Excel</button></div>
+ <div class="ph"><div><h2>Inventory log</h2><p id="invCount">Loading…</p></div></div>
  <div class="panel">
   <label class="search"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
    <input id="q" type="search" placeholder="Search make, model, serial, type or location" autocomplete="off" aria-label="Search inventory"></label>
@@ -295,7 +297,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div id="checks"></div>
   <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn ghost" id="clearAll">Clear all</button><button class="btn" id="completeBtn">Checks complete</button></div>
  </div>
- <p style="text-align:right;margin:10px 4px 0"><button class="link" id="labelsBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin: QR labels</button> <span style="color:var(--mute)">·</span> <button class="link" id="pwBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin password</button> <span style="color:var(--mute)">·</span> <button class="link" id="teamBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Team</button> <span style="color:var(--mute)">·</span> <button class="link" id="meResetBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Change sign-in</button> <button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-left:8px">Admin unlocked · Lock now</button></p>
+ <p style="text-align:right;margin:10px 4px 0"><button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-right:8px">Admin unlocked · Lock now</button><button class="link" id="adminBtn" style="font-size:13px;font-weight:500;color:var(--mute)">Admin dashboard</button></p>
 </section>
 </main>
 
@@ -547,7 +549,6 @@ async function openPhoto(it,k){const have=SLOTS.filter(([s])=>it.photos&&it.phot
 function errMsg(e){if(e&&e.code==='invalid_argument')return'You have view-only access, so this couldn\'t be saved.';if(e&&e.code==='quota_exceeded')return'Storage is full: '+e.message;if(e&&e.code==='declined')return'Download cancelled.';return(e&&e.message)||'Something went wrong. Try again.'}
 
 /* ---------- export ---------- */
-$('#exportBtn').onclick=()=>{if(!S.items.length){toast('Nothing to export yet.');return}adminGate('Export to Excel',openExport)};
 function openExport(){
  if(!S.items.length){toast('Nothing to export yet.');return}
  const sel=new Set(ls.get('avinv.expFields',FIELDS.map(f=>f[0]))),fl=filtered().length,isF=fl!==S.items.length;
@@ -843,11 +844,9 @@ async function adminGate(title,then,force){if(adminOpen()&&!force){then();return
  if(!a){pwForm(b,'No admin password is set yet. Choose one now. It unlocks editing, deleting, export and QR labels. Only a scrambled copy is saved, in the private data, never in the app\'s code.',then);return}
  b.innerHTML=`<form class="gate" id="agF"><label class="f">Admin password<input class="t" id="agPw" type="password" autocomplete="current-password"></label><button type="button" class="btn ghost" id="agNo">Cancel</button><button class="btn" id="agGo">Unlock</button><p class="msg" id="agMsg" role="alert"></p></form><p class="note">Stays unlocked on this device for 15 minutes.</p>`;
  const pw=$('#agPw',b);pw.focus();$('#agNo',b).onclick=closeOv;$('#agF',b).onsubmit=async e=>{e.preventDefault();$('#agGo',b).disabled=true;if(await checkAdmin(pw.value))then();else{$('#agGo',b).disabled=false;$('#agMsg',b).textContent='Wrong password. Try again.';pw.value='';pw.focus()}}}
-$('#pwBtn').onclick=()=>adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',closeOv),true);
 function lockState(){const l=$('#lockBtn');if(l)l.hidden=!adminOpen()}
 setInterval(lockState,5000);
 $('#lockBtn').onclick=()=>{adminUntil=0;lockState();toast('Admin tools locked')};
-$('#labelsBtn').onclick=()=>adminGate('QR labels',openLabels);
 function openLabels(){const def=S.mode==='github'?location.origin+location.pathname:ls.get('avinv.labelBase','');
  const b=openOv('QR labels',`<p class="note" style="margin-top:0">Download a printable sheet with a code for each of the ${CHECKS.length} weekly-check items and the ${HOMES.length} home rooms. Item codes open this link, so use the GitHub Pages address of the app.</p>
  <label class="f" style="margin-top:12px">App link the item codes open<input class="t" id="lbBase" value="${h(def)}" placeholder="https://yourname.github.io/av-inventory/" autocomplete="off"></label>
@@ -869,7 +868,6 @@ function signIn(after){const pending=CHECKS.filter(a=>{const c=cs[a.id];return c
   if(TEAM.length&&!TEAM.includes(v)){$('#siMsg',b).textContent=v+' isn\'t on the team list. Check the letters, or ask your admin to add you.';return}
   setMe(v);closeOv();toast('Signed in as '+v);after&&after()}}
 function setMe(v){ME=v;ls.set('avinv.me',v);showMe()}
-$('#meResetBtn').onclick=()=>adminGate('Change sign-in on this device',()=>{closeOv();signIn()});
 async function loadTeam(){try{const t=await store().getTeam();TEAM=Array.isArray(t)?t:[]}catch(e){TEAM=[]}showMe();if(S.ready&&!ME&&$('#ov').hidden&&!pendingScan)signIn()}
 function openTeam(){const b=openOv('Team','');const draw=()=>{b.innerHTML=`<p class="note" style="margin-top:0">Techs sign in by tapping their initials. Use first and last initial, no periods.</p>
  <div class="team">${TEAM.length?TEAM.map(t=>`<span>${h(t)}<button type="button" data-rm="${h(t)}" aria-label="Remove ${h(t)}">×</button></span>`).join(''):'<em class="note">No one yet</em>'}</div>
@@ -877,7 +875,23 @@ function openTeam(){const b=openOv('Team','');const draw=()=>{b.innerHTML=`<p cl
  $$('[data-rm]',b).forEach(x=>x.onclick=()=>save(TEAM.filter(t=>t!==x.dataset.rm)));
  $('#tmF',b).onsubmit=e=>{e.preventDefault();const v=$('#tmIni',b).value.replace(/[^a-z]/gi,'').toUpperCase();if(v.length<2){$('#tmMsg',b).textContent='Use 2 or 3 letters.';return}if(TEAM.includes(v)){$('#tmMsg',b).textContent=v+' is already on the list.';return}save([...TEAM,v].sort())}};
  const save=async list=>{try{await store().setTeam(list);TEAM=list;draw()}catch(e){toast(errMsg(e))}};draw()}
-$('#teamBtn').onclick=()=>adminGate('Team',openTeam);
+
+/* ---------- admin dashboard ---------- */
+const ADMIN_TOOLS=[
+ ['export','Export to Excel','Download the inventory as a spreadsheet, with the columns you pick.'],
+ ['labels','QR labels','Print the item and room QR codes for weekly checks.'],
+ ['team','Team','Add or remove the initials techs sign in with.'],
+ ['signin','Change sign-in on this device','Fix the initials this phone or computer is signed in as.'],
+ ['password','Change admin password','Asks for the current password first.'],
+ ['lock','Lock admin tools','Lock now instead of waiting 15 minutes.']];
+function openAdmin(){const b=openOv('Admin dashboard',`<p class="note" style="margin-top:0">Editing and deleting items is on each item in the Inventory tab.</p><div class="adm">${ADMIN_TOOLS.map(([k,t,d])=>`<button type="button" class="admt" data-adm="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`);
+ $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
+  if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
+  else if(k==='labels')openLabels();else if(k==='team')openTeam();
+  else if(k==='signin'){closeOv();signIn()}
+  else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',closeOv),true);
+  else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}
+$('#adminBtn').onclick=()=>adminGate('Admin dashboard',openAdmin);
 
 /* ---------- start ---------- */
 function renderAll(){renderInv();renderChecks();fillBlds()}
