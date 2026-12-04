@@ -1658,6 +1658,12 @@ function editBld(B){const its=S.items.filter(i=>norm(i.building)===norm(B)),act=
  setTimeout(()=>{try{$('#beA',c).focus()}catch(e){}},0)}
 async function setBldNum(B,cn,full){try{S.blds=await store().bldsMutate(l=>{const x=l.find(z=>norm(z.name)===norm(B)),pt=full===undefined?{num:cn}:{num:cn,full};if(x)Object.assign(x,pt);else l.push({name:B,...pt,at:Date.now(),by:ME});return l},'Building '+B+': '+(cn||'no number')+(full?' · '+full:''));fillBlds();renderInv();fillRooms();roomHint();return true}catch(e){toast(errMsg(e));return false}}
 /* Rooms and buildings: each section folds up. Open/closed is remembered on this device. */
+/* Rooms on the list: building → room type → rooms, each level folds up, plus a quick find box. */
+function roomsTree(R,cnt){const ord=okBlds(),bs=[...new Set(R.map(r=>okBld(r.bld)||r.bld))].sort((a,b)=>{const x=ord.indexOf(a),y=ord.indexOf(b);return(x<0?999:x)-(y<0?999:y)||cmp(a,b)}),cb='style="background:var(--line);color:inherit"';
+ const row=x=>`<div class="ar" data-rrow="${h(norm([x.bld,bldFull(x.bld),rmName(x),rmNum(x),x.num,rtLabel(x.type)].join(' ')))}"><span class="grow"><b>${h(rmName(x))}</b><small>${h(rtLabel(x.type))} · room ${h(rmNum(x))} · ${cnt(x)} item${cnt(x)===1?'':'s'}</small></span><span class="mb"><button type="button" class="mbt" data-re="${h(x.id)}">Edit</button><button type="button" class="mbt" data-rx="${h(x.id)}">Remove</button></span></div>`;
+ return`<input class="t" id="rmFind" placeholder="Find a room: building, number, name or type" autocomplete="off" style="margin:4px 0 6px"><p class="note" id="rmFindNone" hidden>No rooms match.</p>`+bs.map(B=>{const rb=R.filter(r=>(okBld(r.bld)||r.bld)===B);
+  return`<details class="rsub" data-sub="rb_${h(norm(B))}"><summary>${h(B)}${bldFull(B)?` <small style="font-weight:400;color:var(--muted,#888)">${h(bldFull(B))}</small>`:''} <span class="cntb" ${cb}>${rb.length}</span></summary>${ROOM_TYPES.filter(t=>rb.some(r=>(r.type||'other')===t[0])).map(t=>{const rt=rb.filter(r=>(r.type||'other')===t[0]).sort((a,b)=>cmp(a.num,b.num));
+   return`<details class="rsub" data-sub="rt_${h(norm(B))}_${t[0]}" style="margin-left:4px"><summary>${h(t[1])} <span class="cntb" ${cb}>${rt.length}</span></summary>${rt.map(row).join('')}</details>`}).join('')}</details>`}).join('')}
 function rmCollapse(b,p){const st=ls.get('avinv.rmOpen',{}),DEF={add:false,pend:true,unl:true,blds:false,rooms:false};
  const wrap=(key,title,nodes,force,attn)=>{if(!nodes.length)return;const d=document.createElement('details');d.className='rsec';d.dataset.sec=key;d.open=force||(key in st?st[key]:DEF[key]);
   const sm=document.createElement('summary');sm.innerHTML=title;d.appendChild(sm);nodes[0].before(d);nodes.forEach(n=>d.appendChild(n));
@@ -1666,7 +1672,11 @@ function rmCollapse(b,p){const st=ls.get('avinv.rmOpen',{}),DEF={add:false,pend:
  const kids=[...b.children];kids.forEach((n,i)=>{if(n.tagName!=='H4')return;const t=n.textContent,m=t.match(/\((\d+)\)\s*$/),base=t.replace(/\s*\(\d+\)\s*$/,''),key=/^New buildings/.test(t)?'pend':/^Room numbers in use/.test(t)?'unl':/^Buildings/.test(t)?'blds':/^Rooms on the list/.test(t)?'rooms':'';if(!key)return;
   const grp=[];for(let j=i+1;j<kids.length&&kids[j].tagName!=='H4'&&!kids[j].classList.contains('rsec');j++)grp.push(kids[j]);
   const attn=key==='pend'||key==='unl';n.remove();wrap(key,h(base)+(m?` <span class="cntb"${attn?'':' style="background:var(--line);color:inherit"'}>${m[1]}</span>`:''),grp,false,attn)});
- $$('.rsub',b).forEach(d=>{const k='sub_'+d.dataset.sub;d.open=!!st[k];d.addEventListener('toggle',()=>{const s2=ls.get('avinv.rmOpen',{});s2[k]=d.open;ls.set('avinv.rmOpen',s2)})});
+ $$('.rsub',b).forEach(d=>{const k='sub_'+d.dataset.sub;d.open=!!st[k];d.addEventListener('toggle',()=>{if(d.dataset.auto){delete d.dataset.auto;return}const s2=ls.get('avinv.rmOpen',{});s2[k]=d.open;ls.set('avinv.rmOpen',s2)})});
+ const fi=$('#rmFind',b);if(fi){const go=()=>{const q=norm(fi.value).trim(),ws=q.split(/\s+/).filter(Boolean);let any=0;
+  $$('[data-rrow]',b).forEach(r=>{const ok=!ws.length||ws.every(w=>r.dataset.rrow.includes(w));r.hidden=!ok;if(ok)any++});
+  $$('.rsec[data-sec=rooms] .rsub',b).forEach(d=>{const has=$$('[data-rrow]',d).some(r=>!r.hidden);d.hidden=!has;const want=ws.length?has:!!ls.get('avinv.rmOpen',{})['sub_'+d.dataset.sub];if(d.open!==want){d.dataset.auto=1;d.open=want}});
+  $('#rmFindNone',b).hidden=!!any};fi.addEventListener('input',go)}
  if(p.edit||p.b||p.n){const d=$('.rsec[data-sec=add]',b);if(d&&d.scrollIntoView)setTimeout(()=>d.scrollIntoView({block:'start'}),0)}}
 async function roomsMut(fn,msg){try{S.rooms=await store().roomsMutate(fn,msg);renderInv();fillBlds();return true}catch(e){toast(errMsg(e));return false}}
 function openRooms(pre){const PB=pendBlds(),R=(S.rooms||[]).slice().sort((a,b)=>cmp(a.bld,b.bld)||cmp(a.num,b.num)),U=inUsePairs(),blds=[...new Set([...BLDS,...R.map(x=>x.bld),...S.items.map(i=>i.building).filter(Boolean)])].sort(cmp);
@@ -1695,7 +1705,7 @@ function openRooms(pre){const PB=pendBlds(),R=(S.rooms||[]).slice().sort((a,b)=>
  <details class="rsub" data-sub="bldlist"><summary>Building list <span class="cntb" style="background:var(--line);color:inherit">${okBlds().length}</span></summary>
  ${okBlds().map(x=>`<div class="ar" style="flex-wrap:wrap"><span class="grow" style="min-width:140px"><b>${h(x)}</b><small>${h([bldNum(x)?'Building '+bldNum(x):'No building # yet',bldFull(x)||'No full name yet'].join(' · '))}</small></span><span class="mb"><button type="button" class="mbt" data-be="${h(x)}">Edit</button><button type="button" class="mbt" data-bx="${h(x)}" style="color:var(--red)">Remove</button></span></div>`).join('')}
  </details>
- <h4 style="margin:18px 0 4px">Rooms on the list (${R.length})</h4>${R.length?R.map(x=>`<div class="ar"><span class="grow"><b>${h(x.bld)} · ${h(rmName(x))}</b><small>${h(rtLabel(x.type))} · room ${h(rmNum(x))} · ${cnt(x)} item${cnt(x)===1?'':'s'}</small></span><span class="mb"><button type="button" class="mbt" data-re="${h(x.id)}">Edit</button><button type="button" class="mbt" data-rx="${h(x.id)}">Remove</button></span></div>`).join(''):'<p class="note">No rooms yet. Add the first one above, or use “Add as room” on the rooms already in use.</p>'}`);
+ <h4 style="margin:18px 0 4px">Rooms on the list (${R.length})</h4>${R.length?roomsTree(R,cnt):'<p class="note">No rooms yet. Add the first one above, or use “Add as room” on the rooms already in use.</p>'}`);
  const prev=()=>{const n=$('#rmN',b).value.trim().replace(/^#/,''),t=$('#rmT',b).value,m=$('#rmM',b).value.trim(),bv=$('#rmB',b).value.trim();const cn=bv&&bv!=='__add'?bldNum(bv):'';$('#rmPrev',b).textContent=n?'Shows as: '+(bv&&bv!=='__add'?bv:'Building')+' · '+(m?m+(cn?' ('+cn+'-'+n+')':''):rtPrefix(t)+' '+(cn?cn+'-':'')+n):''};
  $('#rmF',b).addEventListener('input',prev);$('#rmF',b).addEventListener('change',prev);prev();
  if($('#rmCancel',b))$('#rmCancel',b).onclick=()=>openRooms();
