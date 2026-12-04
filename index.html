@@ -243,7 +243,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 .apill{display:inline-block;font-size:12px;font-weight:700;border-radius:5px;padding:2px 7px;white-space:nowrap;margin-left:6px;vertical-align:2px}.apill.ok{background:#1f5d3a;color:#d7f5e3}.apill.el{background:#6b4e16;color:#ffe9b8}.apill.ms{background:var(--red);color:#fff}.apill.no{border:1px solid var(--line);color:var(--mute);font-weight:600}
 .asres{min-height:48px;margin:10px 0;padding:10px 12px;border-radius:9px;background:#1a1e22;font-size:15px}.asres .actions{margin-top:10px}
 .rmr{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);color:var(--ink);padding:10px 2px;font-size:15px}.rmr.on{font-weight:700}.rmr span{color:var(--mute)}
-.igrp>summary{list-style:none;cursor:pointer}.igrp>summary::-webkit-details-marker{display:none}.igrp[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0}.igrp .igl{padding-left:14px;border-left:3px solid var(--line);margin:0 0 8px 6px}.cntb{display:inline-block;min-width:22px;padding:1px 7px;border-radius:999px;background:#b7791f;color:#fff;font-size:13px;text-align:center;margin-left:4px}.actd>summary,.actp>summary{list-style:none;cursor:pointer}.actd>summary::-webkit-details-marker,.actp>summary::-webkit-details-marker{display:none}.actd{border-top:1px solid var(--line);padding:10px 0}.actd>summary b{font-size:15px}.actd .cnts{display:block;color:var(--mute);font-size:13px;margin-top:2px}.actd .ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.actd .ppl span{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:13px}.actp{margin:8px 0 0 8px;border-left:3px solid var(--line);padding-left:10px}.actp>summary{font-weight:600;padding:4px 0}.acte{display:flex;gap:10px;padding:5px 0;font-size:14px;align-items:baseline}.acte time{color:var(--mute);font-size:12px;min-width:58px}.acte .nw{width:7px;height:7px;border-radius:50%;background:#e0a43a;flex:none;align-self:center}.acte button.link{text-align:left}.astrip{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.astrip span,.astrip button{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;min-height:44px}.astrip button:hover,.astrip button:focus-visible{border-color:var(--ink)}.astrip b{display:block;font-size:17px}.flag.amb{background:#b7791f}.warnt,.kl small.warnt{color:#e0a43a;font-weight:600}
+.igrp>summary{list-style:none;cursor:pointer}.igrp>summary::-webkit-details-marker{display:none}.igrp[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0}.igrp .igl{padding-left:14px;border-left:3px solid var(--line);margin:0 0 8px 6px}.cntb{display:inline-block;min-width:22px;padding:1px 7px;border-radius:999px;background:#b7791f;color:#fff;font-size:13px;text-align:center;margin-left:4px}.actd>summary,.actp>summary{list-style:none;cursor:pointer}.actd>summary::-webkit-details-marker,.actp>summary::-webkit-details-marker{display:none}.actd{border-top:1px solid var(--line);padding:10px 0}.actd>summary b{font-size:15px}.actd .cnts{display:block;color:var(--mute);font-size:13px;margin-top:2px}.actd .ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.actd .ppl span{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:13px}.actp{margin:8px 0 0 8px;border-left:3px solid var(--line);padding-left:10px}.actp>summary{font-weight:600;padding:4px 0}.acte{display:flex;gap:10px;padding:5px 0;font-size:14px;align-items:baseline}.acte time{color:var(--mute);font-size:12px;min-width:58px}.acte .nw{width:7px;height:7px;border-radius:50%;background:#e0a43a;flex:none;align-self:center}.acte button.link{text-align:left}.astrip{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.astrip span,.astrip button{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;min-height:44px}.astrip button:hover,.astrip button:focus-visible{border-color:var(--ink)}.astrip b{display:block;font-size:17px}.ovb{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:6px 10px;font-size:14px;min-height:36px;margin-right:8px;flex:none;cursor:pointer;white-space:nowrap}.ovb:hover{border-color:var(--ink)}.flag.amb{background:#b7791f}.warnt,.kl small.warnt{color:#e0a43a;font-weight:600}
 </style>
 </head>
 <body>
@@ -351,7 +351,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 </section>
 </main>
 
-<div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ovTitle"><div class="sh"><h2 id="ovTitle"></h2><button class="x" id="ovX" aria-label="Close">×</button></div><div id="ovBody"></div></div></div>
+<div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ovTitle"><div class="sh"><button type="button" class="ovb" id="ovBack" hidden>‹ Back</button><h2 id="ovTitle"></h2><button class="x" id="ovX" aria-label="Close">×</button></div><div id="ovBody"></div></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <button class="pill" id="pill" hidden><span class="n" id="pillN">0</span><span id="pillT">not sent ↓</span></button>
 
@@ -484,8 +484,17 @@ const S={mode:null,ready:false,loaded:false,items:[],logs:[],status:{},q:'',type
 let tt;function toast(m){const t=$('#toast');try{placeTop()}catch(e){}t.textContent=m;t.hidden=true;void t.offsetWidth;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
 $('#toast').onclick=()=>{$('#toast').hidden=true};
 function openOv(title,html){stopScan();stopCam();$('#ovTitle').textContent=title;$('#ovBody').innerHTML=html;$('#ov').hidden=false;document.body.style.overflow='hidden';return $('#ovBody')}
-function closeOv(){stopScan();stopCam();$('#ov').hidden=true;document.body.style.overflow=''}
-$('#ovX').onclick=closeOv;$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeOv()});
+function closeOv(){stopScan();stopCam();$('#ov').hidden=true;document.body.style.overflow='';NAV.length=0;OVCUR=null;navBtn()}
+/* back navigation inside the overlay: tools opened from the dashboard (or from each other) stack, Back returns, × closes all */
+const NAV=[];let OVCUR=null,NAVBACK=false;
+const NAV_LBL={openAdmin:'Dashboard',openActivity:'Activity',openSubs:'Review',openSugs:'Suggestions',openAuditAdmin:'Audit',openTagSheets:'Tags',openImport:'Import',openStorage:'Storage',openTeam:'Team',openExport:'Export'};
+function navBtn(){const bk=$('#ovBack');if(!bk)return;const p=NAV[NAV.length-1];bk.hidden=!p;if(p)bk.textContent='‹ '+(NAV_LBL[p.name]||'Back')}
+function navBack(){const p=NAV.pop();if(!p){closeOv();return}NAVBACK=true;try{p.fn()}finally{NAVBACK=false}}
+function navDone(){NAV.length?navBack():closeOv()}
+const NAVW={};function wrapNav(name,f){const w=function(...a){const open=!$('#ov').hidden;
+  if(!open){NAV.length=0}else if(!NAVBACK&&OVCUR&&OVCUR.name!==name)NAV.push(OVCUR);
+  if(NAV.length>12)NAV.splice(0,NAV.length-12);OVCUR={name,fn:()=>NAVW[name](...a)};const r=f.apply(this,a);setTimeout(navBtn);Promise.resolve(r).then(()=>navBtn());return r};NAVW[name]=w;return w}
+$('#ovX').onclick=closeOv;$('#ovBack').onclick=navBack;$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeOv()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeOv()});
 function setMode(txt,cls='ok'){$('#modeTxt').textContent=txt;$('#mode').className='mode '+cls}
 
@@ -727,7 +736,7 @@ function openExport(){
   if(window.XLSX){const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]||{}).map(k=>({wch:Math.min(48,Math.max(k.length,...rows.map(r=>String(r[k]).length))+2)}));
    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Inventory');blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]);fn=name+'.xlsx'}
   else{const keys=Object.keys(rows[0]||{}),q=v=>'"'+String(v).replace(/"/g,'""')+'"';blob=new Blob([[keys.map(q).join(','),...rows.map(r=>keys.map(k=>q(r[k])).join(','))].join('\r\n')]);fn=name+'.csv'}
-  try{await store().download(fn,blob);closeOv();toast(`Exported ${rows.length} item${rows.length===1?'':'s'}`)}catch(e){$('#eMsg').textContent=errMsg(e)}};
+  try{await store().download(fn,blob);navDone();toast(`Exported ${rows.length} item${rows.length===1?'':'s'}`)}catch(e){$('#eMsg').textContent=errMsg(e)}};
 }
 
 /* ---------- input items ---------- */
@@ -1205,9 +1214,9 @@ async function openTagSheets(){let t;try{t=await store().getTags()}catch(e){toas
  <div class="srow"><label class="f" style="flex:1">Tag numbers to reprint <em>Separate with commas. Use a dash for a run, e.g. 12, 15, 40-45</em><input class="t" id="tgL" inputmode="text" autocomplete="off" placeholder="12, 15, 40-45"></label><button type="button" class="btn ghost" id="tgRe" style="align-self:flex-end">Reprint</button></div>
  <p class="note" id="tgMsg" role="status"></p>`);
  const dl=async nums=>{if(!window.qrcode){$('#tgMsg').textContent='The QR code maker is still loading. Try again in a moment.';return false}await store().download(`AV-tags-${tagNo(nums[0])}${nums.length>1?'-'+tagNo(nums[nums.length-1]):''}.html`,new Blob([tagSheet(nums)]));return true};
- if($('#tgDmg',b))$('#tgDmg',b).onclick=async()=>{try{if(await dl(dmg.map(i=>+i.avTag))){closeOv();toast(`Reprint of ${dmg.length} damaged tag${dmg.length===1?'':'s'} downloaded. Open the file and print at 100%.`)}}catch(err){$('#tgMsg').textContent=errMsg(err)}};
+ if($('#tgDmg',b))$('#tgDmg',b).onclick=async()=>{try{if(await dl(dmg.map(i=>+i.avTag))){navDone();toast(`Reprint of ${dmg.length} damaged tag${dmg.length===1?'':'s'} downloaded. Open the file and print at 100%.`)}}catch(err){$('#tgMsg').textContent=errMsg(err)}};
  $('#tgGo',b).onclick=async e=>{if(!window.qrcode){$('#tgMsg').textContent='The QR code maker is still loading. Try again in a moment.';return}const n=+$('#tgN',b).value;e.target.disabled=true;e.target.textContent='Reserving…';
-  try{const from=await store().reserveTags(n,ME);await dl(Array.from({length:n},(_,i)=>from+i));closeOv();toast(`Tags AV ${tagNo(from)} to ${tagNo(from+n-1)} downloaded. Open the file and print at 100%.`)}catch(err){e.target.disabled=false;e.target.textContent='Print new tags';$('#tgMsg').textContent=errMsg(err)}};
+  try{const from=await store().reserveTags(n,ME);await dl(Array.from({length:n},(_,i)=>from+i));navDone();toast(`Tags AV ${tagNo(from)} to ${tagNo(from+n-1)} downloaded. Open the file and print at 100%.`)}catch(err){e.target.disabled=false;e.target.textContent='Print new tags';$('#tgMsg').textContent=errMsg(err)}};
  $('#tgRe',b).onclick=async()=>{const raw=$('#tgL',b).value.trim(),set=new Set();let bad='';
   raw.replace(/AV\s*/gi,'').replace(/\s*[-–]\s*/g,'-').split(/[,\s]+/).filter(Boolean).forEach(p=>{const q=p,r=q.match(/^(\d{1,6})(?:[-–](?:AV)?(\d{1,6}))?$/i);if(!r){bad=bad||p;return}const a=+r[1],z=r[2]?+r[2]:a;if(z<a||z-a>=200){bad=bad||p;return}for(let i=a;i<=z;i++)set.add(i)});
   if(!raw){$('#tgMsg').textContent='Type the numbers on the damaged tags, e.g. 12 or 12, 15, 40-45.';return}
@@ -1216,7 +1225,7 @@ async function openTagSheets(){let t;try{t=await store().getTags()}catch(e){toas
   if(!nums.length){$('#tgMsg').textContent='Type the numbers on the damaged tags.';return}
   if(over.length){$('#tgMsg').textContent=`AV ${tagNo(over[0])} hasn't been printed yet (the next new tag is AV ${tagNo(next)}). Use Print new tags for those.`;return}
   if(nums.length>200){$('#tgMsg').textContent='Reprint up to 200 at a time.';return}
-  try{if(await dl(nums)){closeOv();toast(`Reprint of ${nums.length} tag${nums.length===1?'':'s'} downloaded. Open the file and print at 100%.`)}}catch(err){$('#tgMsg').textContent=errMsg(err)}}}
+  try{if(await dl(nums)){navDone();toast(`Reprint of ${nums.length} tag${nums.length===1?'':'s'} downloaded. Open the file and print at 100%.`)}}catch(err){$('#tgMsg').textContent=errMsg(err)}}}
 
 /* ---------- yearly audit ---------- */
 const AUD={list:[],cur:null,room:ls.get('avinv.audRoom',''),view:'room'};
@@ -1573,13 +1582,13 @@ function openActivity(){const seen=+ls.get('avinv.actSeen',0);ls.set('avinv.actS
   $$('[data-open]',b).forEach(x=>x.onclick=()=>openItem(x.dataset.open));
   $('#acEx',b).onclick=async()=>{const rows=E.map(e=>({Date:new Date(e.at).toLocaleDateString(),Time:new Date(e.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),Person:e.by,'What happened':ACT_K[e.kind]||e.kind,Details:e.text,'Item type':e.it?e.it.type:e.chk?e.chk.cat:'',Building:e.it?e.it.building||'':e.chk?e.chk.bld||'':'',Room:e.it?e.it.room||'':e.chk?e.chk.room||'':''}));
    try{if(await dlRows(`AV-activity-${ACT.tab==='chk'?'weekly-checks':'inventory'}-${dayKey(Date.now())}`,rows,'Activity'))toast(`Exported ${rows.length} rows`)}catch(err){toast(errMsg(err))}}};
- const actList=k=>{const AC=S.items.filter(i=>!i.retired),L=(k==='bad'?AC.filter(i=>isBad(i.condition)):k==='nd'?AC.filter(i=>i.needsDetails):AC.filter(pullLate)).sort((x,y)=>cmp(x.building,y.building)||cmp(x.room,y.room)||cmp(x.type,y.type)||cmp(nm(x),nm(y)));
+ const actList=k=>{ACT.view=k;const AC=S.items.filter(i=>!i.retired),L=(k==='bad'?AC.filter(i=>isBad(i.condition)):k==='nd'?AC.filter(i=>i.needsDetails):AC.filter(pullLate)).sort((x,y)=>cmp(x.building,y.building)||cmp(x.room,y.room)||cmp(x.type,y.type)||cmp(nm(x),nm(y)));
   const ttl={bad:'Open problems',nd:'Needs details',pull:'Out of kit 7+ days'}[k];
   b.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><button type="button" class="btn ghost" id="acBack" style="min-height:36px;padding:6px 12px">‹ Activity</button>${k!=='pull'?`<button type="button" class="link" id="acInv">Show in Inventory tab</button>`:''}</div>
   <h3 style="margin:0 0 4px">${ttl} (${L.length})</h3>${L.length?L.map(it=>`<div class="ar"><span class="grow"><button type="button" class="link" data-open="${h(it.id)}" style="text-align:left">${h(nm(it))}</button><small>${h([it.type,[it.building,it.room].filter(Boolean).join(' · ')||'No location',it.avTag?'AV '+it.avTag:''].filter(Boolean).join(' · '))}</small>${k==='bad'?`<small class="warnt">${h(condL(it.condition))}${it.issue?': '+h(it.issue):''}</small>`:k==='pull'?`<small class="warnt">Pulled ${pullDays(it)} days ago by ${h(it.pulled.by||'?')}: ${h(it.pulled.reason||'')}${kitOf(it)?' · from '+h(kitOf(it).kitName):''}</small>`:it.imported?`<small>Imported ${h(fmtDT(it.imported.at))}</small>`:''}</span></div>`).join(''):'<p class="note">Nothing here right now.</p>'}`;
-  $('#acBack',b).onclick=draw;$$('[data-open]',b).forEach(x=>x.onclick=()=>openItem(x.dataset.open));
+  $('#acBack',b).onclick=()=>{ACT.view=null;draw()};$$('[data-open]',b).forEach(x=>x.onclick=()=>openItem(x.dataset.open));
   const iv=$('#acInv',b);if(iv)iv.onclick=()=>{closeOv();S.type='';S.ret=false;S.attn=k==='bad';S.nd=k==='nd';showTab('inventory');renderInv();scrollTo(0,0)}};
- draw()}
+ if(ACT.view&&NAVBACK)actList(ACT.view);else{ACT.view=null;draw()}}
 
 /* ---------- admin dashboard ---------- */
 const ADMIN_TOOLS=[
@@ -1614,10 +1623,11 @@ function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nR
   else if(k==='setupqr')openSetupQR();
   else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='activity')openActivity();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
-  else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',closeOv),true);
+  else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',navDone),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}
 $('#adminBtn').onclick=()=>adminGate('Admin dashboard',openAdmin);
 
+openAdmin=wrapNav('openAdmin',openAdmin);openActivity=wrapNav('openActivity',openActivity);openSubs=wrapNav('openSubs',openSubs);openSugs=wrapNav('openSugs',openSugs);openAuditAdmin=wrapNav('openAuditAdmin',openAuditAdmin);openTagSheets=wrapNav('openTagSheets',openTagSheets);openImport=wrapNav('openImport',openImport);openStorage=wrapNav('openStorage',openStorage);openTeam=wrapNav('openTeam',openTeam);openExport=wrapNav('openExport',openExport);openSetupQR=wrapNav('openSetupQR',openSetupQR);openLabels=wrapNav('openLabels',openLabels);openItem=wrapNav('openItem',openItem);
 /* ---------- start ---------- */
 function renderAll(){renderInv();renderChecks();fillBlds()}
 renderShots();renderAll();const pendM=location.hash.match(/^#item-([a-z0-9-]+)$/i),pendingScan=pendM&&CHECKS.some(a=>a.id===pendM[1])?pendM[1]:null;showTab('checks');
