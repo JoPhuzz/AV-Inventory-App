@@ -445,7 +445,7 @@ const bldNum=b=>{const x=(S.blds||[]).find(z=>norm(z.name)===norm(b));return x&&
 const stripBn=(b,r)=>{const c=bldNum(b),v=String(r||'').trim().replace(/^#/,'');return c&&norm(v).startsWith(norm(c)+'-')?v.slice(c.length+1).trim():v};
 const findRoom=(b,r)=>b&&r?(S.rooms||[]).find(x=>rmKey(x.bld,x.num)===rmKey(b,stripBn(b,r)))||null:null;
 const rmNum=R=>(bldNum(R.bld)?bldNum(R.bld)+'-':'')+R.num;
-const rmName=R=>R.name||(rtPrefix(R.type)+' '+rmNum(R));
+const rmName=R=>R.name?(bldNum(R.bld)?R.name+' ('+rmNum(R)+')':R.name):(rtPrefix(R.type)+' '+rmNum(R));
 const rmL=(b,r)=>{const R=findRoom(b,r);return R?rmName(R):r||''};
 const locL=it=>[it.building,rmL(it.building,it.room)].filter(Boolean).join(' · ');
 const roomTypeOf=it=>{const R=findRoom(it.building,it.room);return R?R.type:''};
@@ -1645,7 +1645,7 @@ function openRooms(pre){const PB=pendBlds(),R=(S.rooms||[]).slice().sort((a,b)=>
   <label class="f">Campus building # <em>Optional. Same for every room in this building</em><input class="t" id="rmC" value="${h(bldNum(p.b||''))}" autocomplete="off" placeholder="e.g. P12"></label>
   <label class="f">Room number<input class="t" id="rmN" value="${h(p.n||'')}" autocomplete="off" placeholder="e.g. 2008"></label>
   <label class="f">Room type${typeSel(p.t||'storage','id="rmT"')}</label>
-  <label class="f">Name <em>Optional. Leave blank for “AV Storage Room 2008”</em><input class="t" id="rmM" value="${h(p.m||'')}" autocomplete="off" placeholder="e.g. Shore Family Forum"></label></div>
+  <label class="f">Name <em>Optional. Leave blank for “AV Storage Room P12-2008”. A name shows with the number, like “Shore Family Forum (P12-2008)”</em><input class="t" id="rmM" value="${h(p.m||'')}" autocomplete="off" placeholder="e.g. Shore Family Forum"></label></div>
   <p class="note" id="rmPrev" style="margin:8px 0 0"></p><p class="note" id="rmMsg" role="alert" style="color:var(--red);font-weight:600;margin:4px 0 0"></p>
   <div class="actions" style="margin-top:6px">${p.edit?'<button type="button" class="btn ghost" id="rmCancel">Cancel</button>':''}<button class="btn">${p.edit?'Save room':'Add room'}</button></div></form>
  ${PB.length?`<h4 style="margin:18px 0 4px">New buildings waiting for review (${PB.length})</h4>
@@ -1657,7 +1657,7 @@ function openRooms(pre){const PB=pendBlds(),R=(S.rooms||[]).slice().sort((a,b)=>
  <h4 style="margin:18px 0 4px">Buildings (${okBlds().length})</h4><p class="note" style="margin:0 0 6px">The campus building number shows in front of every room number in that building, like “AV Storage Room P12-2008”. Techs can type either 2008 or P12-2008.</p>
  ${okBlds().map(x=>`<div class="ar"><span class="grow"><b>${h(x)}</b><small>${bldNum(x)?'Campus building # '+h(bldNum(x)):'No campus building # yet'}</small></span><span class="mb" style="gap:6px"><input class="t" data-bn="${h(x)}" value="${h(bldNum(x))}" placeholder="e.g. P12" autocomplete="off" style="width:90px;min-height:36px"><button type="button" class="mbt" data-bs="${h(x)}">Save</button></span></div>`).join('')}
  <h4 style="margin:18px 0 4px">Rooms on the list (${R.length})</h4>${R.length?R.map(x=>`<div class="ar"><span class="grow"><b>${h(x.bld)} · ${h(rmName(x))}</b><small>${h(rtLabel(x.type))} · room ${h(rmNum(x))} · ${cnt(x)} item${cnt(x)===1?'':'s'}</small></span><span class="mb"><button type="button" class="mbt" data-re="${h(x.id)}">Edit</button><button type="button" class="mbt" data-rx="${h(x.id)}">Remove</button></span></div>`).join(''):'<p class="note">No rooms yet. Add the first one above, or use “Add as room” on the rooms already in use.</p>'}`);
- const prev=()=>{const n=$('#rmN',b).value.trim().replace(/^#/,''),t=$('#rmT',b).value,m=$('#rmM',b).value.trim(),bv=$('#rmB',b).value.trim();const cn=$('#rmC',b).value.trim().toUpperCase();$('#rmPrev',b).textContent=n?'Shows as: '+(bv&&bv!=='__add'?bv:'Building')+' · '+(m||rtPrefix(t)+' '+(cn?cn+'-':'')+n):''};
+ const prev=()=>{const n=$('#rmN',b).value.trim().replace(/^#/,''),t=$('#rmT',b).value,m=$('#rmM',b).value.trim(),bv=$('#rmB',b).value.trim();const cn=$('#rmC',b).value.trim().toUpperCase();$('#rmPrev',b).textContent=n?'Shows as: '+(bv&&bv!=='__add'?bv:'Building')+' · '+(m?m+(cn?' ('+cn+'-'+n+')':''):rtPrefix(t)+' '+(cn?cn+'-':'')+n):''};
  let cDirty=false;$('#rmC',b).addEventListener('input',()=>cDirty=true);$('#rmF',b).addEventListener('change',e=>{if(e.target.id==='rmB'&&!cDirty)$('#rmC',b).value=bldNum(e.target.value)});$('#rmF',b).addEventListener('input',e=>{if(e.target.id==='rmB'&&!cDirty&&e.target.tagName==='SELECT')$('#rmC',b).value=bldNum(e.target.value);prev()});$('#rmF',b).addEventListener('change',prev);prev();
  if($('#rmCancel',b))$('#rmCancel',b).onclick=()=>openRooms();
  $('#rmF',b).onsubmit=async e=>{e.preventDefault();const bl=$('#rmB',b).value.trim().replace(/^__add$/,''),n=$('#rmN',b).value.trim().replace(/^#/,''),t=$('#rmT',b).value,m=$('#rmM',b).value.trim();
