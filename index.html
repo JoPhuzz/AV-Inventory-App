@@ -269,6 +269,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
  <div class="panel">
   <label class="search"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
    <input id="q" type="search" placeholder="Search make, model, serial, type or location" autocomplete="off" aria-label="Search inventory"></label>
+  <select class="t" id="areaF" hidden aria-label="Filter by area" style="margin-top:8px;max-width:260px"></select>
   <div class="bar"><div class="chips" id="chips"></div>
    <div class="seg" role="group" aria-label="Group by"><button data-g="loc" class="on">By location</button><button data-g="type">By item type</button></div></div>
   <div id="invList"></div>
@@ -309,7 +310,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
     <label class="f" id="kitSelWrap" hidden style="margin-bottom:12px">Part of a kit or road case? <em>Items in a kit take the kit's location</em><select class="t" id="fKit"><option value="">No, it's on its own</option></select></label>
     <p class="note" id="kitLocNote" hidden style="margin:0"></p>
     <div class="grid" id="locGrid"><label class="f">Building<input class="t" id="fBld" list="bldList" autocomplete="off" placeholder="e.g. AHSB"></label>
-    <label class="f">Storage / room #<input class="t" id="fRoom" autocomplete="off" placeholder="e.g. AV Storage #2202"></label></div>
+    <label class="f">Storage / room #<input class="t" id="fRoom" autocomplete="off" list="roomList" placeholder="Room number, e.g. 2008"><datalist id="roomList"></datalist><small id="roomHint" style="display:block;margin-top:4px;font-weight:600"></small></label></div>
     <datalist id="bldList"></datalist></fieldset>
    <fieldset class="full"><legend>Pictures</legend>
     <label class="na" style="display:inline-flex;margin-bottom:12px"><input type="checkbox" id="fNoTag"> This item has no manufacturer tag</label>
@@ -436,6 +437,15 @@ const KIT='Kit / Road Case';
 const kitOf=it=>it&&it.kitId?S.items.find(x=>x.id===it.kitId&&x.type===KIT)||null:null;
 const kitsAll=()=>S.items.filter(i=>i.type===KIT&&!i.retired).sort((a,b)=>cmp(a.kitName,b.kitName));
 const padTag=v=>{const d=String(v||'').replace(/\D/g,'');return!d||d.length>6?'':d.padStart(6,'0')};
+const ROOM_TYPES=[['storage','AV Storage','AV Storage Room'],['class','Classroom','Classroom'],['conf','Conference Room','Conference Room'],['event','Event Space','Event Space'],['office','Office','Office'],['other','Other','Room']];
+const rtLabel=k=>(ROOM_TYPES.find(x=>x[0]===k)||[,'Other'])[1],rtPrefix=k=>(ROOM_TYPES.find(x=>x[0]===k)||[,,'Room'])[2];
+const rmKey=(b,r)=>norm(b)+'|'+norm(String(r||'').replace(/^#/,''));
+const findRoom=(b,r)=>b&&r?(S.rooms||[]).find(x=>rmKey(x.bld,x.num)===rmKey(b,r))||null:null;
+const rmName=R=>R.name||(rtPrefix(R.type)+' '+R.num);
+const rmL=(b,r)=>{const R=findRoom(b,r);return R?rmName(R):r||''};
+const locL=it=>[it.building,rmL(it.building,it.room)].filter(Boolean).join(' · ');
+const roomTypeOf=it=>{const R=findRoom(it.building,it.room);return R?R.type:''};
+const unlisted=it=>!!(S.rooms&&S.rooms.length&&it.building&&it.room&&!it.retired&&!findRoom(it.building,it.room));
 const MNA_TYPES=['Lectern','Microphone Accessory','Event Supplies','Tool'];
 const isCounted=it=>!!it&&(it.type==='Cable'||(it.type!==KIT&&!!it.serialNA&&!!it.noAvTag));
 const pullDays=it=>it.pulled?Math.floor((Date.now()-it.pulled.at)/864e5):0;
@@ -445,7 +455,7 @@ function nm(it){if(it.type===KIT)return it.kitName||'Unnamed kit';if(it.make&&!i
 const lenStr=it=>it.length?it.length+' '+(it.lengthUnit||'ft'):'';
 const BLDS=['AHSB','ED2N','NAC','Fitzsimons'];
 const SLOTS=[['front','Front'],['back','Back'],['itemtag','Item tag + serial #'],['serialpic','Serial #'],['tag','CU asset tag']];
-const FIELDS=[['type','Item type'],['make','Make'],['model','Model'],['serial','Serial number'],['assetTag','CU asset tag'],['avTag','AV tag'],['powerFor','Power supply for'],['kit','Kit'],['qty','Quantity'],['subtype','Accessory / kind of item'],['length','Length'],['condition','Condition'],['issue',"What's wrong"],['description','Description'],['building','Building'],['room','Storage / room #'],['photos','Photo links'],['createdAt','Date logged'],['createdBy','Logged by']];
+const FIELDS=[['type','Item type'],['make','Make'],['model','Model'],['serial','Serial number'],['assetTag','CU asset tag'],['avTag','AV tag'],['roomName','Room name'],['roomType','Room type'],['powerFor','Power supply for'],['kit','Kit'],['qty','Quantity'],['subtype','Accessory / kind of item'],['length','Length'],['condition','Condition'],['issue',"What's wrong"],['description','Description'],['building','Building'],['room','Storage / room #'],['photos','Photo links'],['createdAt','Date logged'],['createdBy','Logged by']];
 const A=(id,cat,sub,home,name,o={})=>({id,cat,sub,home,name,homeLabel:o.hl||'Home',detail:o.d||''});
 const ANC={hl:'Home/Charging',d:'2 microphones, 2 speaker stands, 2 microphone stands'};
 const CHECKS=[
@@ -487,7 +497,7 @@ function openOv(title,html){stopScan();stopCam();$('#ovTitle').textContent=title
 function closeOv(){stopScan();stopCam();$('#ov').hidden=true;document.body.style.overflow='';NAV.length=0;OVCUR=null;navBtn()}
 /* back navigation inside the overlay: tools opened from the dashboard (or from each other) stack, Back returns, × closes all */
 const NAV=[];let OVCUR=null,NAVBACK=false;
-const NAV_LBL={openAdmin:'Dashboard',openActivity:'Activity',openSubs:'Review',openSugs:'Suggestions',openAuditAdmin:'Audit',openTagSheets:'Tags',openImport:'Import',openStorage:'Storage',openTeam:'Team',openExport:'Export'};
+const NAV_LBL={openRooms:'Rooms',openAdmin:'Dashboard',openActivity:'Activity',openSubs:'Review',openSugs:'Suggestions',openAuditAdmin:'Audit',openTagSheets:'Tags',openImport:'Import',openStorage:'Storage',openTeam:'Team',openExport:'Export'};
 function navBtn(){const bk=$('#ovBack');if(!bk)return;const p=NAV[NAV.length-1];bk.hidden=!p;if(p)bk.textContent='‹ '+(NAV_LBL[p.name]||'Back')}
 function navBack(){const p=NAV.pop();if(!p){closeOv();return}NAVBACK=true;try{p.fn()}finally{NAVBACK=false}}
 function navDone(){NAV.length?navBack():closeOv()}
@@ -537,6 +547,8 @@ const ST={
   async getTeam(){const d=await db.doc('config/team').get();return d.exists?d.data().list:[]},
   setTeam:l=>db.doc('config/team').set({list:l}),
   async saveItems(recs){for(const r of recs)await db.collection('items').doc(r.id).set(r);recs.forEach(r=>{const i=S.items.findIndex(x=>x.id===r.id);i>=0?S.items[i]=r:S.items.push(r)});renderInv()},
+  async getRooms(){const d=await db.doc('config/rooms').get();return d.exists?d.data().list||[]:[]},
+  async roomsMutate(fn){const d=await db.doc('config/rooms').get(),l=fn(d.exists?d.data().list||[]:[]);await db.doc('config/rooms').set({list:l});return l},
   async getAudits(){const d=await db.doc('config/audits').get();return d.exists?d.data().list||[]:[]},
   async auditMutate(fn){const d=await db.doc('config/audits').get(),l=fn(JSON.parse(JSON.stringify(d.exists?d.data().list||[]:[])));await db.doc('config/audits').set({list:l});return l},
   async getSugs(){const d=await db.doc('config/suggestions').get();return d.exists?d.data().list||[]:[]},
@@ -559,6 +571,8 @@ const ST={
   async saveItems(recs,msg){S.items=await G.mutate(P.items,[],a=>{recs.forEach(rec=>{const i=a.findIndex(x=>x.id===rec.id);i>=0?a[i]=rec:a.push(rec)});return a},msg||'Update items');renderInv()},
   async getTags(){return(await G.read('data/tags.json',{next:1})).data},
   async getAudits(){return(await G.read('data/audits.json',[])).data},
+  async getRooms(){return(await G.read('data/rooms.json',[])).data},
+  roomsMutate:(fn,msg)=>G.mutate('data/rooms.json',[],fn,msg||'Rooms'),
   async getSugs(){return(await G.read('data/suggestions.json',[])).data},
   sugMutate:(fn,msg)=>G.mutate('data/suggestions.json',[],fn,msg||'Suggestions'),
   auditMutate:(fn,msg)=>G.mutate('data/audits.json',[],fn,msg||'Audit'),
@@ -580,7 +594,7 @@ async function initClaude(){
  db.collection('items').onSnapshot(s=>{S.items=s.docs.map(d=>({...d.data(),id:d.id}));S.ready=true;if(!s.metadata.fromCache&&!S.loaded){S.loaded=true;clearTimeout(tm);setMode('Shared database · live')}renderInv()},
   e=>{clearTimeout(tm);setMode(e.code==='revoked'?'Access changed':'Couldn\'t load data','warn')});
  db.collection('weeklogs').orderBy('at','desc').limit(1000).onSnapshot(s=>{S.logs=s.docs.map(d=>({...d.data(),id:d.id}))},()=>{});
- loadTeam();loadAudits();
+ loadTeam();loadAudits();loadRooms();
  db.collection('status').onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());S.status=m;renderChecks(false)},()=>{});
 }
 
@@ -593,7 +607,7 @@ async function initGitHub(){
 async function loadGitHub(){
  setMode('Loading from GitHub…','');
  try{const[a,b,c]=await Promise.all([G.read(P.items,[]),G.read(P.logs,[]),G.read(P.status,{})]);
-  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;setMode('Connected');renderAll();loadTeam();loadAudits()}
+  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;setMode('Connected');renderAll();loadTeam();loadAudits();loadRooms()}
  catch(e){const bad=/ 40[13] /.test(e.message);setMode(bad?'Access token not working':'Can\'t reach GitHub','warn');toast(bad?'The access token is wrong or has expired. Tap Access token at the bottom of Weekly checks to enter a new one.':'Couldn\'t load the inventory. Check the connection, then tap Refresh.');S.ready=false;renderAll()}
 }
 function openSettings(paste){
@@ -637,7 +651,7 @@ $('#ghBtn').onclick=openSettings;$('#refreshBtn').onclick=loadGitHub;
 
 /* ---------- inventory log ---------- */
 function filtered(){const toks=norm(S.q).split(' ').filter(Boolean);
- return S.items.filter(it=>{if(S.type&&it.type!==S.type)return false;if(!!it.retired!==!!S.ret)return false;if(S.nd&&!it.needsDetails)return false;if(S.attn&&!needsAttn(it))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue,it.createdBy,lenStr(it),it.powerFor,it.kitName,(kitOf(it)||{}).kitName,it.avTag,it.avTag?'AV'+it.avTag:'',it.noAvTag?'no tag':''].join(' '));return toks.every(t=>hay.includes(t))})}
+ return S.items.filter(it=>{if(S.type&&it.type!==S.type)return false;if(!!it.retired!==!!S.ret)return false;if(S.area&&(S.area==='unlisted'?!unlisted(it):roomTypeOf(it)!==S.area))return false;if(S.nd&&!it.needsDetails)return false;if(S.attn&&!needsAttn(it))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue,it.createdBy,lenStr(it),rmL(it.building,it.room),rtLabel(roomTypeOf(it)),it.powerFor,it.kitName,(kitOf(it)||{}).kitName,it.avTag,it.avTag?'AV'+it.avTag:'',it.noAvTag?'no tag':''].join(' '));return toks.every(t=>hay.includes(t))})}
 const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
 function itemRow(it){const n=SLOTS.filter(([k])=>it.photos&&it.photos[k]).length,k=kitOf(it),mem=it.type===KIT?S.items.filter(m=>m.kitId===it.id).length:0,cnt=it.type===KIT?(it.contents||[]).reduce((a,c)=>a+(+c.qty||0),0):0;
  const sub=it.type===KIT?[mem+' tracked item'+(mem===1?'':'s'),cnt?cnt+' counted':'',it.description].filter(Boolean).join(' · '):[(it.make||it.model)?it.subtype:'',it.powerFor?'For '+it.powerFor:'',k?'In '+(k.kitName||'kit'):'',it.description].filter(Boolean).join(' · ');
@@ -651,6 +665,7 @@ function renderInv(){
  const counts={},AC=S.items.filter(i=>!i.retired),nRet=S.items.length-AC.length;if(!nRet)S.ret=false;(S.ret?S.items.filter(i=>i.retired):AC).forEach(i=>counts[i.type]=(counts[i.type]||0)+1);
  const extra=Object.keys(counts).filter(t=>!TYPES.includes(t));
  const nBad=AC.filter(needsAttn).length,nND=AC.filter(i=>i.needsDetails).length;if(!nND)S.nd=false;
+ {const sel=$('#areaF');if(sel){const has=(S.rooms||[]).length;sel.hidden=!has;if(has){const nU=AC.filter(unlisted).length;sel.innerHTML='<option value="">All areas</option>'+ROOM_TYPES.map(([k,l])=>`<option value="${k}">${l==='AV Storage'?'AV Storage':l+'s'}</option>`).join('')+(nU?`<option value="unlisted">Unlisted rooms (${nU})</option>`:'');sel.value=S.area||''}}}
  $('#chips').innerHTML=(nND&&!S.ret?`<button class="chip ${S.nd?'on':''}" data-nd="1">Needs details<b>${nND}</b></button>`:'')+(nRet?`<button class="chip ${S.ret?'on':''}" data-ret="1">${S.ret?'Showing retired':'Retired'}<b>${nRet}</b></button>`:'')+(nBad&&!S.ret?`<button class="chip attn ${S.attn?'on':''}" data-attn="1">Needs attention<b>${nBad}</b></button>`:'')+`<button class="chip ${S.type?'':'on'}" data-type="">All <b>${S.ret?nRet:AC.length}</b></button>`+[...TYPEGROUPS,...(extra.length?[['Other types',extra]]:[])].map(([g,l])=>{const c=l.filter(t=>counts[t]);return c.length?`<span class="chipg">${h(g)}</span>`+c.map(t=>`<button class="chip ${S.type===t?'on':''}" data-type="${h(t)}">${h(t)}<b>${counts[t]}</b></button>`).join(''):''}).join('');
  const L=$('#invList');
  if(!S.ready){$('#invCount').textContent=S.mode==='github'&&!G.cfg?'Enter the access token to load the inventory':'Loading…';L.innerHTML=`<div class="empty"><b>${S.mode==='github'&&!G.cfg?'Not connected yet':'Loading inventory…'}</b>${S.mode==='github'&&!G.cfg?'Tap Access token at the bottom of Weekly checks and paste your token.':''}</div>`;return}
@@ -662,11 +677,12 @@ function renderInv(){
  let out='';
  if(S.group==='loc'){const by={};list.forEach(i=>{const b=i.building||'No building';(by[b]=by[b]||{});const r=i.room||'No room';(by[b][r]=by[b][r]||[]).push(i)});
   Object.keys(by).sort(cmp).forEach(b=>{const rooms=by[b],n=Object.values(rooms).flat().length;
-   out+=`<section class="grp"><h3>${h(b)} <span>${n} item${n===1?'':'s'}</span></h3>`+Object.keys(rooms).sort(cmp).map(r=>`<h4>${h(r)} <span>${rooms[r].length}</span></h4>`+grpRows(rooms[r].sort((x,y)=>cmp(x.type,y.type)||cmp(x.make,y.make)),itemRow)).join('')+'</section>'})}
+   out+=`<section class="grp"><h3>${h(b)} <span>${n} item${n===1?'':'s'}</span></h3>`+Object.keys(rooms).sort(cmp).map(r=>`<h4>${h(rmL(b,r))}${roomTypeOf(rooms[r][0])?` <em style="font-style:normal;font-weight:500;color:var(--mute);font-size:12px">${h(rtLabel(roomTypeOf(rooms[r][0])))}</em>`:''}${unlisted(rooms[r][0])?' <span class="flag amb">Unlisted room</span>':''} <span>${rooms[r].length}</span></h4>`+grpRows(rooms[r].sort((x,y)=>cmp(x.type,y.type)||cmp(x.make,y.make)),itemRow)).join('')+'</section>'})}
  else{const by={};list.forEach(i=>(by[i.type]=by[i.type]||[]).push(i));
-  Object.keys(by).sort((a,b)=>(TYPES.indexOf(a)+99)%99-(TYPES.indexOf(b)+99)%99||cmp(a,b)).forEach(t=>{out+=`<section class="grp"><h3>${h(t)} <span>${by[t].length}</span></h3>`+grpRows(by[t].sort((x,y)=>cmp(x.building,y.building)||cmp(x.room,y.room)),it=>itemRow(it).replace('<span class="tb">'+h(it.type)+'</span>',`<span class="tb">${h([it.building,it.room].filter(Boolean).join(' · ')||'No location')}</span>`))+'</section>'})}
+  Object.keys(by).sort((a,b)=>(TYPES.indexOf(a)+99)%99-(TYPES.indexOf(b)+99)%99||cmp(a,b)).forEach(t=>{out+=`<section class="grp"><h3>${h(t)} <span>${by[t].length}</span></h3>`+grpRows(by[t].sort((x,y)=>cmp(x.building,y.building)||cmp(x.room,y.room)),it=>itemRow(it).replace('<span class="tb">'+h(it.type)+'</span>',`<span class="tb">${h(locL(it)||'No location')}</span>`))+'</section>'})}
  L.innerHTML=out;fillKits();syncKitUI();try{renderAudit()}catch(e){}
 }
+$('#areaF').addEventListener('change',e=>{S.area=e.target.value;renderInv()});
 $('#q').addEventListener('input',e=>{S.q=e.target.value;renderInv()});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.nd){S.nd=!S.nd}else if(b.dataset.ret){S.ret=!S.ret;S.type='';S.attn=false;S.nd=false}else if(b.dataset.attn)S.attn=!S.attn;else S.type=b.dataset.type;renderInv()});
 $$('.seg button').forEach(b=>b.onclick=()=>{S.group=b.dataset.g;$$('.seg button').forEach(x=>x.classList.toggle('on',x===b));renderInv()});
@@ -677,7 +693,7 @@ async function photoSrc(p){if(!p)throw 0;if(p.path){if(!G.cfg)throw 0;if(PH.has(
  const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/'))return u;throw 0}
 async function ghImg(path,el){try{const u=await photoSrc({path});el.innerHTML='';const i=new Image();i.alt='';i.src=u;el.append(i)}catch(e){el.textContent='Preview unavailable'}}
 function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
- const kt=kitOf(it);const rows=[['Item type',it.type],['Kit / case name',it.kitName],['Part of kit',kt?kt.kitName:''],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Length',lenStr(it)],['Mic clip',it.clip?it.clip+' clip':''],['Power supply for',it.powerFor||''],['How many',isCounted(it)?String(it.qty||1):''],['AV tag',it.avTag?'AV '+it.avTag:it.noAvTag?"Can't be tagged: "+(it.noAvTagReason||''):it.type==='Cable'?'':'Not linked yet'],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.makeNA?'N/A':it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room],['Logged',it.createdAt?fmtDT(it.createdAt)+(it.createdBy?' by '+it.createdBy:''):''],['Last edited',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt)+(it.updatedBy?' by '+it.updatedBy:''):'']].filter(r=>r[1]&&!(it.type===KIT&&['Make','Model','Serial number','Manufacturer tag'].includes(r[0])));
+ const kt=kitOf(it);const rows=[['Item type',it.type],['Kit / case name',it.kitName],['Part of kit',kt?kt.kitName:''],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Length',lenStr(it)],['Mic clip',it.clip?it.clip+' clip':''],['Power supply for',it.powerFor||''],['How many',isCounted(it)?String(it.qty||1):''],['AV tag',it.avTag?'AV '+it.avTag:it.noAvTag?"Can't be tagged: "+(it.noAvTagReason||''):it.type==='Cable'?'':'Not linked yet'],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.makeNA?'N/A':it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room?(findRoom(it.building,it.room)?rmL(it.building,it.room)+' ('+rtLabel(roomTypeOf(it))+')':it.room+(unlisted(it)?' · not on the room list yet':'')):''],['Logged',it.createdAt?fmtDT(it.createdAt)+(it.createdBy?' by '+it.createdBy:''):''],['Last edited',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt)+(it.updatedBy?' by '+it.updatedBy:''):'']].filter(r=>r[1]&&!(it.type===KIT&&['Make','Model','Serial number','Manufacturer tag'].includes(r[0])));
  const b=openOv(nm(it)+(it.retired?' (retired)':''),`${it.needsDetails?`<p class="warnt" style="margin-top:0">Imported from the old inventory${it.imported&&it.imported.src?' ('+h(it.imported.src)+')':''}. Tap Edit to check it, add photos and fill in what's missing.</p>`:''}${it.retired?`<p class="warnt" style="margin-top:0">Retired ${h(fmtDT(it.retired.at))} by ${h(it.retired.by||'?')}: ${h(it.retired.reason||'')}${it.retired.note?' · '+h(it.retired.note):''}</p>`:''}<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
  <div class="pics">${SLOTS.filter(([k])=>(k!=='itemtag'||(!it.noItemTag&&it.type!==KIT))&&(k!=='serialpic'||(it.photos&&it.photos.serialpic))&&(k!=='tag'||it.cuTag||(it.photos&&it.photos.tag))).map(([k,l])=>{if(k==='itemtag'&&it.photos&&it.photos.serialpic)l='Item tag';const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
  <div id="itExtra">${extraHTML(it)}</div>${histHTML(it)}<div class="actions" id="itAct">${it.retired?'<button class="link" id="itDel" style="margin-right:auto">Delete (only for mistakes)</button><button class="btn" id="itBack">Bring back</button>':'<button class="btn del" id="itRet">Retire</button>'+(it.type!==KIT&&!isCounted(it)?'<button class="btn ghost" id="itDup">Log another like this</button>':'')+'<button class="btn" id="itEdit">Edit</button>'}</div>`);
@@ -730,7 +746,7 @@ function openExport(){
   const rows=list.map(it=>{const o={};f.forEach(k=>{const L=FIELDS.find(x=>x[0]===k)[1];
    if(k==='photos')SLOTS.forEach(([s,l])=>{const p=it.photos&&it.photos[s];o['Photo – '+l]=s==='itemtag'&&it.noItemTag?'No tag':!p?'':p.path?'View in app':photoLink(p)});
    else if(k==='createdAt')o[L]=it.createdAt?new Date(it.createdAt).toLocaleString():'';
-   else if(k==='serial')o[L]=it.serialNA?'N/A':it.serial||'';else if(k==='model')o[L]=it.modelNA?'N/A':it.model||'';else if(k==='make')o[L]=it.makeNA?'N/A':it.make||'';else if(k==='length')o[L]=lenStr(it);else if(k==='condition')o[L]=condL(it.condition);else if(k==='avTag')o[L]=it.avTag?'AV '+it.avTag:it.noAvTag?"Can't tag: "+(it.noAvTagReason||''):'';else if(k==='kit')o[L]=it.type===KIT?(it.kitName||'')+' (the case)':(kitOf(it)||{}).kitName||'';else if(k==='qty')o[L]=isCounted(it)?(+it.qty||1):1;else if(k==='type'&&it.type===KIT)o[L]=KIT;else o[L]=it[k]||''});return o});
+   else if(k==='serial')o[L]=it.serialNA?'N/A':it.serial||'';else if(k==='model')o[L]=it.modelNA?'N/A':it.model||'';else if(k==='make')o[L]=it.makeNA?'N/A':it.make||'';else if(k==='length')o[L]=lenStr(it);else if(k==='condition')o[L]=condL(it.condition);else if(k==='roomName')o[L]=rmL(it.building,it.room);else if(k==='roomType')o[L]=findRoom(it.building,it.room)?rtLabel(roomTypeOf(it)):'';else if(k==='avTag')o[L]=it.avTag?'AV '+it.avTag:it.noAvTag?"Can't tag: "+(it.noAvTagReason||''):'';else if(k==='kit')o[L]=it.type===KIT?(it.kitName||'')+' (the case)':(kitOf(it)||{}).kitName||'';else if(k==='qty')o[L]=isCounted(it)?(+it.qty||1):1;else if(k==='type'&&it.type===KIT)o[L]=KIT;else o[L]=it[k]||''});return o});
   list.filter(i=>i.type===KIT).forEach(kt=>(kt.contents||[]).forEach(c=>{const o={};f.forEach(k=>{const L=FIELDS.find(x=>x[0]===k)[1];if(k==='photos')SLOTS.forEach(([,l])=>o['Photo – '+l]='');else o[L]=k==='type'?'Counted in kit':k==='description'?c.what:k==='qty'?(+c.qty||0):k==='kit'?kt.kitName||'':k==='building'?kt.building||'':k==='room'?kt.room||'':''});rows.push(o)}));
   const name='AV-Inventory-'+new Date().toISOString().slice(0,10);let blob,fn;
   if(window.XLSX){const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]||{}).map(k=>({wch:Math.min(48,Math.max(k.length,...rows.map(r=>String(r[k]).length))+2)}));
@@ -741,6 +757,10 @@ function openExport(){
 
 /* ---------- input items ---------- */
 $('#fType').insertAdjacentHTML('beforeend',TYPEGROUPS.map(([g,l])=>`<optgroup label="${h(g)}">${l.map(t=>`<option value="${h(t)}">${h(t)}</option>`).join('')}</optgroup>`).join(''));
+function fillRooms(){const b=$('#fBld').value;$('#roomList').innerHTML=(S.rooms||[]).filter(x=>!b||norm(x.bld)===norm(b)).sort((x,y)=>cmp(x.num,y.num)).map(x=>`<option value="${h(x.num)}">${h(rmName(x))}</option>`).join('')}
+function roomHint(){const el=$('#roomHint');if(!el)return;const b=$('#fBld').value.trim(),r=$('#fRoom').value.trim();if(!r||!(S.rooms||[]).length){el.textContent='';return}const R=findRoom(b,r);
+ el.textContent=R?'✓ '+rmName(R)+' · '+rtLabel(R.type):b?'Not on the room list yet. It will save, and an admin will be asked to add it.':'Pick the building first.';el.style.color=R?'#3fae6a':'#e0a43a'}
+$('#fBld').addEventListener('input',()=>{fillRooms();roomHint()});$('#fRoom').addEventListener('input',roomHint);
 function fillBlds(){$('#bldList').innerHTML=[...new Set([...BLDS,...S.items.map(i=>i.building).filter(Boolean)])].sort(cmp).map(b=>`<option value="${h(b)}">`).join('')}
 const needSerPic=()=>$('#fType').value!==KIT&&!$('#fNA').checked&&($('#fNoTag').checked?!!$('#fSerial').value.trim():$('#fSerDiff').checked);
 const activeSlots=()=>SLOTS.filter(([k])=>(k!=='itemtag'||(!$('#fNoTag').checked&&$('#fType').value!==KIT))&&(k!=='serialpic'||needSerPic())&&(k!=='tag'||($('#fCU').checked&&$('#fCUTag').value.trim())));
@@ -786,7 +806,7 @@ $('#fSub').addEventListener('change',()=>{const n=$('#fSub').value==='__new';$('
 function subValue(t){if(!subLabel(t))return'';let v=$('#fSub').value==='__new'?$('#fSubNew').value.trim():$('#fSub').value;const same=subOptions(t).find(o=>norm(o)===norm(v));return same||v}
 function formRec0(){const t=$('#fType').value.trim(),ty=TYPES.find(x=>norm(x)===norm(t)||norm(x).replace(/\./g,'')===norm(t).replace(/\./g,''));
  return{type:ty||t,typeOk:!!ty,subtype:subValue(ty||t),makeNA:['Cable',...MNA_TYPES].includes($('#fType').value)&&$('#fMakeNA').checked,make:$('#fType').value==='Cable'&&$('#fMakeNA').checked?'':$('#fMake').value.trim(),modelNA:$('#fModelNA').checked,model:$('#fModelNA').checked?'':$('#fModel').value.trim(),serialNA:$('#fNA').checked,serial:$('#fNA').checked?'':$('#fSerial').value.trim(),noItemTag:$('#fNoTag').checked,cuTag:$('#fCU').checked,assetTag:$('#fCU').checked?$('#fCUTag').value.trim():'',description:$('#fDesc').value.trim(),length:$('#fType').value==='Cable'?$('#fLen').value.trim().replace(/[^0-9.]/g,''):'',lengthUnit:$('#fType').value==='Cable'?$('#fLenU').value:'',condition:$('#fCond').value,issue:BADC.includes($('#fCond').value)?$('#fIssue').value.trim():'',building:$('#fBld').value.trim(),room:$('#fRoom').value.trim()}}
-function formRec(){const r=formRec0();r.powerFor=r.type==='Power Supply'?$('#fPwr').value.trim():'';r.clip=r.type==='Microphone Accessory'&&isComplete(r.subtype)?$('#fClip').value:'';r.serialSeparate=!$('#fNoTag').checked&&$('#fSerDiff').checked&&!$('#fNA').checked;const t=r.type,k=t!==KIT&&t!=='Cable'?S.items.find(i=>i.id===$('#fKit').value&&i.type===KIT):null;
+function formRec(){const r=formRec0();if(r.room){const R=findRoom(r.building,r.room);if(R){r.building=R.bld;r.room=R.num}}r.powerFor=r.type==='Power Supply'?$('#fPwr').value.trim():'';r.clip=r.type==='Microphone Accessory'&&isComplete(r.subtype)?$('#fClip').value:'';r.serialSeparate=!$('#fNoTag').checked&&$('#fSerDiff').checked&&!$('#fNA').checked;const t=r.type,k=t!==KIT&&t!=='Cable'?S.items.find(i=>i.id===$('#fKit').value&&i.type===KIT):null;
  r.kitName=t===KIT?$('#fKitName').value.trim():'';if(t===KIT)Object.assign(r,{make:'',makeNA:false,model:'',modelNA:false,serial:'',serialNA:true,noItemTag:true});r.kitId=k?k.id:'';if(k){r.building=k.building||'';r.room=k.room||''}
  const raw=$('#fAV').value.trim().replace(/^AV\s*/i,'');r.noAvTag=t!=='Cable'&&$('#fNoAV').checked;r.noAvTagReason=r.noAvTag?$('#fNoAVWhy').value.trim():'';
  r.avTag=t==='Cable'||r.noAvTag?'':padTag(raw);r.avBad=!!raw&&t!=='Cable'&&!r.noAvTag&&!/^\d{1,6}$/.test(raw);{const q=parseInt($('#fQty').value,10);r.qty=isCounted(r)?(q>0?q:0):''};return r}
@@ -823,7 +843,7 @@ $('#fSubNew').addEventListener('input',subHint);$('#fSub').addEventListener('cha
 let dupT;function checkDup(){clearTimeout(dupT);dupT=setTimeout(()=>{const r=formRec();showDup(dupFor(r),r)},250)}
 $('#fCUTag').addEventListener('input',syncShots);
 ['fSub','fLenU','fKit'].forEach(id=>$('#'+id).addEventListener('change',checkDup));
-function fillKits(keep){const cur=keep!==undefined?keep:$('#fKit').value,ks=kitsAll();$('#fKit').innerHTML='<option value="">No, it\'s on its own</option>'+ks.map(k=>`<option value="${h(k.id)}">${h(k.kitName||'Unnamed kit')}${k.room?' · '+h(k.room):''}</option>`).join('');$('#fKit').value=ks.some(k=>k.id===cur)?cur:''}
+function fillKits(keep){const cur=keep!==undefined?keep:$('#fKit').value,ks=kitsAll();$('#fKit').innerHTML='<option value="">No, it\'s on its own</option>'+ks.map(k=>`<option value="${h(k.id)}">${h(k.kitName||'Unnamed kit')}${k.room?' · '+h(rmL(k.building,k.room)):''}</option>`).join('');$('#fKit').value=ks.some(k=>k.id===cur)?cur:''}
 function syncSerUI(){const show=$('#fType').value!==KIT&&!$('#fNA').checked&&!$('#fNoTag').checked;$('#serDiffW').style.display=show?'inline-flex':'none';if(!show&&!$('#fNoTag').checked)$('#fSerDiff').checked=false;syncShots()}
 ['fNA','fNoTag','fSerDiff'].forEach(i=>$('#'+i).addEventListener('change',syncSerUI));$('#fSerial').addEventListener('input',syncSerUI);
 const isComplete=v=>/^complete stand/i.test(v||'');const clipNote=c=>`Complete stand: pole, base and ${c.toLowerCase()} mic clip attached.`;
@@ -839,7 +859,7 @@ function countDefaults(){const t=$('#fType').value,v=subValue(t),m=COUNT_DEFAULT
 $('#fSub').addEventListener('change',()=>setTimeout(countDefaults));
 function syncKitUI(){const t=$('#fType').value,isK=t===KIT,cab=t==='Cable';$('#kitNameWrap').hidden=!isK;['makeW','modelW','serialW'].forEach(i=>$('#'+i).hidden=isK);$('#fNoTag').closest('label').style.display=isK?'none':'inline-flex';if(typeof syncSerUI==='function')syncSerUI();if(typeof syncShots==='function')syncShots();syncQty();$('#avWrap').hidden=cab;
  const ks=!!kitsAll().length&&!isK&&!cab;$('#kitSelWrap').hidden=!ks;if(!ks)$('#fKit').value='';const k=S.items.find(i=>i.id===$('#fKit').value);$('#locGrid').hidden=!!k;$('#kitLocNote').hidden=!k;
- if(k)$('#kitLocNote').textContent=`Location follows the kit: ${[k.building,k.room].filter(Boolean).join(' · ')||'not set yet'}. Change the kit's location to move everything in it.`}
+ if(k)$('#kitLocNote').textContent=`Location follows the kit: ${locL(k)||'not set yet'}. Change the kit's location to move everything in it.`}
 $('#fType').addEventListener('change',syncKitUI);$('#fKit').addEventListener('change',syncKitUI);
 function syncQty(){const on=$('#fType').value==='Cable'||($('#fType').value!==KIT&&$('#fNA').checked&&$('#fNoAV').checked);$('#qtyWrap').hidden=!on;$('#qtyLbl').textContent=$('#fType').value==='Cable'?'Identical cables in the same spot are logged once, with a count':'No serial number and no tag, so identical ones in the same spot are logged once, with a count'}
 $('#fNA').addEventListener('change',()=>{syncQty();checkDup()});
@@ -855,8 +875,8 @@ const descHint=()=>{$('#descHint').textContent=$('#fModelNA').checked?'Required 
 $('#fModelNA').onchange=()=>{const on=$('#fModelNA').checked;$('#fModel').disabled=on;if(on)$('#fModel').value='';descHint();checkDup()};
 $('#fMakeNA').onchange=()=>{const on=$('#fMakeNA').checked;$('#fMake').disabled=on;if(on)$('#fMake').value='';checkDup()};
 $('#fNA').onchange=()=>{$('#fSerial').disabled=$('#fNA').checked;if($('#fNA').checked)$('#fSerial').value='';checkDup()};
-function resetForm(){$('#itemForm').reset();$('#fMake').disabled=false;syncSub('');$('#fSerial').disabled=false;$('#fModel').disabled=false;descHint();syncCond();$('#cuWrap').hidden=true;Object.values(S.photos).forEach(p=>URL.revokeObjectURL(p.url));S.photos={};S.keep={};S.editing=null;$('#formTitle').textContent='Input items';$('#cancelEdit').hidden=true;$('#saveBtn').textContent='Save item';$('#dupMsg').hidden=true;$('#tyR').innerHTML='';S.subOk='';S.dupOk=false;$('#clipWrap').hidden=true;$('#pwrWrap').hidden=true;$('#subDup').hidden=true;$('#fAV').disabled=false;$('#fAVScan').disabled=false;$('#noAVWrap').hidden=true;$('#fQty').value='1';fillKits('');syncKitUI();renderShots()}
-function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};$('#fType').value=it.type||'';$('#fMake').value=it.make||'';$('#fMakeNA').checked=!!it.makeNA;$('#fMake').disabled=!!it.makeNA;$('#fModel').value=it.model||'';$('#fModelNA').checked=!!it.modelNA;$('#fModel').disabled=!!it.modelNA;descHint();$('#fNA').checked=!!it.serialNA;$('#fSerial').value=it.serialNA?'':it.serial||'';$('#fSerial').disabled=!!it.serialNA;$('#fDesc').value=it.description||'';$('#fLen').value=it.length||'';$('#fLenU').value=it.lengthUnit||'ft';$('#fCond').value=condL(it.condition);syncCond();$('#fIssue').value=it.issue||'';$('#fBld').value=it.building||'';$('#fRoom').value=it.room||'';
+function resetForm(){$('#itemForm').reset();$('#fMake').disabled=false;syncSub('');$('#fSerial').disabled=false;$('#fModel').disabled=false;descHint();syncCond();$('#cuWrap').hidden=true;Object.values(S.photos).forEach(p=>URL.revokeObjectURL(p.url));S.photos={};S.keep={};S.editing=null;$('#formTitle').textContent='Input items';$('#cancelEdit').hidden=true;$('#saveBtn').textContent='Save item';$('#dupMsg').hidden=true;$('#tyR').innerHTML='';S.subOk='';S.dupOk=false;$('#roomHint')&&($('#roomHint').textContent='');$('#clipWrap').hidden=true;$('#pwrWrap').hidden=true;$('#subDup').hidden=true;$('#fAV').disabled=false;$('#fAVScan').disabled=false;$('#noAVWrap').hidden=true;$('#fQty').value='1';fillKits('');syncKitUI();renderShots()}
+function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};$('#fType').value=it.type||'';$('#fMake').value=it.make||'';$('#fMakeNA').checked=!!it.makeNA;$('#fMake').disabled=!!it.makeNA;$('#fModel').value=it.model||'';$('#fModelNA').checked=!!it.modelNA;$('#fModel').disabled=!!it.modelNA;descHint();$('#fNA').checked=!!it.serialNA;$('#fSerial').value=it.serialNA?'':it.serial||'';$('#fSerial').disabled=!!it.serialNA;$('#fDesc').value=it.description||'';$('#fLen').value=it.length||'';$('#fLenU').value=it.lengthUnit||'ft';$('#fCond').value=condL(it.condition);syncCond();$('#fIssue').value=it.issue||'';$('#fBld').value=it.building||'';$('#fRoom').value=it.room||'';setTimeout(()=>{fillRooms();roomHint()});
  $('#fNoTag').checked=!!it.noItemTag;$('#fCU').checked=!!it.cuTag;$('#fCUTag').value=it.assetTag||'';$('#cuWrap').hidden=!it.cuTag;$('#formTitle').textContent='Edit item';$('#cancelEdit').hidden=false;$('#saveBtn').textContent='Save changes';syncSub(it.subtype||'');$('#fKitName').value=it.kitName||'';$('#fQty').value=it.qty||1;$('#fNoAV').checked=!!it.noAvTag;$('#fAV').value=it.avTag||'';$('#fAV').disabled=$('#fAVScan').disabled=!!it.noAvTag;$('#fNoAVWhy').value=it.noAvTagReason||'';$('#fSerDiff').checked=!!it.serialSeparate;$('#fClip').value=it.clip||'';$('#fPwr').value=it.powerFor||'';setTimeout(syncPwr);setTimeout(()=>{$('#clipWrap').hidden=!isComplete(it.subtype)});$('#noAVWrap').hidden=!it.noAvTag;fillKits(it.kitId||'');syncKitUI();renderShots();showTab('input');scrollTo(0,0)}
 $('#cancelEdit').onclick=resetForm;$('#clearForm').onclick=resetForm;
 $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
@@ -879,7 +899,7 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
   if(prev){const ch=diffItem(prev,rec);todo.forEach(([k,l])=>ch.push({f:l+' photo',note:prev.photos&&prev.photos[k]?'replaced':'added'}));if(ch.length)rec.history=[...rec.history,{at:now,by:ME,changes:ch}].slice(-200)}
   if(prev){if(prev.imported)rec.imported=prev.imported;if(prev.needsDetails)rec.history=[...rec.history,{at:now,by:ME,changes:[{f:'Details filled in',note:'(imported item)'}]}].slice(-200);if(prev.contents)rec.contents=prev.contents;if(prev.retired)rec.retired=prev.retired;if(prev.pulled&&rec.kitId===prev.kitId)rec.pulled=prev.pulled}
   await store().saveItem(rec);
-  if(rec.type===KIT&&prev){const mem=S.items.filter(m=>m.kitId===rec.id&&(norm(m.building)!==norm(rec.building)||norm(m.room)!==norm(rec.room)));if(mem.length)await store().saveItems(mem.map(m=>upd(m,{building:rec.building,room:rec.room},[{f:'Location',note:'moved with '+(rec.kitName||'the kit')+': '+[rec.building,rec.room].filter(Boolean).join(' · ')}])),'Move kit contents with '+rec.kitName)}
+  if(rec.type===KIT&&prev){const mem=S.items.filter(m=>m.kitId===rec.id&&(norm(m.building)!==norm(rec.building)||norm(m.room)!==norm(rec.room)));if(mem.length)await store().saveItems(mem.map(m=>upd(m,{building:rec.building,room:rec.room},[{f:'Location',note:'moved with '+(rec.kitName||'the kit')+': '+locL(rec)}])),'Move kit contents with '+rec.kitName)}
   toast(prev?'Changes saved':rec.type===KIT?'Kit saved. Now add what\'s inside':'Item logged');resetForm();fillBlds();if(rec.type===KIT&&!prev){if(!S.items.some(x=>x.id===rec.id))S.items.push(rec);openItem(rec.id)}}
  catch(err){toast(errMsg(err))}finally{btn.disabled=false;btn.textContent=S.editing?'Save changes':'Save item'}});
 
@@ -1176,7 +1196,7 @@ function bindExtra(it,b){const x=$('#itExtra',b);if(!x)return;
  draw()}
 function pickItem(title,intro,ok,done){const b=openOv(title,`<p class="note" style="margin-top:0">${intro}</p><input class="t" id="pkQ" type="search" placeholder="Search make, model, serial or room" autocomplete="off" aria-label="Search items"><div id="pkL" style="margin-top:8px"></div>`);
  const draw=()=>{const toks=norm($('#pkQ',b).value).split(' ').filter(Boolean),l=S.items.filter(ok).filter(it=>{const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.avTag,it.building,it.room,it.description,it.kitName].join(' '));return toks.every(t=>hay.includes(t))}).sort((p,q)=>cmp(p.type,q.type)||cmp(nm(p),nm(q)));
-  $('#pkL',b).innerHTML=l.length?l.slice(0,60).map(it=>`<button type="button" class="item" data-pk="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h(nm(it))}<small>${h([it.building,it.room,kitOf(it)?'In '+kitOf(it).kitName:''].filter(Boolean).join(' · '))}</small></span><span class="sn">${it.avTag?'AV '+h(it.avTag)+' · ':''}${it.serialNA||!it.serial?'No serial':'SN '+h(it.serial)}</span><span class="pc"></span></button>`).join('')+(l.length>60?'<p class="note">Showing 60. Search to narrow it down.</p>':''):'<p class="note">No matches.</p>'};
+  $('#pkL',b).innerHTML=l.length?l.slice(0,60).map(it=>`<button type="button" class="item" data-pk="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h(nm(it))}<small>${h([locL(it),kitOf(it)?'In '+kitOf(it).kitName:''].filter(Boolean).join(' · '))}</small></span><span class="sn">${it.avTag?'AV '+h(it.avTag)+' · ':''}${it.serialNA||!it.serial?'No serial':'SN '+h(it.serial)}</span><span class="pc"></span></button>`).join('')+(l.length>60?'<p class="note">Showing 60. Search to narrow it down.</p>':''):'<p class="note">No matches.</p>'};
  $('#pkQ',b).oninput=draw;$('#pkL',b).onclick=e=>{const p=e.target.closest('[data-pk]');if(p)done(S.items.find(i=>i.id===p.dataset.pk))};draw();$('#pkQ',b).focus()}
 async function openTagScan(title,intro,done){
  const b=openOv(title,`<p class="note" style="margin-top:0">${intro}</p><div class="cam" id="scCam"><video id="scV" playsinline muted autoplay></video><div class="aim"></div></div><p id="scWarn" role="alert" style="margin:8px 0 0;color:var(--red);font-weight:600;font-size:14px"></p>
@@ -1208,7 +1228,7 @@ function tagSheet(nums){const from=nums[0],n=nums.length,ttl=nums.every((x,i)=>x
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>AV tags ${ttl}</title><style>body{font:11px Arial,sans-serif;margin:.4in;color:#000}h1{font-size:16px;margin:0 0 4px}p{margin:0 0 12px;color:#444}.g{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.tg{border:1px dashed #999;padding:6px 4px;text-align:center;break-inside:avoid}.qr svg{width:.9in;height:auto;display:block;margin:0 auto}.tg b{display:block;font-size:15px;letter-spacing:.04em;margin-top:2px}.tg small{color:#555;font-size:9px}@media print{.np{display:none}}</style></head><body><div class="np"><h1>AV inventory tags ${ttl}</h1><p>Print at 100% scale. Cut on the dashed lines, stick each tag on, and cover the whole tag with clear packing tape. Then scan it in the app to link it to the item.</p></div><div class="g">${cells}</div></body></html>`}
 async function openTagSheets(){let t;try{t=await store().getTags()}catch(e){toast(errMsg(e));return}const next=(t&&t.next)||1;
  const dmg=S.items.filter(i=>i.avTag&&i.tagDamaged&&!i.retired).sort((a,b)=>cmp(a.avTag,b.avTag));
- const b=openOv('AV inventory tags',`${dmg.length?`<div class="kitbox" style="margin-top:0;margin-bottom:16px"><h4>Damaged tags (${dmg.length})</h4>${dmg.map(i=>`<div class="kl"><span class="grow"><b>AV ${h(i.avTag)}</b> · ${h(nm(i))}<small>${h([[i.building,i.room].filter(Boolean).join(' · '),'Flagged by '+(i.tagDamaged.by||'?')+' '+fmtDT(i.tagDamaged.at)].filter(Boolean).join(' · '))}</small></span></div>`).join('')}<p class="note" style="margin:8px 0 0">Each flag clears itself the first time someone scans the new tag on that item.</p><div class="actions" style="justify-content:flex-start"><button type="button" class="btn" id="tgDmg">Print damaged tags</button></div></div>`:''}<p class="note" style="margin-top:0">Each tag has a QR code and a number. Numbers are never reused: printing new tags reserves the next numbers for everyone. Next new tag: <b>AV ${tagNo(next)}</b>.</p>
+ const b=openOv('AV inventory tags',`${dmg.length?`<div class="kitbox" style="margin-top:0;margin-bottom:16px"><h4>Damaged tags (${dmg.length})</h4>${dmg.map(i=>`<div class="kl"><span class="grow"><b>AV ${h(i.avTag)}</b> · ${h(nm(i))}<small>${h([locL(i),'Flagged by '+(i.tagDamaged.by||'?')+' '+fmtDT(i.tagDamaged.at)].filter(Boolean).join(' · '))}</small></span></div>`).join('')}<p class="note" style="margin:8px 0 0">Each flag clears itself the first time someone scans the new tag on that item.</p><div class="actions" style="justify-content:flex-start"><button type="button" class="btn" id="tgDmg">Print damaged tags</button></div></div>`:''}<p class="note" style="margin-top:0">Each tag has a QR code and a number. Numbers are never reused: printing new tags reserves the next numbers for everyone. Next new tag: <b>AV ${tagNo(next)}</b>.</p>
  <div class="srow" style="margin-top:12px"><label class="f" style="flex:1">How many new tags<select class="t" id="tgN"><option>25</option><option selected>50</option><option>100</option></select></label><button type="button" class="btn" id="tgGo" style="align-self:flex-end">Print new tags</button></div>
  <h4 style="margin:22px 0 4px">Reprint damaged tags</h4><p class="note" style="margin:0 0 8px">For tags that got damaged. The new tag has the same number, so it stays linked to the same item. Stick it over or next to the old one.</p>
  <div class="srow"><label class="f" style="flex:1">Tag numbers to reprint <em>Separate with commas. Use a dash for a run, e.g. 12, 15, 40-45</em><input class="t" id="tgL" inputmode="text" autocomplete="off" placeholder="12, 15, 40-45"></label><button type="button" class="btn ghost" id="tgRe" style="align-self:flex-end">Reprint</button></div>
@@ -1227,10 +1247,11 @@ async function openTagSheets(){let t;try{t=await store().getTags()}catch(e){toas
   if(nums.length>200){$('#tgMsg').textContent='Reprint up to 200 at a time.';return}
   try{if(await dl(nums)){navDone();toast(`Reprint of ${nums.length} tag${nums.length===1?'':'s'} downloaded. Open the file and print at 100%.`)}}catch(err){$('#tgMsg').textContent=errMsg(err)}}}
 
+async function loadRooms(){try{S.rooms=await store().getRooms()||[]}catch(e){S.rooms=S.rooms||[]}try{renderInv();fillRooms();roomHint()}catch(e){}}
 /* ---------- yearly audit ---------- */
 const AUD={list:[],cur:null,room:ls.get('avinv.audRoom',''),view:'room'};
 const rk=(b,r)=>norm(b)+'|'+norm(r);const itRk=it=>rk(it.building,it.room);
-const roomName=k=>{const it=S.items.find(i=>itRk(i)===k);return it?[it.building,it.room].filter(Boolean).join(' · ')||'No location':'No location'};
+const roomName=k=>{const it=S.items.find(i=>itRk(i)===k);return it?locL(it)||'No location':'No location'};
 const audItems=()=>S.items.filter(i=>!i.retired);
 const mk=id=>AUD.cur&&AUD.cur.marks&&AUD.cur.marks[id]||null;
 const tagKey=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^0+(?=\d)/,'');
@@ -1247,20 +1268,20 @@ async function moveTo(it,key){const ref=S.items.find(i=>itRk(i)===key)||{},b=ref
  const recs=[upd(it,{building:b,room:r},[{f:'Location',note:'found in audit: '+[b,r].filter(Boolean).join(' · ')}])];
  if(it.type===KIT)S.items.filter(m=>m.kitId===it.id).forEach(m=>recs.push(upd(m,{building:b,room:r},[{f:'Location',note:'moved with '+(it.kitName||'the kit')+': '+[b,r].filter(Boolean).join(' · ')}])));
  return saveRecs(recs,'Audit: move '+nm(it))}
-function roomsAll(){const m=new Map();audItems().forEach(i=>{const k=itRk(i);if(!m.has(k))m.set(k,{k,b:i.building||'No building',r:i.room||'No room',n:0,d:0});const o=m.get(k);o.n++;if(mk(i.id))o.d++});return[...m.values()].sort((x,y)=>cmp(x.b,y.b)||cmp(x.r,y.r))}
+function roomsAll(){const m=new Map();audItems().forEach(i=>{const k=itRk(i);if(!m.has(k))m.set(k,{k,b:i.building||'No building',r:i.room||'No room',n:0,d:0});const o=m.get(k);o.rn=rmL(i.building,i.room)||o.r;o.n++;if(mk(i.id))o.d++});return[...m.values()].sort((x,y)=>cmp(x.b,y.b)||cmp(x.r,y.r))}
 function audRow(it,opts={}){const m=mk(it.id),k=it.type===KIT?kitOf(it):kitOf(it),mem=it.type===KIT?S.items.filter(x=>x.kitId===it.id&&!x.retired):[],md=mem.filter(x=>mk(x.id)).length;
  const tag=it.type==='Cable'?'×'+(+it.qty||1):it.avTag?'AV '+it.avTag:it.assetTag?'CU '+it.assetTag:it.noAvTag?'No tag: '+(it.noAvTagReason||''):'No AV tag yet';
  const away=AUD.room&&itRk(it)!==AUD.room;
  let btns='';if(m)btns=`<button type="button" class="mbt" data-mk="undo" data-id="${h(it.id)}">Undo</button>`;
  else btns=(away&&opts.find?`<button type="button" class="mbt" data-mk="here" data-id="${h(it.id)}">Found in this room</button><button type="button" class="mbt" data-mk="place" data-id="${h(it.id)}">Found where listed</button>`:`<button type="button" class="mbt" data-mk="place" data-id="${h(it.id)}">Here</button>`)+`<button type="button" class="mbt" data-mk="missing" data-id="${h(it.id)}">Missing</button>`;
  if(it.type===KIT)btns=`<button type="button" class="mbt" data-mk="kit" data-id="${h(it.id)}">Check contents${mem.length?` (${md}/${mem.length})`:''}</button>`+btns;
- return `<div class="ar"><span class="grow"><button type="button" class="link" data-open="${h(it.id)}" style="text-align:left">${h(nm(it))}</button>${pillFor(m)}<small>${h([it.type,tag,opts.loc||(away&&opts.find)?[it.building,it.room].filter(Boolean).join(' · '):'',k&&it.type!==KIT?'In '+k.kitName:'',m?((m.how?HOW_L[m.how]+' · ':'')+m.by+' · '+fmtDT(m.at)):''].filter(Boolean).join(' · '))}</small>${m&&m.st==='elsewhere'&&(m.toName||m.note)?`<small>${h(m.toName?'Found in '+m.toName:m.note)}</small>`:''}</span><span class="mb">${btns}</span></div>`}
+ return `<div class="ar"><span class="grow"><button type="button" class="link" data-open="${h(it.id)}" style="text-align:left">${h(nm(it))}</button>${pillFor(m)}<small>${h([it.type,tag,opts.loc||(away&&opts.find)?locL(it):'',k&&it.type!==KIT?'In '+k.kitName:'',m?((m.how?HOW_L[m.how]+' · ':'')+m.by+' · '+fmtDT(m.at)):''].filter(Boolean).join(' · '))}</small>${m&&m.st==='elsewhere'&&(m.toName||m.note)?`<small>${h(m.toName?'Found in '+m.toName:m.note)}</small>`:''}</span><span class="mb">${btns}</span></div>`}
 function renderAudit(){const tab=$('#audTab');if(!tab)return;tab.hidden=!AUD.cur;tab.parentNode.classList.toggle('four',!!AUD.cur);if(!AUD.cur){if($('#v-audit').classList.contains('on'))showTab('checks');return}
  const a=AUD.cur,all=audItems(),c={place:0,elsewhere:0,missing:0};all.forEach(i=>{const m=mk(i.id);if(m)c[m.st]++});const done=c.place+c.elsewhere+c.missing,none=all.length-done;
  $('#audName').textContent=a.name;$('#audSub').textContent=`Started ${fmtDT(a.startedAt)} by ${a.startedBy||'?'} · ${done} of ${all.length} checked`;$('#audBar').style.width=(all.length?done/all.length*100:0)+'%';
  $('#audStats').innerHTML=[['room','This room',''],['none','Not checked',none],['place','Found in place',c.place],['elsewhere','Found elsewhere',c.elsewhere],['missing','Missing',c.missing]].map(([k,l,n])=>`<button type="button" class="ast ${AUD.view===k?'on':''}" data-av="${k}">${l}${n!==''?`<b>${n}</b>`:''}</button>`).join('');
  const rooms=roomsAll();if(AUD.room&&!rooms.some(r=>r.k===AUD.room))AUD.room='';
- $('#audRoom').innerHTML='<option value="">Pick a room…</option>'+rooms.map(r=>`<option value="${h(r.k)}">${h(r.b)} · ${h(r.r)} (${r.d}/${r.n})</option>`).join('');$('#audRoom').value=AUD.room;
+ $('#audRoom').innerHTML='<option value="">Pick a room…</option>'+rooms.map(r=>`<option value="${h(r.k)}">${h(r.b)} · ${h(r.rn||r.r)} (${r.d}/${r.n})</option>`).join('');$('#audRoom').value=AUD.room;
  $('#audRoomW').hidden=AUD.view!=='room';
  let L='';if(AUD.view==='room'){if(!AUD.room)L='<p class="note">Pick the room you\'re in, then tap Scan, or mark items by hand below.</p>';
   else{const inR=all.filter(i=>itRk(i)===AUD.room&&!(kitOf(i)&&!kitOf(i).retired)).sort((x,y)=>(!!mk(x.id)-!!mk(y.id))||cmp(x.type,y.type)||cmp(nm(x),nm(y)));
@@ -1269,7 +1290,7 @@ function renderAudit(){const tab=$('#audTab');if(!tab)return;tab.hidden=!AUD.cur
  else{const f=all.filter(i=>{const m=mk(i.id);return AUD.view==='none'?!m:m&&m.st===AUD.view}).sort((x,y)=>cmp(x.building,y.building)||cmp(x.room,y.room)||cmp(nm(x),nm(y)));
   L=f.length?f.slice(0,150).map(i=>audRow(i,{loc:1})).join('')+(f.length>150?'<p class="note">Showing 150. Pick a room to see the rest.</p>':''):'<p class="note">Nothing here.</p>'}
  $('#audList').innerHTML=L;
- $('#audRooms').innerHTML=rooms.map(r=>`<button type="button" class="rmr ${r.k===AUD.room?'on':''}" data-rm="${h(r.k)}">${h(r.b)} · ${h(r.r)}<span>${r.d===r.n?'✓ ':''}${r.d}/${r.n}</span></button>`).join('')||'<p class="note">Nothing logged yet.</p>';
+ $('#audRooms').innerHTML=rooms.map(r=>`<button type="button" class="rmr ${r.k===AUD.room?'on':''}" data-rm="${h(r.k)}">${h(r.b)} · ${h(r.rn||r.r)}<span>${r.d===r.n?'✓ ':''}${r.d}/${r.n}</span></button>`).join('')||'<p class="note">Nothing logged yet.</p>';
  audFind()}
 function audFind(){const q=norm($('#audQ').value),toks=q.split(' ').filter(Boolean);if(!toks.length){$('#audFind').innerHTML='';return}
  const l=audItems().filter(it=>{const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.avTag,it.avTag?'AV'+it.avTag:'',it.building,it.room,it.description,it.kitName].join(' '));return toks.every(t=>hay.includes(t))}).slice(0,30);
@@ -1283,7 +1304,7 @@ $('#v-audit').addEventListener('click',async e=>{const av=e.target.closest('[dat
  if(act==='kit'){kitCheck(it,null,'manual');return}
  if(act==='here'){foundHere(it,'manual');return}
  b.disabled=true;await markMany([[it.id,act==='undo'?null:act,{how:'manual'}]],`Audit: ${act} ${nm(it)}`);b.disabled=false});
-function foundHere(it,how,box,after){const key=AUD.room,rn=roomName(key),from=[it.building,it.room].filter(Boolean).join(' · ')||'no location';
+function foundHere(it,how,box,after){const key=AUD.room,rn=roomName(key),from=locL(it)||'no location';
  const html=`<p style="margin:0"><b>${h(nm(it))}</b> is listed in <b>${h(from)}</b>.${kitOf(it)?' It\'s in '+h(kitOf(it).kitName)+', so moving it takes it out of the kit\'s location only if you move the whole kit.':''}</p><div class="actions" style="justify-content:flex-start"><button type="button" class="btn" id="fhMove">It lives here now. Move it to ${h(rn)}</button><button type="button" class="btn ghost" id="fhVisit">Just visiting. Leave it listed in ${h(from)}</button></div>`;
  const tgt=box||openOv('Found in '+rn,'');tgt.innerHTML=html;
  const go=async mv=>{$$('#fhMove,#fhVisit',tgt).forEach(x=>x.disabled=true);let ok=await markMany([[it.id,'elsewhere',{how,to:key,toName:rn,from,moved:mv}]],`Audit: found ${nm(it)} elsewhere`);
@@ -1315,7 +1336,7 @@ function loadZX(){if(window.ZXing||'BarcodeDetector' in window||document.getElem
 const AS={busy:false,last:'',lastAt:0,log:[]};
 async function openAuditScan(){if(!AUD.cur)return;loadZX();AS.log=[];AS.busy=false;
  const rooms=roomsAll();
- const b=openOv('Audit scan',`<label class="f">Room you're in<select class="t" id="asRoom"><option value="">Pick a room…</option>${rooms.map(r=>`<option value="${h(r.k)}">${h(r.b)} · ${h(r.r)}</option>`).join('')}</select></label>
+ const b=openOv('Audit scan',`<label class="f">Room you're in<select class="t" id="asRoom"><option value="">Pick a room…</option>${rooms.map(r=>`<option value="${h(r.k)}">${h(r.b)} · ${h(r.rn||r.r)}</option>`).join('')}</select></label>
  <div class="cam" id="scCam" style="margin-top:10px"><video id="scV" playsinline muted autoplay></video><div class="aim"></div></div>
  <div class="asres" id="asRes" role="status">Scan an AV tag or a CU asset tag barcode.</div>
  <form class="srow" id="asF"><select class="t" id="asK" style="max-width:120px" aria-label="Tag kind"><option value="av">AV tag</option><option value="cu">CU tag</option></select><input class="t" id="asN" autocomplete="off" placeholder="Or type the number" style="flex:1;min-width:0" aria-label="Tag number"><button class="btn ghost">Go</button></form>
@@ -1515,7 +1536,7 @@ async function openStorage(){if(S.mode!=='github'||!G.cfg){openOv('Storage','<p 
  catch(e){b.innerHTML=`<p style="margin-top:0">Couldn't reach GitHub: ${h(errMsg(e))}</p>`}}
 
 /* ---------- activity log ---------- */
-const ACT={tab:'inv',f:{who:'',from:'',to:'',bld:'',room:'',type:'',kind:''},show:30};
+const ACT={tab:'inv',f:{who:'',from:'',to:'',bld:'',room:'',rtype:'',type:'',kind:''},show:30};
 const ACT_K={logged:'Logged',edited:'Edited',retired:'Retired / brought back',kit:'Kits (pull, return, contents)',tag:'AV tags',import:'Imports',bulk:'Bulk updates',check:'Weekly checks',audit:'Audit checks'};
 const cut=(v,n=40)=>{v=String(v??'');return v.length>n?v.slice(0,n-1)+'…':v};
 const nmK=it=>{const n=nm(it);if(it.type===KIT)return n;const k=it.type==='Power Supply'?'Power Supply'+(it.powerFor?' for '+it.powerFor:''):it.subtype||it.type||'';return k&&!norm(n).includes(norm(k))?`${n} (${k})`:n};
@@ -1544,7 +1565,7 @@ const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMont
 function actNewCount(){try{const seen=+ls.get('avinv.actSeen',0);return seen?actEvents().filter(e=>e.at>seen&&e.kind!=='check').length:0}catch(e){return 0}}
 function actFilter(E){const f=ACT.f;return E.filter(e=>{if((ACT.tab==='chk')!==(e.kind==='check'))return false;
  if(f.who&&e.by!==f.who)return false;const dk=dayKey(e.at);if(f.from&&dk<f.from)return false;if(f.to&&dk>f.to)return false;
- if(f.kind&&e.kind!==f.kind)return false;if(f.type&&!(e.it&&e.it.type===f.type))return false;
+ if(f.kind&&e.kind!==f.kind)return false;if(f.rtype&&!(e.it&&roomTypeOf(e.it)===f.rtype))return false;if(f.type&&!(e.it&&e.it.type===f.type))return false;
  if(f.bld||f.room){const hay=e.it?norm([e.it.building,e.it.room].join(' ')):norm([e.home,e.chk&&e.chk.bld,e.chk&&e.chk.room].join(' '));if(f.bld&&!hay.includes(norm(f.bld)))return false;if(f.room&&!hay.includes(norm(f.room)))return false}
  return true})}
 function openActivity(){const seen=+ls.get('avinv.actSeen',0);ls.set('avinv.actSeen',Date.now());const b=openOv('Activity','');const ALL=actEvents();
@@ -1564,7 +1585,7 @@ function openActivity(){const seen=+ls.get('avinv.actSeen',0);ls.set('avinv.actS
    <div class="grid"><label class="f">Person<select class="t" data-f="who"><option value="">Everyone</option>${people.map(p=>`<option ${f.who===p?'selected':''}>${h(p)}</option>`).join('')}</select></label>
    <label class="f">From<input class="t" type="date" data-f="from" value="${h(f.from)}"></label><label class="f">To<input class="t" type="date" data-f="to" value="${h(f.to)}"></label>
    <label class="f">Building<select class="t" data-f="bld"><option value="">Any</option>${blds.map(x=>`<option ${f.bld===x?'selected':''}>${h(x)}</option>`).join('')}</select></label>
-   <label class="f">Room<select class="t" data-f="room"><option value="">Any</option>${rooms().map(x=>`<option ${f.room===x?'selected':''}>${h(x)}</option>`).join('')}</select></label>
+   <label class="f">Room<select class="t" data-f="room"><option value="">Any</option>${rooms().map(x=>`<option value="${h(x)}" ${f.room===x?'selected':''}>${h(rmL(f.bld,x)||x)}</option>`).join('')}</select></label>${(S.rooms||[]).length?`<label class="f">Room type<select class="t" data-f="rtype"><option value="">Any</option>${ROOM_TYPES.map(([k,l])=>`<option value="${k}" ${f.rtype===k?'selected':''}>${l}</option>`).join('')}</select></label>`:''}
    ${ACT.tab==='inv'?`<label class="f">Gear type<select class="t" data-f="type"><option value="">Any</option>${TYPES.map(t=>`<option ${f.type===t?'selected':''}>${h(t)}</option>`).join('')}</select></label>
    <label class="f">What happened<select class="t" data-f="kind"><option value="">Anything</option>${Object.entries(ACT_K).filter(([k])=>k!=='check').map(([k,l])=>`<option value="${k}" ${f.kind===k?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>
    <div class="actions" style="justify-content:flex-start;margin-top:8px"><button type="button" class="btn ghost" id="acClr">Clear filters</button><button type="button" class="btn ghost" id="acEx">Export this view</button></div></details>
@@ -1573,12 +1594,12 @@ function openActivity(){const seen=+ls.get('avinv.actSeen',0);ls.set('avinv.actS
     return`<details class="actd" ${di===0&&(f.who||f.from)?'open':''}><summary><b>${h(lbl)}</b><span class="cnts">${Object.entries(kc).map(([k,n])=>`${n} ${({logged:'logged',edited:'edited',retired:'retired',kit:'kit',tag:'tag',import:'import',bulk:'bulk',check:'checked',audit:'audit'})[k]||k}`).join(' · ')}</span><span class="ppl">${Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([p,l])=>`<span>${h(p)} ${l.length}</span>`).join('')}</span></summary>
     ${Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([p,l])=>`<details class="actp" ${Object.keys(by).length===1?'open':''}><summary>${h(p)} · ${l.length}</summary>${l.map(e=>`<div class="acte">${e.at>seen&&seen?'<span class="nw" title="New"></span>':''}<time>${new Date(e.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</time>${e.it&&S.items.some(i=>i.id===e.it.id)?`<button type="button" class="link" data-open="${h(e.it.id)}">${h(e.text)}</button>`:`<span>${h(e.text)}</span>`}</div>`).join('')}</details>`).join('')}</details>`}).join('')+(DK.length>ACT.show?`<div class="actions" style="justify-content:flex-start"><button type="button" class="btn ghost" id="acMore">Show older days</button></div>`:'')
    :'<p class="note">Nothing matches these filters.</p>'}`;
-  $$('[data-st]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.st;ACT.f={who:'',from:dayKey(wk),to:dayKey(Date.now()),bld:'',room:'',type:'',kind:k==='check'?'':k};ACT.tab=k==='check'?'chk':'inv';draw()});
+  $$('[data-st]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.st;ACT.f={who:'',from:dayKey(wk),to:dayKey(Date.now()),bld:'',room:'',rtype:'',type:'',kind:k==='check'?'':k};ACT.tab=k==='check'?'chk':'inv';draw()});
   $$('[data-ls]',b).forEach(x=>x.onclick=()=>actList(x.dataset.ls));
   $$('[data-at]',b).forEach(x=>x.onclick=()=>{ACT.tab=x.dataset.at;if(ACT.tab==='chk'){ACT.f.type='';ACT.f.kind=''}draw()});
   $$('[data-q]',b).forEach(x=>x.onclick=()=>{quick(x.dataset.q);draw()});
   $$('[data-f]',b).forEach(x=>x.onchange=()=>{ACT.f[x.dataset.f]=x.value;if(x.dataset.f==='bld')ACT.f.room='';draw()});
-  $('#acClr',b).onclick=()=>{ACT.f={who:'',from:'',to:'',bld:'',room:'',type:'',kind:''};draw()};
+  $('#acClr',b).onclick=()=>{ACT.f={who:'',from:'',to:'',bld:'',room:'',rtype:'',type:'',kind:''};draw()};
   const mo=$('#acMore',b);if(mo)mo.onclick=()=>{ACT.show+=30;draw()};
   $$('[data-open]',b).forEach(x=>x.onclick=()=>openItem(x.dataset.open));
   $('#acEx',b).onclick=async()=>{const rows=E.map(e=>({Date:new Date(e.at).toLocaleDateString(),Time:new Date(e.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),Person:e.by,'What happened':ACT_K[e.kind]||e.kind,Details:e.text,'Item type':e.it?e.it.type:e.chk?e.chk.cat:'',Building:e.it?e.it.building||'':e.chk?e.chk.bld||'':'',Room:e.it?e.it.room||'':e.chk?e.chk.room||'':''}));
@@ -1586,10 +1607,47 @@ function openActivity(){const seen=+ls.get('avinv.actSeen',0);ls.set('avinv.actS
  const actList=k=>{ACT.view=k;const AC=S.items.filter(i=>!i.retired),L=(k==='bad'?AC.filter(i=>isBad(i.condition)):k==='nd'?AC.filter(i=>i.needsDetails):AC.filter(pullLate)).sort((x,y)=>cmp(x.building,y.building)||cmp(x.room,y.room)||cmp(x.type,y.type)||cmp(nm(x),nm(y)));
   const ttl={bad:'Open problems',nd:'Needs details',pull:'Out of kit 7+ days'}[k];
   b.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><button type="button" class="btn ghost" id="acBack" style="min-height:36px;padding:6px 12px">‹ Activity</button>${k!=='pull'?`<button type="button" class="link" id="acInv">Show in Inventory tab</button>`:''}</div>
-  <h3 style="margin:0 0 4px">${ttl} (${L.length})</h3>${L.length?L.map(it=>`<div class="ar"><span class="grow"><button type="button" class="link" data-open="${h(it.id)}" style="text-align:left">${h(nm(it))}</button><small>${h([it.type,[it.building,it.room].filter(Boolean).join(' · ')||'No location',it.avTag?'AV '+it.avTag:''].filter(Boolean).join(' · '))}</small>${k==='bad'?`<small class="warnt">${h(condL(it.condition))}${it.issue?': '+h(it.issue):''}</small>`:k==='pull'?`<small class="warnt">Pulled ${pullDays(it)} days ago by ${h(it.pulled.by||'?')}: ${h(it.pulled.reason||'')}${kitOf(it)?' · from '+h(kitOf(it).kitName):''}</small>`:it.imported?`<small>Imported ${h(fmtDT(it.imported.at))}</small>`:''}</span></div>`).join(''):'<p class="note">Nothing here right now.</p>'}`;
+  <h3 style="margin:0 0 4px">${ttl} (${L.length})</h3>${L.length?L.map(it=>`<div class="ar"><span class="grow"><button type="button" class="link" data-open="${h(it.id)}" style="text-align:left">${h(nm(it))}</button><small>${h([it.type,locL(it)||'No location',it.avTag?'AV '+it.avTag:''].filter(Boolean).join(' · '))}</small>${k==='bad'?`<small class="warnt">${h(condL(it.condition))}${it.issue?': '+h(it.issue):''}</small>`:k==='pull'?`<small class="warnt">Pulled ${pullDays(it)} days ago by ${h(it.pulled.by||'?')}: ${h(it.pulled.reason||'')}${kitOf(it)?' · from '+h(kitOf(it).kitName):''}</small>`:it.imported?`<small>Imported ${h(fmtDT(it.imported.at))}</small>`:''}</span></div>`).join(''):'<p class="note">Nothing here right now.</p>'}`;
   $('#acBack',b).onclick=()=>{ACT.view=null;draw()};$$('[data-open]',b).forEach(x=>x.onclick=()=>openItem(x.dataset.open));
   const iv=$('#acInv',b);if(iv)iv.onclick=()=>{closeOv();S.type='';S.ret=false;S.attn=k==='bad';S.nd=k==='nd';showTab('inventory');renderInv();scrollTo(0,0)}};
  if(ACT.view&&NAVBACK)actList(ACT.view);else{ACT.view=null;draw()}}
+
+/* ---------- rooms ---------- */
+function unlistedPairs(){if(!(S.rooms||[]).length)return S.items.some(i=>!i.retired&&i.building&&i.room)?[]:[];const m=new Map();S.items.forEach(i=>{if(!unlisted(i))return;const k=rmKey(i.building,i.room);if(!m.has(k))m.set(k,{b:i.building,r:i.room,ids:[]});m.get(k).ids.push(i.id)});return[...m.values()].sort((a,b)=>cmp(a.b,b.b)||cmp(a.r,b.r))}
+function inUsePairs(){const m=new Map();S.items.forEach(i=>{if(i.retired||!i.building||!i.room||findRoom(i.building,i.room))return;const k=rmKey(i.building,i.room);if(!m.has(k))m.set(k,{b:i.building,r:i.room,ids:[]});m.get(k).ids.push(i.id)});return[...m.values()].sort((a,b)=>cmp(a.b,b.b)||cmp(a.r,b.r))}
+async function roomsMut(fn,msg){try{S.rooms=await store().roomsMutate(fn,msg);renderInv();return true}catch(e){toast(errMsg(e));return false}}
+function openRooms(pre){const R=(S.rooms||[]).slice().sort((a,b)=>cmp(a.bld,b.bld)||cmp(a.num,b.num)),U=inUsePairs(),blds=[...new Set([...BLDS,...R.map(x=>x.bld),...S.items.map(i=>i.building).filter(Boolean)])].sort(cmp);
+ const cnt=x=>S.items.filter(i=>!i.retired&&findRoom(i.building,i.room)===x).length,p=pre||{};
+ const typeSel=(v,attr)=>`<select class="t" ${attr}>${ROOM_TYPES.map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;
+ const b=openOv('Rooms',`<p class="note" style="margin-top:0">Techs type only the building and room number. The app shows the name from this list everywhere, and you can filter by room type. A room number that isn't here still saves, but shows up below so you can add it.</p>
+ <form id="rmF" class="kitbox" style="margin-top:0"><h4>${p.edit?'Edit room':'Add a room'}</h4><div class="grid">
+  <label class="f">Building<input class="t" id="rmB" list="rmBL" value="${h(p.b||'')}" autocomplete="off"><datalist id="rmBL">${blds.map(x=>`<option value="${h(x)}">`).join('')}</datalist></label>
+  <label class="f">Room number<input class="t" id="rmN" value="${h(p.n||'')}" autocomplete="off" placeholder="e.g. 2008"></label>
+  <label class="f">Room type${typeSel(p.t||'storage','id="rmT"')}</label>
+  <label class="f">Name <em>Optional. Leave blank for “AV Storage Room 2008”</em><input class="t" id="rmM" value="${h(p.m||'')}" autocomplete="off" placeholder="e.g. Shore Family Forum"></label></div>
+  <p class="note" id="rmPrev" style="margin:8px 0 0"></p><p class="note" id="rmMsg" role="alert" style="color:var(--red);font-weight:600;margin:4px 0 0"></p>
+  <div class="actions" style="margin-top:6px">${p.edit?'<button type="button" class="btn ghost" id="rmCancel">Cancel</button>':''}<button class="btn">${p.edit?'Save room':'Add room'}</button></div></form>
+ ${U.length?`<h4 style="margin:18px 0 4px">In use but not on the list (${U.length})</h4><p class="note" style="margin:0 0 6px">Add each as a room, or point it at a room that's already on the list. Pointing moves those items there, with a note in each item's history.</p>
+  ${U.map((x,i)=>`<div class="ar" style="flex-wrap:wrap"><span class="grow" style="min-width:160px"><b>${h(x.b)} · ${h(x.r)}</b><small>${x.ids.length} item${x.ids.length===1?'':'s'}</small></span><span class="mb" style="max-width:100%;flex:1 1 230px"><button type="button" class="mbt" data-ua="${i}">Add as room</button>${R.length?`<select class="t" data-up="${i}" style="flex:1;min-width:0"><option value="">Point to…</option>${R.map(r=>`<option value="${h(r.id)}">${h(r.bld)} · ${h(rmName(r))}</option>`).join('')}</select><button type="button" class="mbt" data-ug="${i}">Move</button>`:''}</span></div>`).join('')}`:''}
+ <h4 style="margin:18px 0 4px">On the list (${R.length})</h4>${R.length?R.map(x=>`<div class="ar"><span class="grow"><b>${h(x.bld)} · ${h(rmName(x))}</b><small>${h(rtLabel(x.type))} · room ${h(x.num)} · ${cnt(x)} item${cnt(x)===1?'':'s'}</small></span><span class="mb"><button type="button" class="mbt" data-re="${h(x.id)}">Edit</button><button type="button" class="mbt" data-rx="${h(x.id)}">Remove</button></span></div>`).join(''):'<p class="note">No rooms yet. Add the first one above, or use “Add as room” on the rooms already in use.</p>'}`);
+ const prev=()=>{const n=$('#rmN',b).value.trim().replace(/^#/,''),t=$('#rmT',b).value,m=$('#rmM',b).value.trim();$('#rmPrev',b).textContent=n?'Shows as: '+($('#rmB',b).value.trim()||'Building')+' · '+(m||rtPrefix(t)+' '+n):''};
+ ['rmB','rmN','rmT','rmM'].forEach(i=>$('#'+i,b).addEventListener('input',prev));$('#rmT',b).addEventListener('change',prev);prev();
+ if($('#rmCancel',b))$('#rmCancel',b).onclick=()=>openRooms();
+ $('#rmF',b).onsubmit=async e=>{e.preventDefault();const bl=$('#rmB',b).value.trim(),n=$('#rmN',b).value.trim().replace(/^#/,''),t=$('#rmT',b).value,m=$('#rmM',b).value.trim();
+  if(!bl||!n){$('#rmMsg',b).textContent='Enter the building and room number.';return}
+  const B=blds.find(x=>norm(x)===norm(bl))||bl,dup=(S.rooms||[]).find(x=>rmKey(x.bld,x.num)===rmKey(B,n)&&x.id!==p.edit);if(dup){$('#rmMsg',b).textContent=`${B} ${n} is already on the list as ${rmName(dup)}.`;return}
+  if(await roomsMut(l=>{if(p.edit){const x=l.find(z=>z.id===p.edit);if(x)Object.assign(x,{bld:B,num:n,type:t,name:m})}else l.push({id:uid(),bld:B,num:n,type:t,name:m,at:Date.now(),by:ME});return l},(p.edit?'Edit room ':'Add room ')+B+' '+n)){
+   if(p.edit&&p.oldB&&(rmKey(p.oldB,p.oldN)!==rmKey(B,n))){const mv=S.items.filter(i=>rmKey(i.building,i.room)===rmKey(p.oldB,p.oldN));if(mv.length)await saveRecs(mv.map(i=>upd(i,{building:B,room:n},[{f:'Location',note:`room renumbered: ${p.oldB} ${p.oldN} → ${B} ${n}`}])),'Room renumbered')}
+   toast(p.edit?'Room saved':'Room added');openRooms()}};
+ $$('[data-ua]',b).forEach(x=>x.onclick=()=>{const u=U[+x.dataset.ua],num=String(u.r).match(/\d{3,5}[A-Za-z]?/);openRooms({b:u.b,n:num?num[0]:'',t:/stor/i.test(u.r)?'storage':'storage',m:num?'':u.r,from:u})});
+ $$('[data-ug]',b).forEach(x=>x.onclick=async()=>{const u=U[+x.dataset.ug],id=$(`[data-up="${x.dataset.ug}"]`,b).value;if(!id){toast('Pick a room to point it at');return}if(!ME){signIn();return}const T=(S.rooms||[]).find(r=>r.id===id);x.disabled=true;
+  if(await saveRecs(u.ids.map(i=>S.items.find(z=>z.id===i)).filter(Boolean).map(i=>upd(i,{building:T.bld,room:T.num},[{f:'Location',from:[i.building,i.room].join(' · '),to:T.bld+' · '+rmName(T)}])),`Point ${u.b} ${u.r} to ${T.bld} ${T.num}`)){toast(`Moved ${u.ids.length} item${u.ids.length===1?'':'s'} to ${rmName(T)}`);openRooms()}else x.disabled=false});
+ $$('[data-re]',b).forEach(x=>x.onclick=()=>{const r=(S.rooms||[]).find(z=>z.id===x.dataset.re);openRooms({edit:r.id,b:r.bld,n:r.num,t:r.type,m:r.name,oldB:r.bld,oldN:r.num})});
+ $$('[data-rx]',b).forEach(x=>x.onclick=async()=>{const r=(S.rooms||[]).find(z=>z.id===x.dataset.rx),c=cnt(r);x.parentNode.innerHTML=`<span style="font-size:14px">${c?c+' item'+(c===1?'':'s')+' will show as unlisted. ':''}Remove?</span><button type="button" class="mbt" data-rn>Keep</button><button type="button" class="mbt" data-ry>Remove</button>`;
+  $('[data-rn]',b).onclick=()=>openRooms();$('[data-ry]',b).onclick=async()=>{if(await roomsMut(l=>l.filter(z=>z.id!==r.id),'Remove room '+r.bld+' '+r.num)){toast('Room removed');openRooms()}}});
+ // after "Add as room" from the in-use list, saving also moves those items onto the clean room number
+ if(p.from){const f=$('#rmF',b),orig=f.onsubmit;f.onsubmit=async e=>{e.preventDefault();const bl=$('#rmB',b).value.trim(),n=$('#rmN',b).value.trim().replace(/^#/,'');const before=(S.rooms||[]).length;await orig(e);
+  const T=(S.rooms||[]).length>before?findRoom(bl,n):null;if(T&&rmKey(p.from.b,p.from.r)!==rmKey(T.bld,T.num)){const L=p.from.ids.map(i=>S.items.find(z=>z.id===i)).filter(Boolean);if(L.length&&await saveRecs(L.map(i=>upd(i,{building:T.bld,room:T.num},[{f:'Location',from:[i.building,i.room].join(' · '),to:T.bld+' · '+rmName(T)}])),'Match room '+T.bld+' '+T.num))openRooms()}}}}
 
 /* ---------- admin dashboard ---------- */
 const ADMIN_TOOLS=[
@@ -1599,6 +1657,7 @@ const ADMIN_TOOLS=[
  ['import','Import from Excel','Bring in old-system gear'],
  ['export','Export to Excel','Download the inventory'],
  ['audit','Yearly audit','Start, finish, finance export'],
+ ['rooms','Rooms','Room names and types'],
  ['storage','Storage','How full the data repo is'],
  ['tags','AV inventory tags','Print, reprint, damaged tags'],
  ['labels','Weekly check QR labels','Item and room codes'],
@@ -1606,11 +1665,11 @@ const ADMIN_TOOLS=[
  ['signin','Change sign-in on this device','Fix the initials on this device'],
  ['setupqr','Show token setup code','QR the team scans to connect'],
  ['password','Change admin password','Asks for the current one first']];
-const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Inventory',['import','export','audit','storage']],['Tags and labels',['tags','labels']],['Team and access',['team','signin','setupqr','password']]];
+const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Inventory',['rooms','import','export','audit','storage']],['Tags and labels',['tags','labels']],['Team and access',['team','signin','setupqr','password']]];
 function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nRev=reviewCount(),nAct=actNewCount(),nDmg=S.items.filter(i=>i.avTag&&i.tagDamaged&&!i.retired).length;
- const badge={subs:nRev,activity:nAct,tags:nDmg};
+ const nUnl=unlistedPairs().length;const badge={subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl};
  const tile=k=>{const[,t,d]=T[k],n=badge[k]||0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`};
- const att=[nRev?['subs',`${nRev} Other item${nRev===1?'':'s'} to sort`]:null,nDmg?['tags',`${nDmg} damaged tag${nDmg===1?'':'s'} to reprint`]:null,nAct?['activity',`${nAct} new in Activity`]:null].filter(Boolean);
+ const att=[nRev?['subs',`${nRev} Other item${nRev===1?'':'s'} to sort`]:null,nDmg?['tags',`${nDmg} damaged tag${nDmg===1?'':'s'} to reprint`]:null,nUnl?['rooms',`${nUnl} unlisted room${nUnl===1?'':'s'} to add`]:null,nAct?['activity',`${nAct} new in Activity`]:null].filter(Boolean);
  const b=openOv('Admin dashboard',`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><span class="note" style="margin:0">Unlocked for 15 minutes</span><button type="button" class="btn ghost" data-adm="lock" style="min-height:36px;padding:6px 12px">Lock now</button></div>
  <div id="admAtt">${att.length?`<h4 class="admh">Needs attention</h4><div class="admatt">${att.map(([k,l])=>`<button type="button" class="attc" data-adm="${k}">${h(l)}</button>`).join('')}</div>`:''}</div>
  ${ADMIN_GROUPS.map(([g,ks])=>`<h4 class="admh">${g}</h4><div class="adm">${ks.map(tile).join('')}</div>`).join('')}
@@ -1622,13 +1681,13 @@ function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nR
  $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
-  else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='activity')openActivity();else if(k==='team')openTeam();
+  else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',navDone),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}
 $('#adminBtn').onclick=()=>adminGate('Admin dashboard',openAdmin);
 
-openAdmin=wrapNav('openAdmin',openAdmin);openActivity=wrapNav('openActivity',openActivity);openSubs=wrapNav('openSubs',openSubs);openSugs=wrapNav('openSugs',openSugs);openAuditAdmin=wrapNav('openAuditAdmin',openAuditAdmin);openTagSheets=wrapNav('openTagSheets',openTagSheets);openImport=wrapNav('openImport',openImport);openStorage=wrapNav('openStorage',openStorage);openTeam=wrapNav('openTeam',openTeam);openExport=wrapNav('openExport',openExport);openSetupQR=wrapNav('openSetupQR',openSetupQR);openLabels=wrapNav('openLabels',openLabels);openItem=wrapNav('openItem',openItem);
+openAdmin=wrapNav('openAdmin',openAdmin);openActivity=wrapNav('openActivity',openActivity);openSubs=wrapNav('openSubs',openSubs);openSugs=wrapNav('openSugs',openSugs);openAuditAdmin=wrapNav('openAuditAdmin',openAuditAdmin);openTagSheets=wrapNav('openTagSheets',openTagSheets);openImport=wrapNav('openImport',openImport);openStorage=wrapNav('openStorage',openStorage);openRooms=wrapNav('openRooms',openRooms);openTeam=wrapNav('openTeam',openTeam);openExport=wrapNav('openExport',openExport);openSetupQR=wrapNav('openSetupQR',openSetupQR);openLabels=wrapNav('openLabels',openLabels);openItem=wrapNav('openItem',openItem);
 /* ---------- start ---------- */
 function renderAll(){renderInv();renderChecks();fillBlds()}
 renderShots();renderAll();const pendM=location.hash.match(/^#item-([a-z0-9-]+)$/i),pendingScan=pendM&&CHECKS.some(a=>a.id===pendM[1])?pendM[1]:null;showTab('checks');
