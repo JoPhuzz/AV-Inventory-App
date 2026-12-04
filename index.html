@@ -441,8 +441,11 @@ const padTag=v=>{const d=String(v||'').replace(/\D/g,'');return!d||d.length>6?''
 const ROOM_TYPES=[['storage','AV Storage','AV Storage Room'],['class','Classroom','Classroom'],['conf','Conference Room','Conference Room'],['event','Event Space','Event Space'],['office','Office','Office'],['other','Other','Room']];
 const rtLabel=k=>(ROOM_TYPES.find(x=>x[0]===k)||[,'Other'])[1],rtPrefix=k=>(ROOM_TYPES.find(x=>x[0]===k)||[,,'Room'])[2];
 const rmKey=(b,r)=>norm(b)+'|'+norm(String(r||'').replace(/^#/,''));
-const findRoom=(b,r)=>b&&r?(S.rooms||[]).find(x=>rmKey(x.bld,x.num)===rmKey(b,r))||null:null;
-const rmName=R=>R.name||(rtPrefix(R.type)+' '+R.num);
+const bldNum=b=>{const x=(S.blds||[]).find(z=>norm(z.name)===norm(b));return x&&x.num||''};
+const stripBn=(b,r)=>{const c=bldNum(b),v=String(r||'').trim().replace(/^#/,'');return c&&norm(v).startsWith(norm(c)+'-')?v.slice(c.length+1).trim():v};
+const findRoom=(b,r)=>b&&r?(S.rooms||[]).find(x=>rmKey(x.bld,x.num)===rmKey(b,stripBn(b,r)))||null:null;
+const rmNum=R=>(bldNum(R.bld)?bldNum(R.bld)+'-':'')+R.num;
+const rmName=R=>R.name||(rtPrefix(R.type)+' '+rmNum(R));
 const rmL=(b,r)=>{const R=findRoom(b,r);return R?rmName(R):r||''};
 const locL=it=>[it.building,rmL(it.building,it.room)].filter(Boolean).join(' · ');
 const roomTypeOf=it=>{const R=findRoom(it.building,it.room);return R?R.type:''};
@@ -1631,6 +1634,7 @@ function openActivity(){const seen=+ls.get('avinv.actSeen',0);ls.set('avinv.actS
 /* ---------- rooms ---------- */
 function unlistedPairs(){if(!(S.rooms||[]).length)return S.items.some(i=>!i.retired&&i.building&&i.room)?[]:[];const m=new Map();S.items.forEach(i=>{if(!unlisted(i))return;const k=rmKey(i.building,i.room);if(!m.has(k))m.set(k,{b:i.building,r:i.room,ids:[]});m.get(k).ids.push(i.id)});return[...m.values()].sort((a,b)=>cmp(a.b,b.b)||cmp(a.r,b.r))}
 function inUsePairs(){const m=new Map();S.items.forEach(i=>{if(i.retired||!i.building||!i.room||findRoom(i.building,i.room))return;const k=rmKey(i.building,i.room);if(!m.has(k))m.set(k,{b:i.building,r:i.room,ids:[]});m.get(k).ids.push(i.id)});return[...m.values()].sort((a,b)=>cmp(a.b,b.b)||cmp(a.r,b.r))}
+async function setBldNum(B,cn){try{S.blds=await store().bldsMutate(l=>{const x=l.find(z=>norm(z.name)===norm(B));if(x){x.num=cn}else l.push({name:B,num:cn,at:Date.now(),by:ME});return l},(cn?'Building number ':'Clear building number ')+B+(cn?' = '+cn:''));renderInv();fillRooms();roomHint();return true}catch(e){toast(errMsg(e));return false}}
 async function roomsMut(fn,msg){try{S.rooms=await store().roomsMutate(fn,msg);renderInv();fillBlds();return true}catch(e){toast(errMsg(e));return false}}
 function openRooms(pre){const PB=pendBlds(),R=(S.rooms||[]).slice().sort((a,b)=>cmp(a.bld,b.bld)||cmp(a.num,b.num)),U=inUsePairs(),blds=[...new Set([...BLDS,...R.map(x=>x.bld),...S.items.map(i=>i.building).filter(Boolean)])].sort(cmp);
  const cnt=x=>S.items.filter(i=>!i.retired&&findRoom(i.building,i.room)===x).length,p=pre||{};
@@ -1638,6 +1642,7 @@ function openRooms(pre){const PB=pendBlds(),R=(S.rooms||[]).slice().sort((a,b)=>
  const b=openOv('Rooms and buildings',`<p class="note" style="margin-top:0">Techs pick the building from a drop-down and type the room number. The app shows the name from this list everywhere, and you can filter by room type. A room number that isn't here still saves, but shows up below so you can add it.</p>
  <form id="rmF" class="kitbox" style="margin-top:0"><h4>${p.edit?'Edit room':'Add a room'}</h4><p class="note" style="margin:0 0 8px">${p.edit?'Changing the name or type only changes how the room is shown. Changing the room number also moves every item in it to the new number.':'Adding a room gives that room number a name and type. It doesn\'t move any items. Anything already logged in that room starts showing the new name right away.'}</p><div class="grid">
   <label class="f">Building<span class="bwrap" id="rmBW" data-attrs='id="rmB"' data-admin="1">${bldHTML(p.b||'','id="rmB"',1)}</span></label>
+  <label class="f">Campus building # <em>Optional. Same for every room in this building</em><input class="t" id="rmC" value="${h(bldNum(p.b||''))}" autocomplete="off" placeholder="e.g. P12"></label>
   <label class="f">Room number<input class="t" id="rmN" value="${h(p.n||'')}" autocomplete="off" placeholder="e.g. 2008"></label>
   <label class="f">Room type${typeSel(p.t||'storage','id="rmT"')}</label>
   <label class="f">Name <em>Optional. Leave blank for “AV Storage Room 2008”</em><input class="t" id="rmM" value="${h(p.m||'')}" autocomplete="off" placeholder="e.g. Shore Family Forum"></label></div>
@@ -1649,13 +1654,16 @@ function openRooms(pre){const PB=pendBlds(),R=(S.rooms||[]).slice().sort((a,b)=>
  ${U.length?`<h4 style="margin:18px 0 4px">Room numbers in use that aren't on the list (${U.length})</h4>
   <div class="kitbox" style="margin:6px 0 8px;font-size:14px"><p style="margin:0 0 6px"><b>Add as a room</b>: it's a real room. Add it to the list so it gets a name and type. <i>Items stay where they are.</i></p><p style="margin:0"><b>Move items</b>: the room was entered wrong (a typo, or a description instead of a number). Moves those items into a room that's already on the list. <i>This changes where the items are.</i></p></div>
   ${U.map((x,i)=>`<div class="ar" style="flex-wrap:wrap"><span class="grow" style="min-width:160px"><b>${h(x.b)} · ${h(x.r)}</b><small>${x.ids.length} item${x.ids.length===1?'':'s'} logged here</small></span><span class="mb"><button type="button" class="mbt" data-ua="${i}">Add as a room</button>${R.length?`<button type="button" class="mbt" data-um="${i}">Move items…</button>`:''}</span></div>`).join('')}`:''}
- <h4 style="margin:18px 0 4px">On the list (${R.length})</h4>${R.length?R.map(x=>`<div class="ar"><span class="grow"><b>${h(x.bld)} · ${h(rmName(x))}</b><small>${h(rtLabel(x.type))} · room ${h(x.num)} · ${cnt(x)} item${cnt(x)===1?'':'s'}</small></span><span class="mb"><button type="button" class="mbt" data-re="${h(x.id)}">Edit</button><button type="button" class="mbt" data-rx="${h(x.id)}">Remove</button></span></div>`).join(''):'<p class="note">No rooms yet. Add the first one above, or use “Add as room” on the rooms already in use.</p>'}`);
- const prev=()=>{const n=$('#rmN',b).value.trim().replace(/^#/,''),t=$('#rmT',b).value,m=$('#rmM',b).value.trim(),bv=$('#rmB',b).value.trim();$('#rmPrev',b).textContent=n?'Shows as: '+(bv&&bv!=='__add'?bv:'Building')+' · '+(m||rtPrefix(t)+' '+n):''};
- $('#rmF',b).addEventListener('input',prev);$('#rmF',b).addEventListener('change',prev);prev();
+ <h4 style="margin:18px 0 4px">Buildings (${okBlds().length})</h4><p class="note" style="margin:0 0 6px">The campus building number shows in front of every room number in that building, like “AV Storage Room P12-2008”. Techs can type either 2008 or P12-2008.</p>
+ ${okBlds().map(x=>`<div class="ar"><span class="grow"><b>${h(x)}</b><small>${bldNum(x)?'Campus building # '+h(bldNum(x)):'No campus building # yet'}</small></span><span class="mb" style="gap:6px"><input class="t" data-bn="${h(x)}" value="${h(bldNum(x))}" placeholder="e.g. P12" autocomplete="off" style="width:90px;min-height:36px"><button type="button" class="mbt" data-bs="${h(x)}">Save</button></span></div>`).join('')}
+ <h4 style="margin:18px 0 4px">Rooms on the list (${R.length})</h4>${R.length?R.map(x=>`<div class="ar"><span class="grow"><b>${h(x.bld)} · ${h(rmName(x))}</b><small>${h(rtLabel(x.type))} · room ${h(rmNum(x))} · ${cnt(x)} item${cnt(x)===1?'':'s'}</small></span><span class="mb"><button type="button" class="mbt" data-re="${h(x.id)}">Edit</button><button type="button" class="mbt" data-rx="${h(x.id)}">Remove</button></span></div>`).join(''):'<p class="note">No rooms yet. Add the first one above, or use “Add as room” on the rooms already in use.</p>'}`);
+ const prev=()=>{const n=$('#rmN',b).value.trim().replace(/^#/,''),t=$('#rmT',b).value,m=$('#rmM',b).value.trim(),bv=$('#rmB',b).value.trim();const cn=$('#rmC',b).value.trim().toUpperCase();$('#rmPrev',b).textContent=n?'Shows as: '+(bv&&bv!=='__add'?bv:'Building')+' · '+(m||rtPrefix(t)+' '+(cn?cn+'-':'')+n):''};
+ let cDirty=false;$('#rmC',b).addEventListener('input',()=>cDirty=true);$('#rmF',b).addEventListener('change',e=>{if(e.target.id==='rmB'&&!cDirty)$('#rmC',b).value=bldNum(e.target.value)});$('#rmF',b).addEventListener('input',e=>{if(e.target.id==='rmB'&&!cDirty&&e.target.tagName==='SELECT')$('#rmC',b).value=bldNum(e.target.value);prev()});$('#rmF',b).addEventListener('change',prev);prev();
  if($('#rmCancel',b))$('#rmCancel',b).onclick=()=>openRooms();
  $('#rmF',b).onsubmit=async e=>{e.preventDefault();const bl=$('#rmB',b).value.trim().replace(/^__add$/,''),n=$('#rmN',b).value.trim().replace(/^#/,''),t=$('#rmT',b).value,m=$('#rmM',b).value.trim();
   if(!bl||!n){$('#rmMsg',b).textContent='Enter the building and room number.';return}
-  const B=okBld(bl)||blds.find(x=>norm(x)===norm(bl))||bl,dup=(S.rooms||[]).find(x=>rmKey(x.bld,x.num)===rmKey(B,n)&&x.id!==p.edit);if(dup){$('#rmMsg',b).textContent=`${B} ${n} is already on the list as ${rmName(dup)}.`;return}
+  const B0=okBld(bl)||blds.find(x=>norm(x)===norm(bl))||bl,cn=$('#rmC',b).value.trim().toUpperCase();if(cn!==bldNum(B0)&&!(await setBldNum(B0,cn)))return;
+  const B=B0,dup=(S.rooms||[]).find(x=>rmKey(x.bld,x.num)===rmKey(B,n)&&x.id!==p.edit);if(dup){$('#rmMsg',b).textContent=`${B} ${n} is already on the list as ${rmName(dup)}.`;return}
   if(await roomsMut(l=>{if(p.edit){const x=l.find(z=>z.id===p.edit);if(x)Object.assign(x,{bld:B,num:n,type:t,name:m})}else l.push({id:uid(),bld:B,num:n,type:t,name:m,at:Date.now(),by:ME});return l},(p.edit?'Edit room ':'Add room ')+B+' '+n)){
    if(p.edit&&p.oldB&&(rmKey(p.oldB,p.oldN)!==rmKey(B,n))){const mv=S.items.filter(i=>rmKey(i.building,i.room)===rmKey(p.oldB,p.oldN));if(mv.length)await saveRecs(mv.map(i=>upd(i,{building:B,room:n},[{f:'Location',note:`room renumbered: ${p.oldB} ${p.oldN} → ${B} ${n}`}])),'Room renumbered')}
    toast(p.edit?'Room saved':'Room added');openRooms()}};
@@ -1670,6 +1678,7 @@ function openRooms(pre){const PB=pendBlds(),R=(S.rooms||[]).slice().sort((a,b)=>
   $('#mvNo',c).onclick=()=>navBack();
   $('#mvGo',c).onclick=async()=>{const T=(S.rooms||[]).find(r=>r.id===$('#mvTo',c).value);if(!T)return;if(!ME){signIn();return}$('#mvGo',c).disabled=true;
    if(await saveRecs(u.ids.map(i=>S.items.find(z=>z.id===i)).filter(Boolean).map(i=>upd(i,{building:T.bld,room:T.num},[{f:'Location',from:[i.building,i.room].join(' · '),to:T.bld+' · '+rmName(T)}])),`Move ${u.b} ${u.r} items to ${T.bld} ${T.num}`)){toast(`Moved ${n} item${n===1?'':'s'} to ${rmName(T)}`);openRooms()}else $('#mvGo',c).disabled=false}});
+ $$('[data-bs]',b).forEach(x=>x.onclick=async()=>{const B=x.dataset.bs,inp=$$('[data-bn]',b).find(z=>z.dataset.bn===B),cn=inp.value.trim().toUpperCase();if(!ME){signIn();return}if(cn===bldNum(B)){toast('No change');return}x.disabled=true;if(await setBldNum(B,cn)){toast(cn?B+' is building '+cn:'Building number cleared');openRooms()}else x.disabled=false});
  $$('[data-ba]',b).forEach(x=>x.onclick=async()=>{const u=PB[+x.dataset.ba];if(!ME){signIn();return}x.disabled=true;
   try{S.blds=await store().bldsMutate(l=>{if(!l.some(z=>norm(z.name)===norm(u.b)))l.push({name:u.b,at:Date.now(),by:ME});return l},'Approve building '+u.b);toast(u.b+' added to the building list');fillBlds();openRooms()}catch(e){toast(errMsg(e));x.disabled=false}});
  $$('[data-bm]',b).forEach(x=>x.onclick=()=>{const u=PB[+x.dataset.bm],n=u.ids.length,OK=okBlds();
