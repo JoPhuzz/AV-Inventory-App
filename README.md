@@ -67,7 +67,7 @@ Photos are saved at up to 1280 px (usually 100–200 KB each). Admin dashboard �
 
 ## Item types and follow-ups
 
-The item types and their follow-up lists are fixed. Techs pick from them (the type search on the Input form finds the right one), and can't add their own. Anything that truly doesn't fit goes under **Other**, with a short description of what it is. Admins sort those in Admin dashboard → *Review Other items*. The tile shows how many are waiting. New follow-ups are added to the app itself.
+The item types and their follow-up lists are fixed. Techs pick from them (the type search on the Input form finds the right one), and can't add their own. Anything that truly doesn't fit goes under **Other**, with a short description of what it is. Admins sort those in Admin dashboard → *Review “Other” Items*. The tile shows how many are waiting. New follow-ups are added to the app itself.
 
 ## Activity
 

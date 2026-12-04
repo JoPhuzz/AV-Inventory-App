@@ -1489,7 +1489,7 @@ function reviewCount(){return S.items.filter(i=>!i.retired&&(i.type==='Other'||(
 function openSubs(){const m=new Map();S.items.forEach(i=>{if(!i.subtype||builtInSubs(i.type).has(norm(i.subtype)))return;const k=i.type+'|'+norm(i.subtype);if(!m.has(k))m.set(k,{t:i.type,s:i.subtype,ids:[]});m.get(k).ids.push(i.id)});
  const L=[...m.values()].sort((a,b)=>(b.t==='Other')-(a.t==='Other')||cmp(a.t,b.t)||cmp(a.s,b.s));
  const allOpts=(x,sel)=>'<option value="">Keep as its own</option>'+TYPES.filter(t=>subLabel(t)&&t!=='Other').map(t=>`<optgroup label="${h(t)}">${subOptions(t).filter(o=>!(t===x.t&&norm(o)===norm(x.s))&&builtInSubs(t).has(norm(o))).map(o=>{const v=t+'\u0001'+o;return`<option value="${h(v)}" ${sel===v?'selected':''}>${h(o)}</option>`}).join('')}</optgroup>`).join('')+`<optgroup label="Types with no follow-up">${TYPES.filter(t=>!subLabel(t)).map(t=>{const v=t+'\u0001';return`<option value="${h(v)}" ${sel===v?'selected':''}>${h(t)}</option>`}).join('')}</optgroup>`;
- const b=openOv('Review Other items',`<p class="note" style="margin-top:0">Items logged under <b>Other</b> are listed first, then follow-ups techs typed in themselves before the lists were locked. Pick where each belongs and tap Move. If nothing fits, ask for a new follow-up to be added. Where one duplicates something already in the list, pick the right one and tap Merge. Its items move over, and the change shows in each item's history.</p>
+ const b=openOv('Review “Other” Items',`<p class="note" style="margin-top:0">Items logged under <b>Other</b> are listed first, then follow-ups techs typed in themselves before the lists were locked. Pick where each belongs and tap Move. If nothing fits, ask for a new follow-up to be added. Where one duplicates something already in the list, pick the right one and tap Merge. Its items move over, and the change shows in each item's history.</p>
  ${L.length?L.map((x,i)=>{const bb=tyBest(x.s,x.t),sel=bb&&bb.s?bb.t+'\u0001'+bb.s:'';return`<div class="ar" style="flex-wrap:wrap"><span class="grow" style="min-width:180px"><b>${h(x.s)}</b><small>${h(x.t)} · ${x.ids.length} item${x.ids.length===1?'':'s'}${bb?' · looks like '+h(tyLbl(bb)):''}</small></span><span class="mb" style="max-width:100%;flex:1 1 220px"><select class="t" data-mg="${i}" style="flex:1;min-width:0">${allOpts(x,sel)}</select><button type="button" class="mbt" data-mgo="${i}">Move</button></span></div>`}).join(''):'<p class="note">No custom follow-ups yet.</p>'}`);
  $$('[data-mgo]',b).forEach(btn=>btn.onclick=async()=>{const x=L[+btn.dataset.mgo],v=$(`[data-mg="${btn.dataset.mgo}"]`,b).value;if(!v){toast('Pick what to merge it into');return}if(!ME){signIn();return}const[T,Sb]=v.split('\u0001');btn.disabled=true;
   const recs=x.ids.map(id=>S.items.find(i=>i.id===id)).filter(Boolean).map(i=>upd(i,{type:T,subtype:Sb},[{f:'Sorted into',from:`${i.type} › ${i.subtype}`,to:Sb?`${T} › ${Sb}`:T}]));
@@ -1594,7 +1594,7 @@ function openActivity(){const seen=+ls.get('avinv.actSeen',0);ls.set('avinv.actS
 /* ---------- admin dashboard ---------- */
 const ADMIN_TOOLS=[
  ['activity','Activity','Who did what, day by day'],
- ['subs','Review Other items','Sort Other items into types'],
+ ['subs','Review “Other” Items','Sort Other items into types'],
  ['sugs','Suggestions','Ideas from the team'],
  ['import','Import from Excel','Bring in old-system gear'],
  ['export','Export to Excel','Download the inventory'],
