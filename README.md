@@ -49,7 +49,7 @@ Admin dashboard → *Import from Excel*. Pick the spreadsheet exported from the 
 
 - **Matches the columns:** Make/Model, SN, Building/Room, In-Room Location, Quantity, notes, comments, Created By and Task ID. You can change any match under *Columns*.
 - **Guesses item types:** each type comes from the item's name, with its follow-up (e.g. *Video Accessory / Projector Lamp*). Fix any that are wrong before importing.
-- **Reads status groups:** OUT OF SERVICE becomes *Out of service*, with the latest comment as *What's wrong*. IN USE is noted in the description. The in-room spot (e.g. Shelf I4) goes in the description.
+- **Reads status groups:** OUT OF SERVICE becomes *Out of service*, with the latest comment as *What's wrong*. IN USE is noted in the description.
 - **Skips some rows:** TEST rows, rows already imported (by Task ID), and serials already in the inventory.
 - **Flags others:** rows with a quantity over 1, a serial repeated on another row, or no location.
 

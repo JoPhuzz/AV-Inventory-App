@@ -1445,7 +1445,7 @@ function impRec(row){const name=cell(row,'name');let make=cell(row,'make'),model
  const st=(cell(row,'status')||row.grp||'').toLowerCase(),out=/out of service|broken|repair/.test(st),inuse=/in use|checked out/.test(st);
  const q=parseInt(cell(row,'qty'),10),cmt=cell(row,'comment'),notes=cell(row,'notes'),spot=cell(row,'spot');
  const tg=IMP.types[norm(name)]||impGuess(name||[make,model].join(' '));
- const desc=[name&&!(tg[0]==='Other'&&norm(tg[1])===norm(name))?name:'',notes,!out&&cmt&&!(notes&&sim(notes,cmt))?'Note: '+cmt:'',spot?'Spot: '+spot:'',q>1?`Qty ${q} (one record in the old system)`:'',inuse?'Was marked In use in the old system':''].filter(Boolean).join(' · ');
+ const desc=[name&&!(tg[0]==='Other'&&norm(tg[1])===norm(name))?name:'',notes,!out&&cmt&&!(notes&&sim(notes,cmt))?'Note: '+cmt:'',q>1?`Qty ${q} (one record in the old system)`:'',inuse?'Was marked In use in the old system':''].filter(Boolean).join(' · ');
  const who=cell(row,'createdBy'),ini=who?who.split(/\s+/).filter(Boolean).map(w=>w[0]).join('').toUpperCase().slice(0,3):'',cd=cell(row,'created');
  return{name,type:tg[0],subtype:tg[1]||'',make,model,serial:cell(row,'serial'),cuTag:!!cell(row,'cuTag'),assetTag:cell(row,'cuTag'),building,room,description:desc,condition:out?'Out of service':'',issue:out?(cmt||'Marked out of service in the old system'):'',qty:q>1?q:1,
   createdBy:TEAM.includes(ini)?ini:'',createdAt:Object.prototype.toString.call(cd)==='[object Date]'&&!isNaN(cd)?cd.getTime():0,oldId:cell(row,'oldId')}}
