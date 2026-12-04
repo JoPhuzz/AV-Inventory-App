@@ -69,6 +69,8 @@ Photos are saved at up to 1280 px (usually 100–200 KB each). Admin dashboard �
 
 The item types and their follow-up lists are fixed. Techs pick from them (the type search on the Input form finds the right one), and can't add their own. Anything that truly doesn't fit goes under **Other**, with a short description of what it is. Admins sort those in Admin dashboard → *Review “Other” Items*. The tile shows how many are waiting. New follow-ups are added to the app itself.
 
+
+**Touch screens** are sorted by what they do. Room control panels are **Touch Panel** (Wall-mounted, Tabletop, or Room Scheduling / Door Panel), and touch monitors are **Computer Monitor → Touchscreen**. Searching "touch screen", "touch pad", "TSW" or "Tap" finds the right one.
 ## Activity
 
 Admin dashboard → *Activity* shows everything, day by day, built from what the app already records:
