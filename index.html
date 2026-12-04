@@ -243,7 +243,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 .apill{display:inline-block;font-size:12px;font-weight:700;border-radius:5px;padding:2px 7px;white-space:nowrap;margin-left:6px;vertical-align:2px}.apill.ok{background:#1f5d3a;color:#d7f5e3}.apill.el{background:#6b4e16;color:#ffe9b8}.apill.ms{background:var(--red);color:#fff}.apill.no{border:1px solid var(--line);color:var(--mute);font-weight:600}
 .asres{min-height:48px;margin:10px 0;padding:10px 12px;border-radius:9px;background:#1a1e22;font-size:15px}.asres .actions{margin-top:10px}
 .rmr{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);color:var(--ink);padding:10px 2px;font-size:15px}.rmr.on{font-weight:700}.rmr span{color:var(--mute)}
-.igrp>summary{list-style:none;cursor:pointer}.igrp>summary::-webkit-details-marker{display:none}.igrp[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0}.igrp .igl{padding-left:14px;border-left:3px solid var(--line);margin:0 0 8px 6px}.cntb{display:inline-block;min-width:22px;padding:1px 7px;border-radius:999px;background:#b7791f;color:#fff;font-size:13px;text-align:center;margin-left:4px}.flag.amb{background:#b7791f}.warnt,.kl small.warnt{color:#e0a43a;font-weight:600}
+.igrp>summary{list-style:none;cursor:pointer}.igrp>summary::-webkit-details-marker{display:none}.igrp[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0}.igrp .igl{padding-left:14px;border-left:3px solid var(--line);margin:0 0 8px 6px}.cntb{display:inline-block;min-width:22px;padding:1px 7px;border-radius:999px;background:#b7791f;color:#fff;font-size:13px;text-align:center;margin-left:4px}.actd>summary,.actp>summary{list-style:none;cursor:pointer}.actd>summary::-webkit-details-marker,.actp>summary::-webkit-details-marker{display:none}.actd{border-top:1px solid var(--line);padding:10px 0}.actd>summary b{font-size:15px}.actd .cnts{display:block;color:var(--mute);font-size:13px;margin-top:2px}.actd .ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.actd .ppl span{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:13px}.actp{margin:8px 0 0 8px;border-left:3px solid var(--line);padding-left:10px}.actp>summary{font-weight:600;padding:4px 0}.acte{display:flex;gap:10px;padding:5px 0;font-size:14px;align-items:baseline}.acte time{color:var(--mute);font-size:12px;min-width:58px}.acte .nw{width:7px;height:7px;border-radius:50%;background:#e0a43a;flex:none;align-self:center}.acte button.link{text-align:left}.astrip{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.astrip span{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px}.astrip b{display:block;font-size:17px}.flag.amb{background:#b7791f}.warnt,.kl small.warnt{color:#e0a43a;font-weight:600}
 </style>
 </head>
 <body>
@@ -1505,8 +1505,77 @@ async function openStorage(){if(S.mode!=='github'||!G.cfg){openOv('Storage','<p 
   <p class="note">New photos are saved at up to 1280 px, usually about ${fmtMB(150e3)} or less each. The estimate uses that size. GitHub can take a few hours to update the repo size after big changes.</p>`}
  catch(e){b.innerHTML=`<p style="margin-top:0">Couldn't reach GitHub: ${h(errMsg(e))}</p>`}}
 
+/* ---------- activity log ---------- */
+const ACT={tab:'inv',f:{who:'',from:'',to:'',bld:'',room:'',type:'',kind:''},show:30};
+const ACT_K={logged:'Logged',edited:'Edited',retired:'Retired / brought back',kit:'Kits (pull, return, contents)',tag:'AV tags',import:'Imports',bulk:'Bulk updates',check:'Weekly checks',audit:'Audit checks'};
+const cut=(v,n=40)=>{v=String(v??'');return v.length>n?v.slice(0,n-1)+'…':v};
+function actText(kind,it,fs){const n=nm(it),c0=fs[0]||{};
+ if(kind==='retired')return`${c0.f} ${n}${c0.note||''}`;
+ if(kind==='kit')return`${c0.f}${c0.note?' '+cut(c0.note,50):''}${c0.f==='Added'?' to '+n:' · '+n}`;
+ if(kind==='tag')return`${n}: ${c0.note?'AV tag '+c0.note:`AV tag ${c0.from||'(none)'} → ${c0.to||'(none)'}`}`;
+ return`Edited ${n}: `+fs.slice(0,2).map(c=>c.note!==undefined&&c.from===undefined?`${c.f} ${cut(c.note)}`:`${c.f} ${cut(c.from||'(blank)',28)} → ${cut(c.to||'(blank)',28)}`).join('; ')+(fs.length>2?` (+${fs.length-2} more)`:'')}
+function actEvents(){const E=[],im={};
+ S.items.forEach(it=>{
+  if(it.imported&&it.imported.at){const k=it.imported.at;(im[k]=im[k]||{at:k,by:it.imported.by,src:it.imported.src,n:0}).n++}
+  else if(it.createdAt)E.push({at:it.createdAt,by:it.createdBy||'?',kind:'logged',text:'Logged '+nm(it)+(it.avTag?' (AV '+it.avTag+')':''),it});
+  (it.history||[]).forEach(hh=>{const fs=hh.changes||[],f0=(fs[0]&&fs[0].f)||'';if(/^Imported from/.test(f0))return;let kind='edited';
+   if(/^Retired|^Brought back/.test(f0))kind='retired';else if(/^Pulled from|^Returned to|^Part of kit|^Added$|^Counted:/.test(f0))kind='kit';else if(/^AV tag/.test(f0))kind='tag';
+   E.push({at:hh.at,by:hh.by||'?',kind,text:actText(kind,it,fs),it,f0})})});
+ Object.values(im).forEach(x=>E.push({at:x.at,by:x.by||'?',kind:'import',text:`Imported ${x.n} items from ${x.src||'a spreadsheet'}`}));
+ // collapse script-style bulk edits (same person, same moment, 10+ items)
+ const g={};E.forEach((e,i)=>{if(e.kind==='edited'){const k=e.by+'|'+e.at;(g[k]=g[k]||[]).push(i)}});const drop=new Set();
+ Object.values(g).forEach(ix=>{if(ix.length<10)return;const f=[...new Set(ix.map(i=>E[i].f0))].slice(0,2).join(', ');ix.forEach(i=>drop.add(i));E.push({at:E[ix[0]].at,by:E[ix[0]].by,kind:'bulk',text:`Updated ${ix.length} items at once: ${f}`})});
+ const out=E.filter((e,i)=>!drop.has(i));
+ (S.logs||[]).forEach(sb=>(sb.entries||[]).forEach(e=>{const a=CHECKS.find(x=>x.id===e.assetId);out.push({at:e.at||sb.at,by:e.initials||'?',kind:'check',chk:e,home:a?a.home:'',
+  text:`${e.name}: ${e.state==='home'?'Home':'Not home'+(e.reasonLabel?' ('+e.reasonLabel+')':'')}${e.res?' · res '+e.res:''}${e.problem&&e.problem.cond?' · '+e.problem.cond+(e.problem.issue?': '+cut(e.problem.issue,50):''):''}${e.fixed?' · marked fixed':''}${e.method==='scan'?' · scanned':''}`})}));
+ (AUD.list||[]).forEach(a=>Object.entries(a.marks||{}).forEach(([id,m])=>{const it=S.items.find(i=>i.id===id);out.push({at:m.at,by:m.by||'?',kind:'audit',it,text:`Audit (${a.name}): ${it?nm(it):'an item'} · ${ST_L[m.st]||m.st}${m.moved?', moved':''}`})}));
+ return out.filter(e=>e.at).sort((a,b)=>b.at-a.at)}
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function actNewCount(){try{const seen=+ls.get('avinv.actSeen',0);return seen?actEvents().filter(e=>e.at>seen&&e.kind!=='check').length:0}catch(e){return 0}}
+function actFilter(E){const f=ACT.f;return E.filter(e=>{if((ACT.tab==='chk')!==(e.kind==='check'))return false;
+ if(f.who&&e.by!==f.who)return false;const dk=dayKey(e.at);if(f.from&&dk<f.from)return false;if(f.to&&dk>f.to)return false;
+ if(f.kind&&e.kind!==f.kind)return false;if(f.type&&!(e.it&&e.it.type===f.type))return false;
+ if(f.bld||f.room){const hay=e.it?norm([e.it.building,e.it.room].join(' ')):norm([e.home,e.chk&&e.chk.bld,e.chk&&e.chk.room].join(' '));if(f.bld&&!hay.includes(norm(f.bld)))return false;if(f.room&&!hay.includes(norm(f.room)))return false}
+ return true})}
+function openActivity(){const seen=+ls.get('avinv.actSeen',0);ls.set('avinv.actSeen',Date.now());const b=openOv('Activity','');const ALL=actEvents();
+ const people=[...new Set([...TEAM,...ALL.map(e=>e.by)].filter(x=>x&&x!=='?'))].sort(cmp),blds=[...new Set(S.items.map(i=>i.building).filter(Boolean))].sort(cmp);
+ const rooms=()=>[...new Set(S.items.filter(i=>!ACT.f.bld||i.building===ACT.f.bld).map(i=>i.room).filter(Boolean))].sort(cmp);
+ const wk=(()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()})();
+ const quick=k=>{const t=new Date(),d=dayKey(t);if(k==='today'){ACT.f.from=ACT.f.to=d}else if(k==='week'){ACT.f.from=dayKey(wk);ACT.f.to=d}else if(k==='month'){ACT.f.from=d.slice(0,8)+'01';ACT.f.to=d}else{ACT.f.from=ACT.f.to=''}};
+ const draw=()=>{const f=ACT.f,E=actFilter(ALL),nOn=Object.values(f).filter(Boolean).length;
+  const W=ALL.filter(e=>e.at>=wk),wc=k=>W.filter(e=>e.kind===k).length,AC=S.items.filter(i=>!i.retired);
+  const days={};E.forEach(e=>{(days[dayKey(e.at)]=days[dayKey(e.at)]||[]).push(e)});const DK=Object.keys(days).sort().reverse();
+  const nNew=seen?ALL.filter(e=>e.at>seen).length:0;
+  b.innerHTML=`<p class="note" style="margin:0 0 6px">This week</p><div class="astrip"><span>Logged<b>${wc('logged')}</b></span><span>Edits<b>${wc('edited')+wc('bulk')}</b></span><span>Checks<b>${wc('check')}</b></span>${wc('audit')?`<span>Audit<b>${wc('audit')}</b></span>`:''}</div><p class="note" style="margin:0 0 6px">Right now</p><div class="astrip"><span>Open problems<b>${AC.filter(i=>isBad(i.condition)).length}</b></span><span>Needs details<b>${AC.filter(i=>i.needsDetails).length}</b></span><span>Out of kit 7+ days<b>${AC.filter(pullLate).length}</b></span></div>
+  ${nNew?`<p class="note" style="margin:0 0 8px"><span class="acte" style="display:inline-flex;padding:0"><span class="nw"></span></span> ${nNew} new since you last looked on this device</p>`:''}
+  <div class="seg" role="tablist" style="margin-bottom:10px"><button type="button" class="${ACT.tab==='inv'?'on':''}" data-at="inv">Inventory</button><button type="button" class="${ACT.tab==='chk'?'on':''}" data-at="chk">Weekly checks</button></div>
+  <details ${nOn?'open':''} style="margin-bottom:10px"><summary style="cursor:pointer;font-weight:600">Filters${nOn?` (${nOn} on)`:''}</summary>
+   <div class="chips" style="margin:8px 0;flex-wrap:wrap;overflow:visible">${[['today','Today'],['week','This week'],['month','This month'],['all','All time']].map(([k,l])=>`<button type="button" class="chip" data-q="${k}">${l}</button>`).join('')}</div>
+   <div class="grid"><label class="f">Person<select class="t" data-f="who"><option value="">Everyone</option>${people.map(p=>`<option ${f.who===p?'selected':''}>${h(p)}</option>`).join('')}</select></label>
+   <label class="f">From<input class="t" type="date" data-f="from" value="${h(f.from)}"></label><label class="f">To<input class="t" type="date" data-f="to" value="${h(f.to)}"></label>
+   <label class="f">Building<select class="t" data-f="bld"><option value="">Any</option>${blds.map(x=>`<option ${f.bld===x?'selected':''}>${h(x)}</option>`).join('')}</select></label>
+   <label class="f">Room<select class="t" data-f="room"><option value="">Any</option>${rooms().map(x=>`<option ${f.room===x?'selected':''}>${h(x)}</option>`).join('')}</select></label>
+   ${ACT.tab==='inv'?`<label class="f">Gear type<select class="t" data-f="type"><option value="">Any</option>${TYPES.map(t=>`<option ${f.type===t?'selected':''}>${h(t)}</option>`).join('')}</select></label>
+   <label class="f">What happened<select class="t" data-f="kind"><option value="">Anything</option>${Object.entries(ACT_K).filter(([k])=>k!=='check').map(([k,l])=>`<option value="${k}" ${f.kind===k?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>
+   <div class="actions" style="justify-content:flex-start;margin-top:8px"><button type="button" class="btn ghost" id="acClr">Clear filters</button><button type="button" class="btn ghost" id="acEx">Export this view</button></div></details>
+  ${DK.length?DK.slice(0,ACT.show).map((dk,di)=>{const L=days[dk],by={};L.forEach(e=>(by[e.by]=by[e.by]||[]).push(e));const kc={};L.forEach(e=>kc[e.kind]=(kc[e.kind]||0)+1);
+    const lbl=new Date(L[0].at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:new Date(L[0].at).getFullYear()===new Date().getFullYear()?undefined:'numeric'});
+    return`<details class="actd" ${di===0&&(f.who||f.from)?'open':''}><summary><b>${h(lbl)}</b><span class="cnts">${Object.entries(kc).map(([k,n])=>`${n} ${({logged:'logged',edited:'edited',retired:'retired',kit:'kit',tag:'tag',import:'import',bulk:'bulk',check:'checked',audit:'audit'})[k]||k}`).join(' · ')}</span><span class="ppl">${Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([p,l])=>`<span>${h(p)} ${l.length}</span>`).join('')}</span></summary>
+    ${Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([p,l])=>`<details class="actp" ${Object.keys(by).length===1?'open':''}><summary>${h(p)} · ${l.length}</summary>${l.map(e=>`<div class="acte">${e.at>seen&&seen?'<span class="nw" title="New"></span>':''}<time>${new Date(e.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</time>${e.it&&S.items.some(i=>i.id===e.it.id)?`<button type="button" class="link" data-open="${h(e.it.id)}">${h(e.text)}</button>`:`<span>${h(e.text)}</span>`}</div>`).join('')}</details>`).join('')}</details>`}).join('')+(DK.length>ACT.show?`<div class="actions" style="justify-content:flex-start"><button type="button" class="btn ghost" id="acMore">Show older days</button></div>`:'')
+   :'<p class="note">Nothing matches these filters.</p>'}`;
+  $$('[data-at]',b).forEach(x=>x.onclick=()=>{ACT.tab=x.dataset.at;if(ACT.tab==='chk'){ACT.f.type='';ACT.f.kind=''}draw()});
+  $$('[data-q]',b).forEach(x=>x.onclick=()=>{quick(x.dataset.q);draw()});
+  $$('[data-f]',b).forEach(x=>x.onchange=()=>{ACT.f[x.dataset.f]=x.value;if(x.dataset.f==='bld')ACT.f.room='';draw()});
+  $('#acClr',b).onclick=()=>{ACT.f={who:'',from:'',to:'',bld:'',room:'',type:'',kind:''};draw()};
+  const mo=$('#acMore',b);if(mo)mo.onclick=()=>{ACT.show+=30;draw()};
+  $$('[data-open]',b).forEach(x=>x.onclick=()=>openItem(x.dataset.open));
+  $('#acEx',b).onclick=async()=>{const rows=E.map(e=>({Date:new Date(e.at).toLocaleDateString(),Time:new Date(e.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),Person:e.by,'What happened':ACT_K[e.kind]||e.kind,Details:e.text,'Item type':e.it?e.it.type:e.chk?e.chk.cat:'',Building:e.it?e.it.building||'':e.chk?e.chk.bld||'':'',Room:e.it?e.it.room||'':e.chk?e.chk.room||'':''}));
+   try{if(await dlRows(`AV-activity-${ACT.tab==='chk'?'weekly-checks':'inventory'}-${dayKey(Date.now())}`,rows,'Activity'))toast(`Exported ${rows.length} rows`)}catch(err){toast(errMsg(err))}}};
+ draw()}
+
 /* ---------- admin dashboard ---------- */
 const ADMIN_TOOLS=[
+ ['activity','Activity','Day by day: who logged, edited, checked and audited what. Filter by person, date, location and gear type.'],
  ['export','Export to Excel','Download the inventory as a spreadsheet, with the columns you pick.'],
  ['import','Import from Excel','Bring in gear recorded in the old system. Techs then fill in the rest.'],
  ['setupqr','Show token setup code','Show a QR code the team scans to connect. The token isn\'t saved.'],
@@ -1520,11 +1589,11 @@ const ADMIN_TOOLS=[
  ['signin','Change sign-in on this device','Fix the initials this phone or computer is signed in as.'],
  ['password','Change admin password','Asks for the current password first.'],
  ['lock','Lock admin tools','Lock now instead of waiting 15 minutes.']];
-function openAdmin(){const b=openOv('Admin dashboard',`<p class="note" style="margin-top:0">Deleting an item is on that item in the Inventory tab. Techs can edit items themselves, and every edit shows in that item's history.</p><div class="adm">${ADMIN_TOOLS.map(([k,t,d])=>{const n=k==='subs'?reviewCount():0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`}).join('')}</div>`);
+function openAdmin(){const b=openOv('Admin dashboard',`<p class="note" style="margin-top:0">Deleting an item is on that item in the Inventory tab. Techs can edit items themselves, and every edit shows in that item's history.</p><div class="adm">${ADMIN_TOOLS.map(([k,t,d])=>{const n=k==='subs'?reviewCount():k==='activity'?actNewCount():0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`}).join('')}</div>`);
  $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
-  else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='team')openTeam();
+  else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='activity')openActivity();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',closeOv),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}

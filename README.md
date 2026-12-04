@@ -69,6 +69,14 @@ Photos are saved at up to 1280 px (usually 100–200 KB each). Admin dashboard �
 
 The item types and their follow-up lists are fixed. Techs pick from them (the type search on the Input form finds the right one), and can't add their own. Anything that truly doesn't fit goes under **Other**, with a short description of what it is. Admins sort those in Admin dashboard → *Review Other items*. The tile shows how many are waiting. New follow-ups are added to the app itself.
 
+## Activity
+
+Admin dashboard → *Activity* shows everything, day by day, built from what the app already records:
+- items logged, edits (with what changed), retirements, kit pulls and returns, AV tag changes, imports and audit checks
+- a separate *Weekly checks* tab
+
+Each day shows counts by person. Tap a person to see everything they did that day, and tap a line to open the item. Filters narrow it by person, date (Today, This week, This month or a range), building and room, gear type and what happened. *Export this view* downloads the filtered list. A summary at the top shows this week's totals plus open problems, items needing details and overdue kit pulls. A dot marks what's new since you last looked on that device. Large one-time updates (like a cleanup across 150 items) show as a single line.
+
 ## Possible additions
 
 Ideas parked for later, not built yet:
