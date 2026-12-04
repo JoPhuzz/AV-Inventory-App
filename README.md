@@ -77,9 +77,11 @@ Admin dashboard → *Activity* shows everything, day by day, built from what the
 
 Each day shows counts by person. Tap a person to see everything they did that day, and tap a line to open the item. Filters narrow it by person, date (Today, This week, This month or a range), building and room, gear type and what happened. *Export this view* downloads the filtered list. A summary at the top shows this week's totals plus open problems, items needing details and overdue kit pulls. A dot marks what's new since you last looked on that device. Large one-time updates (like a cleanup across 150 items) show as a single line.
 
-## Rooms
+## Rooms and buildings
 
 Admin dashboard → *Rooms* keeps the official list of rooms: building, room number, type (AV Storage, Classroom, Conference Room, Event Space, Office, Other) and an optional name. Techs enter only the building and room number. The form confirms the room ("✓ AV Storage Room 2008"), and the app shows the official name everywhere. A room number that isn't on the list still saves, and shows under *Needs attention* so an admin can add it, or point it at an existing room, which moves those items. The Inventory tab, Activity and Export can all filter by room type. Changing a room's number moves its items with it. Rooms are stored in `data/rooms.json`.
+
+**Buildings** are a drop-down everywhere a building is entered: the item form, the Rooms form, and the weekly-check building fields. The list is the main campus buildings, any building with a room on the Rooms list, and any building an admin has approved. If a building is missing, techs pick *+ Add building…* and type it. The item saves right away, the building shows in the drop-down as "(new, waiting for admin)" so nobody types it a second way, and it shows under *Needs attention*. In *Rooms and buildings*, an admin either **Approves** it (it joins the list and items stay put) or uses **Move items…** to put those items in a building already on the list, keeping their room numbers. Typing a name that's already on the list ("ahsb") saves it as the listed one ("AHSB"). Approved buildings are stored in `data/buildings.json`.
 
 ## Possible additions
 

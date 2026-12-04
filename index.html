@@ -226,6 +226,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 }
 @media (max-width:420px){.pair{grid-template-columns:minmax(0,1fr)}.shot{font-size:13px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.bwrap{display:block}.bwrap .blink{display:block;margin-top:4px;font-size:13px}
 .kitbox{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .kitbox h4{margin:0 0 8px;font-size:15px}
 .kl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.kl:first-of-type{border-top:0}
@@ -309,9 +310,9 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
    <fieldset class="full"><legend>Location</legend>
     <label class="f" id="kitSelWrap" hidden style="margin-bottom:12px">Part of a kit or road case? <em>Items in a kit take the kit's location</em><select class="t" id="fKit"><option value="">No, it's on its own</option></select></label>
     <p class="note" id="kitLocNote" hidden style="margin:0"></p>
-    <div class="grid" id="locGrid"><label class="f">Building<input class="t" id="fBld" list="bldList" autocomplete="off" placeholder="e.g. AHSB"></label>
+    <div class="grid" id="locGrid"><label class="f">Building<span class="bwrap" id="fBldW"></span></label>
     <label class="f">Storage / room #<input class="t" id="fRoom" autocomplete="off" list="roomList" placeholder="Room number, e.g. 2008"><datalist id="roomList"></datalist><small id="roomHint" style="display:block;margin-top:4px;font-weight:600"></small></label></div>
-    <datalist id="bldList"></datalist></fieldset>
+    </fieldset>
    <fieldset class="full"><legend>Pictures</legend>
     <label class="na" style="display:inline-flex;margin-bottom:12px"><input type="checkbox" id="fNoTag"> This item has no manufacturer tag</label>
     <div class="shots" id="shots"></div>
@@ -548,6 +549,8 @@ const ST={
   setTeam:l=>db.doc('config/team').set({list:l}),
   async saveItems(recs){for(const r of recs)await db.collection('items').doc(r.id).set(r);recs.forEach(r=>{const i=S.items.findIndex(x=>x.id===r.id);i>=0?S.items[i]=r:S.items.push(r)});renderInv()},
   async getRooms(){const d=await db.doc('config/rooms').get();return d.exists?d.data().list||[]:[]},
+  async getBlds(){const d=await db.doc('config/buildings').get();return d.exists?d.data().list||[]:[]},
+  async bldsMutate(fn){const d=await db.doc('config/buildings').get(),l=fn(d.exists?d.data().list||[]:[]);await db.doc('config/buildings').set({list:l});return l},
   async roomsMutate(fn){const d=await db.doc('config/rooms').get(),l=fn(d.exists?d.data().list||[]:[]);await db.doc('config/rooms').set({list:l});return l},
   async getAudits(){const d=await db.doc('config/audits').get();return d.exists?d.data().list||[]:[]},
   async auditMutate(fn){const d=await db.doc('config/audits').get(),l=fn(JSON.parse(JSON.stringify(d.exists?d.data().list||[]:[])));await db.doc('config/audits').set({list:l});return l},
@@ -573,6 +576,8 @@ const ST={
   async getAudits(){return(await G.read('data/audits.json',[])).data},
   async getRooms(){return(await G.read('data/rooms.json',[])).data},
   roomsMutate:(fn,msg)=>G.mutate('data/rooms.json',[],fn,msg||'Rooms'),
+  async getBlds(){return(await G.read('data/buildings.json',[])).data},
+  bldsMutate:(fn,msg)=>G.mutate('data/buildings.json',[],fn,msg||'Buildings'),
   async getSugs(){return(await G.read('data/suggestions.json',[])).data},
   sugMutate:(fn,msg)=>G.mutate('data/suggestions.json',[],fn,msg||'Suggestions'),
   auditMutate:(fn,msg)=>G.mutate('data/audits.json',[],fn,msg||'Audit'),
@@ -693,7 +698,7 @@ async function photoSrc(p){if(!p)throw 0;if(p.path){if(!G.cfg)throw 0;if(PH.has(
  const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/'))return u;throw 0}
 async function ghImg(path,el){try{const u=await photoSrc({path});el.innerHTML='';const i=new Image();i.alt='';i.src=u;el.append(i)}catch(e){el.textContent='Preview unavailable'}}
 function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
- const kt=kitOf(it);const rows=[['Item type',it.type],['Kit / case name',it.kitName],['Part of kit',kt?kt.kitName:''],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Length',lenStr(it)],['Mic clip',it.clip?it.clip+' clip':''],['Power supply for',it.powerFor||''],['How many',isCounted(it)?String(it.qty||1):''],['AV tag',it.avTag?'AV '+it.avTag:it.noAvTag?"Can't be tagged: "+(it.noAvTagReason||''):it.type==='Cable'?'':'Not linked yet'],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.makeNA?'N/A':it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building],['Storage / room #',it.room?(findRoom(it.building,it.room)?rmL(it.building,it.room)+' ('+rtLabel(roomTypeOf(it))+')':it.room+(unlisted(it)?' · not on the room list yet':'')):''],['Logged',it.createdAt?fmtDT(it.createdAt)+(it.createdBy?' by '+it.createdBy:''):''],['Last edited',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt)+(it.updatedBy?' by '+it.updatedBy:''):'']].filter(r=>r[1]&&!(it.type===KIT&&['Make','Model','Serial number','Manufacturer tag'].includes(r[0])));
+ const kt=kitOf(it);const rows=[['Item type',it.type],['Kit / case name',it.kitName],['Part of kit',kt?kt.kitName:''],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Length',lenStr(it)],['Mic clip',it.clip?it.clip+' clip':''],['Power supply for',it.powerFor||''],['How many',isCounted(it)?String(it.qty||1):''],['AV tag',it.avTag?'AV '+it.avTag:it.noAvTag?"Can't be tagged: "+(it.noAvTagReason||''):it.type==='Cable'?'':'Not linked yet'],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.makeNA?'N/A':it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building?it.building+(isPendBld(it.building)?' · new building, waiting for admin review':''):''],['Storage / room #',it.room?(findRoom(it.building,it.room)?rmL(it.building,it.room)+' ('+rtLabel(roomTypeOf(it))+')':it.room+(unlisted(it)?' · not on the room list yet':'')):''],['Logged',it.createdAt?fmtDT(it.createdAt)+(it.createdBy?' by '+it.createdBy:''):''],['Last edited',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt)+(it.updatedBy?' by '+it.updatedBy:''):'']].filter(r=>r[1]&&!(it.type===KIT&&['Make','Model','Serial number','Manufacturer tag'].includes(r[0])));
  const b=openOv(nm(it)+(it.retired?' (retired)':''),`${it.needsDetails?`<p class="warnt" style="margin-top:0">Imported from the old inventory${it.imported&&it.imported.src?' ('+h(it.imported.src)+')':''}. Tap Edit to check it, add photos and fill in what's missing.</p>`:''}${it.retired?`<p class="warnt" style="margin-top:0">Retired ${h(fmtDT(it.retired.at))} by ${h(it.retired.by||'?')}: ${h(it.retired.reason||'')}${it.retired.note?' · '+h(it.retired.note):''}</p>`:''}<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
  <div class="pics">${SLOTS.filter(([k])=>(k!=='itemtag'||(!it.noItemTag&&it.type!==KIT))&&(k!=='serialpic'||(it.photos&&it.photos.serialpic))&&(k!=='tag'||it.cuTag||(it.photos&&it.photos.tag))).map(([k,l])=>{if(k==='itemtag'&&it.photos&&it.photos.serialpic)l='Item tag';const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
  <div id="itExtra">${extraHTML(it)}</div>${histHTML(it)}<div class="actions" id="itAct">${it.retired?'<button class="link" id="itDel" style="margin-right:auto">Delete (only for mistakes)</button><button class="btn" id="itBack">Bring back</button>':'<button class="btn del" id="itRet">Retire</button>'+(it.type!==KIT&&!isCounted(it)?'<button class="btn ghost" id="itDup">Log another like this</button>':'')+'<button class="btn" id="itEdit">Edit</button>'}</div>`);
@@ -759,9 +764,20 @@ function openExport(){
 $('#fType').insertAdjacentHTML('beforeend',TYPEGROUPS.map(([g,l])=>`<optgroup label="${h(g)}">${l.map(t=>`<option value="${h(t)}">${h(t)}</option>`).join('')}</optgroup>`).join(''));
 function fillRooms(){const b=$('#fBld').value;$('#roomList').innerHTML=(S.rooms||[]).filter(x=>!b||norm(x.bld)===norm(b)).sort((x,y)=>cmp(x.num,y.num)).map(x=>`<option value="${h(x.num)}">${h(rmName(x))}</option>`).join('')}
 function roomHint(){const el=$('#roomHint');if(!el)return;const b=$('#fBld').value.trim(),r=$('#fRoom').value.trim();if(!r||!(S.rooms||[]).length){el.textContent='';return}const R=findRoom(b,r);
- el.textContent=R?'✓ '+rmName(R)+' · '+rtLabel(R.type):b?'Not on the room list yet. It will save, and an admin will be asked to add it.':'Pick the building first.';el.style.color=R?'#3fae6a':'#e0a43a'}
-$('#fBld').addEventListener('input',()=>{fillRooms();roomHint()});$('#fRoom').addEventListener('input',roomHint);
-function fillBlds(){$('#bldList').innerHTML=[...new Set([...BLDS,...S.items.map(i=>i.building).filter(Boolean)])].sort(cmp).map(b=>`<option value="${h(b)}">`).join('')}
+ el.textContent=R?'✓ '+rmName(R)+' · '+rtLabel(R.type):b&&isPendBld(b)?'New building. It will save, and an admin will be asked to review it.':b?'Not on the room list yet. It will save, and an admin will be asked to add it.':'Pick the building first.';el.style.color=R?'#3fae6a':'#e0a43a'}
+$('#locGrid').addEventListener('input',e=>{if(e.target.id==='fBld'){fillRooms();roomHint();checkDup()}});$('#fRoom').addEventListener('input',roomHint);
+/* buildings: a fixed drop-down. Techs can type a new one; it waits for an admin to approve it or move its items. */
+function okBlds(){const m=new Map();[...BLDS,...(S.blds||[]).map(x=>x.name),...(S.rooms||[]).map(r=>r.bld)].filter(Boolean).forEach(b=>{if(!m.has(norm(b)))m.set(norm(b),b)});return[...m.values()].sort(cmp)}
+const okBld=b=>okBlds().find(x=>norm(x)===norm(b))||'';
+function pendBlds(){const m=new Map();S.items.forEach(i=>{if(i.retired||!i.building||okBld(i.building))return;const k=norm(i.building);if(!m.has(k))m.set(k,{b:i.building,ids:[]});m.get(k).ids.push(i.id)});return[...m.values()].sort((a,b)=>cmp(a.b,b.b))}
+const isPendBld=b=>!!b&&!okBld(b);
+function bldHTML(v,attrs,admin){v=(v||'').trim();if(v==='__add')v='';const L=okBlds(),P=pendBlds().filter(x=>norm(x.b)!==norm(v)).map(x=>x.b),cur=v?okBld(v)||v:'';
+ return`<select class="t bsel" ${attrs} data-admin="${admin?1:''}"><option value="">Pick a building…</option>${L.map(b=>`<option value="${h(b)}" ${b===cur?'selected':''}>${h(b)}</option>`).join('')}${cur&&!okBld(cur)?`<option value="${h(cur)}" selected>${h(cur)} (new, waiting for admin)</option>`:''}${P.map(b=>`<option value="${h(b)}">${h(b)} (new, waiting for admin)</option>`).join('')}<option value="__add">+ Add building…</option></select>`}
+function bldInputHTML(attrs,admin){return`<input class="t" ${attrs} autocomplete="off" placeholder="Type the building name"><button type="button" class="link blink" data-bpick>‹ Pick from the list instead</button><small class="blink note" style="margin:2px 0 0">${admin?'Adding a room here also adds the building to the list.':'It saves now. An admin will check it and add it to the list.'}</small>`}
+function bldRender(w,v,attrs,admin){if(!w)return;w.dataset.attrs=attrs;w.dataset.admin=admin?1:'';w.innerHTML=bldHTML(v,attrs,admin)}
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('select.bsel')||t.value!=='__add')return;const w=t.closest('.bwrap');if(!w)return;const attrs=w.dataset.attrs||'';w.innerHTML=bldInputHTML(attrs,!!w.dataset.admin);const i=w.querySelector('input');i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bpick]');if(!t)return;const w=t.closest('.bwrap');if(!w)return;w.innerHTML=bldHTML('',w.dataset.attrs||'',!!w.dataset.admin);const s=w.querySelector('select');s.focus();s.dispatchEvent(new Event('input',{bubbles:true}))});
+function fillBlds(){const w=$('#fBldW');if(!w)return;const el=$('#fBld');if(el&&el.tagName==='INPUT')return;bldRender(w,el?el.value:'','id="fBld"')}
 const needSerPic=()=>$('#fType').value!==KIT&&!$('#fNA').checked&&($('#fNoTag').checked?!!$('#fSerial').value.trim():$('#fSerDiff').checked);
 const activeSlots=()=>SLOTS.filter(([k])=>(k!=='itemtag'||(!$('#fNoTag').checked&&$('#fType').value!==KIT))&&(k!=='serialpic'||needSerPic())&&(k!=='tag'||($('#fCU').checked&&$('#fCUTag').value.trim())));
 let shotKey='';function syncShots(){const k=activeSlots().map(x=>x[0]).join();if(k!==shotKey)renderShots()}
@@ -806,7 +822,7 @@ $('#fSub').addEventListener('change',()=>{const n=$('#fSub').value==='__new';$('
 function subValue(t){if(!subLabel(t))return'';let v=$('#fSub').value==='__new'?$('#fSubNew').value.trim():$('#fSub').value;const same=subOptions(t).find(o=>norm(o)===norm(v));return same||v}
 function formRec0(){const t=$('#fType').value.trim(),ty=TYPES.find(x=>norm(x)===norm(t)||norm(x).replace(/\./g,'')===norm(t).replace(/\./g,''));
  return{type:ty||t,typeOk:!!ty,subtype:subValue(ty||t),makeNA:['Cable',...MNA_TYPES].includes($('#fType').value)&&$('#fMakeNA').checked,make:$('#fType').value==='Cable'&&$('#fMakeNA').checked?'':$('#fMake').value.trim(),modelNA:$('#fModelNA').checked,model:$('#fModelNA').checked?'':$('#fModel').value.trim(),serialNA:$('#fNA').checked,serial:$('#fNA').checked?'':$('#fSerial').value.trim(),noItemTag:$('#fNoTag').checked,cuTag:$('#fCU').checked,assetTag:$('#fCU').checked?$('#fCUTag').value.trim():'',description:$('#fDesc').value.trim(),length:$('#fType').value==='Cable'?$('#fLen').value.trim().replace(/[^0-9.]/g,''):'',lengthUnit:$('#fType').value==='Cable'?$('#fLenU').value:'',condition:$('#fCond').value,issue:BADC.includes($('#fCond').value)?$('#fIssue').value.trim():'',building:$('#fBld').value.trim(),room:$('#fRoom').value.trim()}}
-function formRec(){const r=formRec0();if(r.room){const R=findRoom(r.building,r.room);if(R){r.building=R.bld;r.room=R.num}}r.powerFor=r.type==='Power Supply'?$('#fPwr').value.trim():'';r.clip=r.type==='Microphone Accessory'&&isComplete(r.subtype)?$('#fClip').value:'';r.serialSeparate=!$('#fNoTag').checked&&$('#fSerDiff').checked&&!$('#fNA').checked;const t=r.type,k=t!==KIT&&t!=='Cable'?S.items.find(i=>i.id===$('#fKit').value&&i.type===KIT):null;
+function formRec(){const r=formRec0();if(r.building==='__add')r.building='';if(okBld(r.building))r.building=okBld(r.building);if(r.room){const R=findRoom(r.building,r.room);if(R){r.building=R.bld;r.room=R.num}}r.powerFor=r.type==='Power Supply'?$('#fPwr').value.trim():'';r.clip=r.type==='Microphone Accessory'&&isComplete(r.subtype)?$('#fClip').value:'';r.serialSeparate=!$('#fNoTag').checked&&$('#fSerDiff').checked&&!$('#fNA').checked;const t=r.type,k=t!==KIT&&t!=='Cable'?S.items.find(i=>i.id===$('#fKit').value&&i.type===KIT):null;
  r.kitName=t===KIT?$('#fKitName').value.trim():'';if(t===KIT)Object.assign(r,{make:'',makeNA:false,model:'',modelNA:false,serial:'',serialNA:true,noItemTag:true});r.kitId=k?k.id:'';if(k){r.building=k.building||'';r.room=k.room||''}
  const raw=$('#fAV').value.trim().replace(/^AV\s*/i,'');r.noAvTag=t!=='Cable'&&$('#fNoAV').checked;r.noAvTagReason=r.noAvTag?$('#fNoAVWhy').value.trim():'';
  r.avTag=t==='Cable'||r.noAvTag?'':padTag(raw);r.avBad=!!raw&&t!=='Cable'&&!r.noAvTag&&!/^\d{1,6}$/.test(raw);{const q=parseInt($('#fQty').value,10);r.qty=isCounted(r)?(q>0?q:0):''};return r}
@@ -866,7 +882,7 @@ $('#fNA').addEventListener('change',()=>{syncQty();checkDup()});
 $('#fNoAV').onchange=()=>{setTimeout(syncQty);const on=$('#fNoAV').checked;$('#noAVWrap').hidden=!on;$('#fAV').disabled=on;$('#fAVScan').disabled=on;if(on){$('#fAV').value='';$('#fNoAVWhy').focus()}checkDup()};
 $('#fAVScan').onclick=()=>openTagScan('Scan AV tag','Scan the AV tag you stuck on this item.',n=>{closeOv();$('#fAV').value=n;checkDup()});
 $('#fNoTag').addEventListener('change',syncShots);
-['fSerial','fCUTag','fMake','fModel','fBld','fRoom','fDesc','fType','fLen','fAV','fSubNew'].forEach(id=>$('#'+id).addEventListener('input',checkDup));
+['fSerial','fCUTag','fMake','fModel','fRoom','fDesc','fType','fLen','fAV','fSubNew'].forEach(id=>$('#'+id).addEventListener('input',checkDup));
 $('#fCU').onchange=()=>{const on=$('#fCU').checked;$('#cuWrap').hidden=!on;if(on)$('#fCUTag').focus();else $('#fCUTag').value='';syncShots();checkDup()};
 $('#fCond').insertAdjacentHTML('beforeend',CONDS.map(([c,d])=>`<option value="${c}">${c}: ${d}</option>`).join(''));
 const syncCond=()=>{const bad=BADC.includes($('#fCond').value);$('#issueWrap').hidden=!bad;if(!bad)$('#fIssue').value=''};
@@ -875,8 +891,8 @@ const descHint=()=>{$('#descHint').textContent=$('#fModelNA').checked?'Required 
 $('#fModelNA').onchange=()=>{const on=$('#fModelNA').checked;$('#fModel').disabled=on;if(on)$('#fModel').value='';descHint();checkDup()};
 $('#fMakeNA').onchange=()=>{const on=$('#fMakeNA').checked;$('#fMake').disabled=on;if(on)$('#fMake').value='';checkDup()};
 $('#fNA').onchange=()=>{$('#fSerial').disabled=$('#fNA').checked;if($('#fNA').checked)$('#fSerial').value='';checkDup()};
-function resetForm(){$('#itemForm').reset();$('#fMake').disabled=false;syncSub('');$('#fSerial').disabled=false;$('#fModel').disabled=false;descHint();syncCond();$('#cuWrap').hidden=true;Object.values(S.photos).forEach(p=>URL.revokeObjectURL(p.url));S.photos={};S.keep={};S.editing=null;$('#formTitle').textContent='Input items';$('#cancelEdit').hidden=true;$('#saveBtn').textContent='Save item';$('#dupMsg').hidden=true;$('#tyR').innerHTML='';S.subOk='';S.dupOk=false;$('#roomHint')&&($('#roomHint').textContent='');$('#clipWrap').hidden=true;$('#pwrWrap').hidden=true;$('#subDup').hidden=true;$('#fAV').disabled=false;$('#fAVScan').disabled=false;$('#noAVWrap').hidden=true;$('#fQty').value='1';fillKits('');syncKitUI();renderShots()}
-function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};$('#fType').value=it.type||'';$('#fMake').value=it.make||'';$('#fMakeNA').checked=!!it.makeNA;$('#fMake').disabled=!!it.makeNA;$('#fModel').value=it.model||'';$('#fModelNA').checked=!!it.modelNA;$('#fModel').disabled=!!it.modelNA;descHint();$('#fNA').checked=!!it.serialNA;$('#fSerial').value=it.serialNA?'':it.serial||'';$('#fSerial').disabled=!!it.serialNA;$('#fDesc').value=it.description||'';$('#fLen').value=it.length||'';$('#fLenU').value=it.lengthUnit||'ft';$('#fCond').value=condL(it.condition);syncCond();$('#fIssue').value=it.issue||'';$('#fBld').value=it.building||'';$('#fRoom').value=it.room||'';setTimeout(()=>{fillRooms();roomHint()});
+function resetForm(){$('#itemForm').reset();$('#fMake').disabled=false;syncSub('');$('#fSerial').disabled=false;$('#fModel').disabled=false;descHint();syncCond();$('#cuWrap').hidden=true;Object.values(S.photos).forEach(p=>URL.revokeObjectURL(p.url));S.photos={};S.keep={};S.editing=null;$('#formTitle').textContent='Input items';$('#cancelEdit').hidden=true;$('#saveBtn').textContent='Save item';$('#dupMsg').hidden=true;$('#tyR').innerHTML='';S.subOk='';S.dupOk=false;$('#roomHint')&&($('#roomHint').textContent='');$('#clipWrap').hidden=true;$('#pwrWrap').hidden=true;$('#subDup').hidden=true;$('#fAV').disabled=false;$('#fAVScan').disabled=false;$('#noAVWrap').hidden=true;$('#fQty').value='1';fillKits('');syncKitUI();renderShots();bldRender($('#fBldW'),'','id="fBld"')}
+function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};$('#fType').value=it.type||'';$('#fMake').value=it.make||'';$('#fMakeNA').checked=!!it.makeNA;$('#fMake').disabled=!!it.makeNA;$('#fModel').value=it.model||'';$('#fModelNA').checked=!!it.modelNA;$('#fModel').disabled=!!it.modelNA;descHint();$('#fNA').checked=!!it.serialNA;$('#fSerial').value=it.serialNA?'':it.serial||'';$('#fSerial').disabled=!!it.serialNA;$('#fDesc').value=it.description||'';$('#fLen').value=it.length||'';$('#fLenU').value=it.lengthUnit||'ft';$('#fCond').value=condL(it.condition);syncCond();$('#fIssue').value=it.issue||'';bldRender($('#fBldW'),it.building||'','id="fBld"');$('#fRoom').value=it.room||'';setTimeout(()=>{fillRooms();roomHint()});
  $('#fNoTag').checked=!!it.noItemTag;$('#fCU').checked=!!it.cuTag;$('#fCUTag').value=it.assetTag||'';$('#cuWrap').hidden=!it.cuTag;$('#formTitle').textContent='Edit item';$('#cancelEdit').hidden=false;$('#saveBtn').textContent='Save changes';syncSub(it.subtype||'');$('#fKitName').value=it.kitName||'';$('#fQty').value=it.qty||1;$('#fNoAV').checked=!!it.noAvTag;$('#fAV').value=it.avTag||'';$('#fAV').disabled=$('#fAVScan').disabled=!!it.noAvTag;$('#fNoAVWhy').value=it.noAvTagReason||'';$('#fSerDiff').checked=!!it.serialSeparate;$('#fClip').value=it.clip||'';$('#fPwr').value=it.powerFor||'';setTimeout(syncPwr);setTimeout(()=>{$('#clipWrap').hidden=!isComplete(it.subtype)});$('#noAVWrap').hidden=!it.noAvTag;fillKits(it.kitId||'');syncKitUI();renderShots();showTab('input');scrollTo(0,0)}
 $('#cancelEdit').onclick=resetForm;$('#clearForm').onclick=resetForm;
 $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
@@ -913,9 +929,9 @@ function describe0(e,a){if(e.state==='home')return (a?a.homeLabel:'Home')+' · '
  if(e.reason==='staged'||e.reason==='inuse')return `${r}: ${[e.bld||e.building,e.room].filter(Boolean).join(', ')}`;
  if(e.reason==='rented')return `${r}: ${[e.client,e.dept].filter(Boolean).join(', ')}`;
  if(e.reason==='unfound')return `${r}. Checked ${(e.areas||[]).map(x=>[x.b,x.r].filter(Boolean).join(' ')).join('; ')||'—'}`;return r}
-const areaHTML=(x,i)=>`<div class="pair area" data-i="${i}"><label>Building<input data-f="ab" value="${h(x.b)}" autocomplete="off"></label><label>Room number<input data-f="ar" value="${h(x.r)}" autocomplete="off"></label></div>`;
+const areaHTML=(x,i)=>`<div class="pair area" data-i="${i}"><label>Building<span class="bwrap" data-attrs='data-f="ab"'>${bldHTML(x.b,'data-f="ab"')}</span></label><label>Room number<input data-f="ar" value="${h(x.r)}" autocomplete="off"></label></div>`;
 function outHTML(c){let f='';
- if(c.reason==='staged'||c.reason==='inuse')f=`<div class="pair"><label>What building<input data-f="bld" value="${h(c.bld)}" autocomplete="off"></label><label>What room<input data-f="room" value="${h(c.room)}" autocomplete="off"></label></div>`;
+ if(c.reason==='staged'||c.reason==='inuse')f=`<div class="pair"><label>What building<span class="bwrap" data-attrs='data-f="bld"'>${bldHTML(c.bld,'data-f="bld"')}</span></label><label>What room<input data-f="room" value="${h(c.room)}" autocomplete="off"></label></div>`;
  if(c.reason==='rented')f=`<div class="pair"><label>Client's full name<input data-f="client" value="${h(c.client)}" autocomplete="off"></label><label>Department<input data-f="dept" value="${h(c.dept)}" autocomplete="off"></label></div>`;
  if(c.reason==='unfound')f=c.done?`<div class="areas-done"><b>Areas checked:</b> ${h(c.areas.map(x=>[x.b,x.r].filter(Boolean).join(' ')).join('; '))} <button type="button" class="link" data-act="editAreas">Edit</button></div>`
   :`<div class="areas"><div class="q">What areas were checked?</div><div class="alist">${c.areas.map(areaHTML).join('')}</div><button type="button" class="b-done" data-act="done">Done</button></div>`;
@@ -991,11 +1007,11 @@ $$('[data-cg]').forEach(b=>b.onclick=()=>{S.ckGroup=b.dataset.cg;ls.set('avinv.c
 function groupProgress(){$$('.gp').forEach(g=>{const ids=g.dataset.ids.split(','),n=ids.filter(id=>cs[id]&&cs[id].ini.trim()&&cs[id].state).length;g.textContent=`${n} of ${ids.length} checked`;g.classList.toggle('done',n===ids.length)})}
 function summary(){updatePill();attn();groupProgress();const n=CHECKS.filter(a=>cs[a.id].ini.trim()).length,d=CHECKS.filter(a=>cs[a.id].ini.trim()&&cs[a.id].state).length;$('#ckSummary').textContent=n?`${n} item${n===1?'':'s'} with initials · ${d} marked`:'No items checked yet'}
 $('#checks').addEventListener('input',e=>{const row=e.target.closest('.ck-row');if(!row)return;const c=cs[row.dataset.id],t=e.target;row.classList.remove('bad');
- if(t.dataset.f==='ab'||t.dataset.f==='ar'){const i=+t.closest('.area').dataset.i;c.areas[i][t.dataset.f==='ab'?'b':'r']=t.value;const last=c.areas[c.areas.length-1];
+ if(t.dataset.f==='ab'||t.dataset.f==='ar'){const i=+t.closest('.area').dataset.i;c.areas[i][t.dataset.f==='ab'?'b':'r']=t.value==='__add'?'':t.value;const last=c.areas[c.areas.length-1];
   if(last.b.trim()&&last.r.trim()){c.areas.push({b:'',r:''});$('.alist',row).insertAdjacentHTML('beforeend',areaHTML(c.areas.at(-1),c.areas.length-1))}}
  else if(t.dataset.f==='pIssue'){if(c.prob)c.prob.issue=t.value}
  else if(t.dataset.f==='res'){const v=t.value.replace(/\D/g,'').slice(0,6);if(v!==t.value)t.value=v;c.res=v}
- else if(t.dataset.f)c[t.dataset.f]=t.value;saveDraft()});
+ else if(t.dataset.f)c[t.dataset.f]=t.value==='__add'?'':t.value;saveDraft()});
 $('#checks').addEventListener('click',e=>{const rf=e.target.closest('[data-ref]');if(rf){openRef(rf.dataset.ref);return}const b=e.target.closest('[data-act]');if(!b)return;const row=b.closest('.ck-row'),id=row.dataset.id,c=cs[id],act=b.dataset.act;row.classList.remove('bad');
  if(act==='mine'){if(c.ini.trim()){cs[id]=blank();rerow(id);return}if(!ME){signIn(()=>{cs[id].ini=ME;rerow(id)});return}c.ini=ME;rerow(id);return}
  if(act==='home'||act==='out'){if(!c.ini.trim())return;c.state=act;c.method='manual';c.at=Date.now();c.by=c.ini.trim();if(act==='home')c.reason=null;rerow(id)}
@@ -1247,7 +1263,7 @@ async function openTagSheets(){let t;try{t=await store().getTags()}catch(e){toas
   if(nums.length>200){$('#tgMsg').textContent='Reprint up to 200 at a time.';return}
   try{if(await dl(nums)){navDone();toast(`Reprint of ${nums.length} tag${nums.length===1?'':'s'} downloaded. Open the file and print at 100%.`)}}catch(err){$('#tgMsg').textContent=errMsg(err)}}}
 
-async function loadRooms(){try{S.rooms=await store().getRooms()||[]}catch(e){S.rooms=S.rooms||[]}try{renderInv();fillRooms();roomHint()}catch(e){}}
+async function loadRooms(){try{S.blds=await store().getBlds()||[]}catch(e){S.blds=S.blds||[]}try{S.rooms=await store().getRooms()||[]}catch(e){S.rooms=S.rooms||[]}try{fillBlds()}catch(e){}try{renderInv();fillRooms();roomHint()}catch(e){}}
 /* ---------- yearly audit ---------- */
 const AUD={list:[],cur:null,room:ls.get('avinv.audRoom',''),view:'room'};
 const rk=(b,r)=>norm(b)+'|'+norm(r);const itRk=it=>rk(it.building,it.room);
@@ -1471,7 +1487,7 @@ const sim=(a,b)=>{const f=x=>norm(x).replace(/[^a-z0-9]/g,'').slice(0,14);return
 function impRec(row){const name=cell(row,'name');let make=cell(row,'make'),model=cell(row,'model');const mm=cell(row,'makeModel');
  if(mm&&!make&&!model){const k=mm.indexOf('/');if(k>=0){make=mm.slice(0,k).trim();model=mm.slice(k+1).trim()}else{const p=mm.split(' ');make=p.shift();model=p.join(' ')}}
  let building=cell(row,'building'),room=cell(row,'room');const loc=cell(row,'loc');if(loc&&!building&&!room){const p=loc.split('/').map(x=>x.trim()).filter(Boolean);building=p.shift()||'';room=p.join(', ')}
- const B=BLDS.find(x=>norm(x)===norm(building));if(B)building=B;
+ const B=okBld(building);if(B)building=B;
  const st=(cell(row,'status')||row.grp||'').toLowerCase(),out=/out of service|broken|repair/.test(st),inuse=/in use|checked out/.test(st);
  const q=parseInt(cell(row,'qty'),10),cmt=cell(row,'comment'),notes=cell(row,'notes'),spot=cell(row,'spot');
  const tg=IMP.types[norm(name)]||impGuess(name||[make,model].join(' '));
@@ -1615,28 +1631,31 @@ function openActivity(){const seen=+ls.get('avinv.actSeen',0);ls.set('avinv.actS
 /* ---------- rooms ---------- */
 function unlistedPairs(){if(!(S.rooms||[]).length)return S.items.some(i=>!i.retired&&i.building&&i.room)?[]:[];const m=new Map();S.items.forEach(i=>{if(!unlisted(i))return;const k=rmKey(i.building,i.room);if(!m.has(k))m.set(k,{b:i.building,r:i.room,ids:[]});m.get(k).ids.push(i.id)});return[...m.values()].sort((a,b)=>cmp(a.b,b.b)||cmp(a.r,b.r))}
 function inUsePairs(){const m=new Map();S.items.forEach(i=>{if(i.retired||!i.building||!i.room||findRoom(i.building,i.room))return;const k=rmKey(i.building,i.room);if(!m.has(k))m.set(k,{b:i.building,r:i.room,ids:[]});m.get(k).ids.push(i.id)});return[...m.values()].sort((a,b)=>cmp(a.b,b.b)||cmp(a.r,b.r))}
-async function roomsMut(fn,msg){try{S.rooms=await store().roomsMutate(fn,msg);renderInv();return true}catch(e){toast(errMsg(e));return false}}
-function openRooms(pre){const R=(S.rooms||[]).slice().sort((a,b)=>cmp(a.bld,b.bld)||cmp(a.num,b.num)),U=inUsePairs(),blds=[...new Set([...BLDS,...R.map(x=>x.bld),...S.items.map(i=>i.building).filter(Boolean)])].sort(cmp);
+async function roomsMut(fn,msg){try{S.rooms=await store().roomsMutate(fn,msg);renderInv();fillBlds();return true}catch(e){toast(errMsg(e));return false}}
+function openRooms(pre){const PB=pendBlds(),R=(S.rooms||[]).slice().sort((a,b)=>cmp(a.bld,b.bld)||cmp(a.num,b.num)),U=inUsePairs(),blds=[...new Set([...BLDS,...R.map(x=>x.bld),...S.items.map(i=>i.building).filter(Boolean)])].sort(cmp);
  const cnt=x=>S.items.filter(i=>!i.retired&&findRoom(i.building,i.room)===x).length,p=pre||{};
  const typeSel=(v,attr)=>`<select class="t" ${attr}>${ROOM_TYPES.map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;
- const b=openOv('Rooms',`<p class="note" style="margin-top:0">Techs type only the building and room number. The app shows the name from this list everywhere, and you can filter by room type. A room number that isn't here still saves, but shows up below so you can add it.</p>
+ const b=openOv('Rooms and buildings',`<p class="note" style="margin-top:0">Techs pick the building from a drop-down and type the room number. The app shows the name from this list everywhere, and you can filter by room type. A room number that isn't here still saves, but shows up below so you can add it.</p>
  <form id="rmF" class="kitbox" style="margin-top:0"><h4>${p.edit?'Edit room':'Add a room'}</h4><p class="note" style="margin:0 0 8px">${p.edit?'Changing the name or type only changes how the room is shown. Changing the room number also moves every item in it to the new number.':'Adding a room gives that room number a name and type. It doesn\'t move any items. Anything already logged in that room starts showing the new name right away.'}</p><div class="grid">
-  <label class="f">Building<input class="t" id="rmB" list="rmBL" value="${h(p.b||'')}" autocomplete="off"><datalist id="rmBL">${blds.map(x=>`<option value="${h(x)}">`).join('')}</datalist></label>
+  <label class="f">Building<span class="bwrap" id="rmBW" data-attrs='id="rmB"' data-admin="1">${bldHTML(p.b||'','id="rmB"',1)}</span></label>
   <label class="f">Room number<input class="t" id="rmN" value="${h(p.n||'')}" autocomplete="off" placeholder="e.g. 2008"></label>
   <label class="f">Room type${typeSel(p.t||'storage','id="rmT"')}</label>
   <label class="f">Name <em>Optional. Leave blank for “AV Storage Room 2008”</em><input class="t" id="rmM" value="${h(p.m||'')}" autocomplete="off" placeholder="e.g. Shore Family Forum"></label></div>
   <p class="note" id="rmPrev" style="margin:8px 0 0"></p><p class="note" id="rmMsg" role="alert" style="color:var(--red);font-weight:600;margin:4px 0 0"></p>
   <div class="actions" style="margin-top:6px">${p.edit?'<button type="button" class="btn ghost" id="rmCancel">Cancel</button>':''}<button class="btn">${p.edit?'Save room':'Add room'}</button></div></form>
+ ${PB.length?`<h4 style="margin:18px 0 4px">New buildings waiting for review (${PB.length})</h4>
+  <div class="kitbox" style="margin:6px 0 8px;font-size:14px"><p style="margin:0 0 6px">A tech typed a building that isn't on the list.</p><p style="margin:0 0 6px"><b>Approve</b>: it's a real building. Adds it to everyone's building drop-down. <i>Items stay where they are.</i></p><p style="margin:0"><b>Move items</b>: it was typed wrong. Moves those items into a building already on the list. Room numbers stay the same. <i>This changes where the items are.</i></p></div>
+  ${PB.map((x,i)=>`<div class="ar" style="flex-wrap:wrap"><span class="grow" style="min-width:160px"><b>${h(x.b)}</b><small>${x.ids.length} item${x.ids.length===1?'':'s'} logged here</small></span><span class="mb"><button type="button" class="mbt" data-ba="${i}">Approve</button><button type="button" class="mbt" data-bm="${i}">Move items…</button></span></div>`).join('')}`:''}
  ${U.length?`<h4 style="margin:18px 0 4px">Room numbers in use that aren't on the list (${U.length})</h4>
   <div class="kitbox" style="margin:6px 0 8px;font-size:14px"><p style="margin:0 0 6px"><b>Add as a room</b>: it's a real room. Add it to the list so it gets a name and type. <i>Items stay where they are.</i></p><p style="margin:0"><b>Move items</b>: the room was entered wrong (a typo, or a description instead of a number). Moves those items into a room that's already on the list. <i>This changes where the items are.</i></p></div>
   ${U.map((x,i)=>`<div class="ar" style="flex-wrap:wrap"><span class="grow" style="min-width:160px"><b>${h(x.b)} · ${h(x.r)}</b><small>${x.ids.length} item${x.ids.length===1?'':'s'} logged here</small></span><span class="mb"><button type="button" class="mbt" data-ua="${i}">Add as a room</button>${R.length?`<button type="button" class="mbt" data-um="${i}">Move items…</button>`:''}</span></div>`).join('')}`:''}
  <h4 style="margin:18px 0 4px">On the list (${R.length})</h4>${R.length?R.map(x=>`<div class="ar"><span class="grow"><b>${h(x.bld)} · ${h(rmName(x))}</b><small>${h(rtLabel(x.type))} · room ${h(x.num)} · ${cnt(x)} item${cnt(x)===1?'':'s'}</small></span><span class="mb"><button type="button" class="mbt" data-re="${h(x.id)}">Edit</button><button type="button" class="mbt" data-rx="${h(x.id)}">Remove</button></span></div>`).join(''):'<p class="note">No rooms yet. Add the first one above, or use “Add as room” on the rooms already in use.</p>'}`);
- const prev=()=>{const n=$('#rmN',b).value.trim().replace(/^#/,''),t=$('#rmT',b).value,m=$('#rmM',b).value.trim();$('#rmPrev',b).textContent=n?'Shows as: '+($('#rmB',b).value.trim()||'Building')+' · '+(m||rtPrefix(t)+' '+n):''};
- ['rmB','rmN','rmT','rmM'].forEach(i=>$('#'+i,b).addEventListener('input',prev));$('#rmT',b).addEventListener('change',prev);prev();
+ const prev=()=>{const n=$('#rmN',b).value.trim().replace(/^#/,''),t=$('#rmT',b).value,m=$('#rmM',b).value.trim(),bv=$('#rmB',b).value.trim();$('#rmPrev',b).textContent=n?'Shows as: '+(bv&&bv!=='__add'?bv:'Building')+' · '+(m||rtPrefix(t)+' '+n):''};
+ $('#rmF',b).addEventListener('input',prev);$('#rmF',b).addEventListener('change',prev);prev();
  if($('#rmCancel',b))$('#rmCancel',b).onclick=()=>openRooms();
- $('#rmF',b).onsubmit=async e=>{e.preventDefault();const bl=$('#rmB',b).value.trim(),n=$('#rmN',b).value.trim().replace(/^#/,''),t=$('#rmT',b).value,m=$('#rmM',b).value.trim();
+ $('#rmF',b).onsubmit=async e=>{e.preventDefault();const bl=$('#rmB',b).value.trim().replace(/^__add$/,''),n=$('#rmN',b).value.trim().replace(/^#/,''),t=$('#rmT',b).value,m=$('#rmM',b).value.trim();
   if(!bl||!n){$('#rmMsg',b).textContent='Enter the building and room number.';return}
-  const B=blds.find(x=>norm(x)===norm(bl))||bl,dup=(S.rooms||[]).find(x=>rmKey(x.bld,x.num)===rmKey(B,n)&&x.id!==p.edit);if(dup){$('#rmMsg',b).textContent=`${B} ${n} is already on the list as ${rmName(dup)}.`;return}
+  const B=okBld(bl)||blds.find(x=>norm(x)===norm(bl))||bl,dup=(S.rooms||[]).find(x=>rmKey(x.bld,x.num)===rmKey(B,n)&&x.id!==p.edit);if(dup){$('#rmMsg',b).textContent=`${B} ${n} is already on the list as ${rmName(dup)}.`;return}
   if(await roomsMut(l=>{if(p.edit){const x=l.find(z=>z.id===p.edit);if(x)Object.assign(x,{bld:B,num:n,type:t,name:m})}else l.push({id:uid(),bld:B,num:n,type:t,name:m,at:Date.now(),by:ME});return l},(p.edit?'Edit room ':'Add room ')+B+' '+n)){
    if(p.edit&&p.oldB&&(rmKey(p.oldB,p.oldN)!==rmKey(B,n))){const mv=S.items.filter(i=>rmKey(i.building,i.room)===rmKey(p.oldB,p.oldN));if(mv.length)await saveRecs(mv.map(i=>upd(i,{building:B,room:n},[{f:'Location',note:`room renumbered: ${p.oldB} ${p.oldN} → ${B} ${n}`}])),'Room renumbered')}
    toast(p.edit?'Room saved':'Room added');openRooms()}};
@@ -1651,6 +1670,18 @@ function openRooms(pre){const R=(S.rooms||[]).slice().sort((a,b)=>cmp(a.bld,b.bl
   $('#mvNo',c).onclick=()=>navBack();
   $('#mvGo',c).onclick=async()=>{const T=(S.rooms||[]).find(r=>r.id===$('#mvTo',c).value);if(!T)return;if(!ME){signIn();return}$('#mvGo',c).disabled=true;
    if(await saveRecs(u.ids.map(i=>S.items.find(z=>z.id===i)).filter(Boolean).map(i=>upd(i,{building:T.bld,room:T.num},[{f:'Location',from:[i.building,i.room].join(' · '),to:T.bld+' · '+rmName(T)}])),`Move ${u.b} ${u.r} items to ${T.bld} ${T.num}`)){toast(`Moved ${n} item${n===1?'':'s'} to ${rmName(T)}`);openRooms()}else $('#mvGo',c).disabled=false}});
+ $$('[data-ba]',b).forEach(x=>x.onclick=async()=>{const u=PB[+x.dataset.ba];if(!ME){signIn();return}x.disabled=true;
+  try{S.blds=await store().bldsMutate(l=>{if(!l.some(z=>norm(z.name)===norm(u.b)))l.push({name:u.b,at:Date.now(),by:ME});return l},'Approve building '+u.b);toast(u.b+' added to the building list');fillBlds();openRooms()}catch(e){toast(errMsg(e));x.disabled=false}});
+ $$('[data-bm]',b).forEach(x=>x.onclick=()=>{const u=PB[+x.dataset.bm],n=u.ids.length,OK=okBlds();
+  const c=openOv('Move items',`<p style="margin-top:0">This moves <b>${n} item${n===1?'':'s'}</b> logged in building <b>${h(u.b)}</b> into a building on the list. Their room numbers stay the same.</p>
+   <p class="note warnt">Only do this if “${h(u.b)}” was typed wrong. If it's a real building, go back and use <b>Approve</b> instead.</p>
+   <label class="f">Move them into<select class="t" id="mbTo"><option value="">Pick a building…</option>${OK.map(z=>`<option value="${h(z)}">${h(z)}</option>`).join('')}</select></label>
+   <div class="actions"><button type="button" class="btn ghost" id="mbNo">Cancel</button><button type="button" class="btn" id="mbGo" disabled>Move ${n} item${n===1?'':'s'}</button></div>`);
+  NAV.push({name:'openRooms',fn:()=>openRooms()});OVCUR={name:'moveItems',fn:()=>{}};navBtn();
+  $('#mbTo',c).onchange=e=>{const T=e.target.value;$('#mbGo',c).disabled=!T;$('#mbGo',c).textContent=T?`Move ${n} item${n===1?'':'s'} to ${T}`:`Move ${n} item${n===1?'':'s'}`};
+  $('#mbNo',c).onclick=()=>navBack();
+  $('#mbGo',c).onclick=async()=>{const T=$('#mbTo',c).value;if(!T)return;if(!ME){signIn();return}$('#mbGo',c).disabled=true;
+   if(await saveRecs(u.ids.map(i=>S.items.find(z=>z.id===i)).filter(Boolean).map(i=>upd(i,{building:T},[{f:'Building',from:i.building,to:T}])),`Move ${u.b} items to ${T}`)){toast(`Moved ${n} item${n===1?'':'s'} to ${T}`);openRooms()}else $('#mbGo',c).disabled=false}});
  $$('[data-re]',b).forEach(x=>x.onclick=()=>{const r=(S.rooms||[]).find(z=>z.id===x.dataset.re);openRooms({edit:r.id,b:r.bld,n:r.num,t:r.type,m:r.name,oldB:r.bld,oldN:r.num})});
  $$('[data-rx]',b).forEach(x=>x.onclick=async()=>{const r=(S.rooms||[]).find(z=>z.id===x.dataset.rx),c=cnt(r);x.parentNode.innerHTML=`<span style="font-size:14px">${c?c+' item'+(c===1?'':'s')+' will show as unlisted. ':''}Remove?</span><button type="button" class="mbt" data-rn>Keep</button><button type="button" class="mbt" data-ry>Remove</button>`;
   $('[data-rn]',b).onclick=()=>openRooms();$('[data-ry]',b).onclick=async()=>{if(await roomsMut(l=>l.filter(z=>z.id!==r.id),'Remove room '+r.bld+' '+r.num)){toast('Room removed');openRooms()}}});
@@ -1666,7 +1697,7 @@ const ADMIN_TOOLS=[
  ['import','Import from Excel','Bring in old-system gear'],
  ['export','Export to Excel','Download the inventory'],
  ['audit','Yearly audit','Start, finish, finance export'],
- ['rooms','Rooms','Room names and types'],
+ ['rooms','Rooms and buildings','Room names, types, new buildings'],
  ['storage','Storage','How full the data repo is'],
  ['tags','AV inventory tags','Print, reprint, damaged tags'],
  ['labels','Weekly check QR labels','Item and room codes'],
@@ -1676,9 +1707,9 @@ const ADMIN_TOOLS=[
  ['password','Change admin password','Asks for the current one first']];
 const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Inventory',['rooms','import','export','audit','storage']],['Tags and labels',['tags','labels']],['Team and access',['team','signin','setupqr','password']]];
 function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nRev=reviewCount(),nAct=actNewCount(),nDmg=S.items.filter(i=>i.avTag&&i.tagDamaged&&!i.retired).length;
- const nUnl=unlistedPairs().length;const badge={subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl};
+ const nUnl=unlistedPairs().length,nPB=pendBlds().length;const badge={subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl+nPB};
  const tile=k=>{const[,t,d]=T[k],n=badge[k]||0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`};
- const att=[nRev?['subs',`${nRev} Other item${nRev===1?'':'s'} to sort`]:null,nDmg?['tags',`${nDmg} damaged tag${nDmg===1?'':'s'} to reprint`]:null,nUnl?['rooms',`${nUnl} unlisted room${nUnl===1?'':'s'} to add`]:null,nAct?['activity',`${nAct} new in Activity`]:null].filter(Boolean);
+ const att=[nRev?['subs',`${nRev} Other item${nRev===1?'':'s'} to sort`]:null,nDmg?['tags',`${nDmg} damaged tag${nDmg===1?'':'s'} to reprint`]:null,nPB?['rooms',`${nPB} new building${nPB===1?'':'s'} to review`]:null,nUnl?['rooms',`${nUnl} unlisted room${nUnl===1?'':'s'} to add`]:null,nAct?['activity',`${nAct} new in Activity`]:null].filter(Boolean);
  const b=openOv('Admin dashboard',`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><span class="note" style="margin:0">Unlocked for 15 minutes</span><button type="button" class="btn ghost" data-adm="lock" style="min-height:36px;padding:6px 12px">Lock now</button></div>
  <div id="admAtt">${att.length?`<h4 class="admh">Needs attention</h4><div class="admatt">${att.map(([k,l])=>`<button type="button" class="attc" data-adm="${k}">${h(l)}</button>`).join('')}</div>`:''}</div>
  ${ADMIN_GROUPS.map(([g,ks])=>`<h4 class="admh">${g}</h4><div class="adm">${ks.map(tile).join('')}</div>`).join('')}
