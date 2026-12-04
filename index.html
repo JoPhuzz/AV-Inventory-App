@@ -227,6 +227,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 @media (max-width:420px){.pair{grid-template-columns:minmax(0,1fr)}.shot{font-size:13px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .bwrap{display:block}.bwrap .blink{display:block;margin-top:4px;font-size:13px}
+.rsec{border-top:1px solid var(--line);margin-top:6px}.rsec>summary{list-style:none;cursor:pointer;font-weight:700;font-size:16px;padding:12px 2px;display:flex;align-items:center;gap:8px}.rsec>summary::-webkit-details-marker{display:none}.rsec>summary::before{content:'▸';width:14px;color:var(--muted,#888)}.rsec[open]>summary::before{content:'▾'}.rsec>summary .cntb{margin-left:4px}.rsec[open]{padding-bottom:8px}
 .kitbox{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .kitbox h4{margin:0 0 8px;font-size:15px}
 .kl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.kl:first-of-type{border-top:0}
@@ -1636,6 +1637,16 @@ function openActivity(){const seen=+ls.get('avinv.actSeen',0);ls.set('avinv.actS
 function unlistedPairs(){if(!(S.rooms||[]).length)return S.items.some(i=>!i.retired&&i.building&&i.room)?[]:[];const m=new Map();S.items.forEach(i=>{if(!unlisted(i))return;const k=rmKey(i.building,i.room);if(!m.has(k))m.set(k,{b:i.building,r:i.room,ids:[]});m.get(k).ids.push(i.id)});return[...m.values()].sort((a,b)=>cmp(a.b,b.b)||cmp(a.r,b.r))}
 function inUsePairs(){const m=new Map();S.items.forEach(i=>{if(i.retired||!i.building||!i.room||findRoom(i.building,i.room))return;const k=rmKey(i.building,i.room);if(!m.has(k))m.set(k,{b:i.building,r:i.room,ids:[]});m.get(k).ids.push(i.id)});return[...m.values()].sort((a,b)=>cmp(a.b,b.b)||cmp(a.r,b.r))}
 async function setBldNum(B,cn,full){try{S.blds=await store().bldsMutate(l=>{const x=l.find(z=>norm(z.name)===norm(B)),pt=full===undefined?{num:cn}:{num:cn,full};if(x)Object.assign(x,pt);else l.push({name:B,...pt,at:Date.now(),by:ME});return l},'Building '+B+': '+(cn||'no number')+(full?' · '+full:''));fillBlds();renderInv();fillRooms();roomHint();return true}catch(e){toast(errMsg(e));return false}}
+/* Rooms and buildings: each section folds up. Open/closed is remembered on this device. */
+function rmCollapse(b,p){const st=ls.get('avinv.rmOpen',{}),DEF={add:false,pend:true,unl:true,blds:false,rooms:false};
+ const wrap=(key,title,nodes,force,attn)=>{if(!nodes.length)return;const d=document.createElement('details');d.className='rsec';d.dataset.sec=key;d.open=force||(key in st?st[key]:DEF[key]);
+  const sm=document.createElement('summary');sm.innerHTML=title;d.appendChild(sm);nodes[0].before(d);nodes.forEach(n=>d.appendChild(n));
+  d.addEventListener('toggle',()=>{const s2=ls.get('avinv.rmOpen',{});s2[key]=d.open;ls.set('avinv.rmOpen',s2)})};
+ const f=$('#rmF',b);if(f){const hh=$('h4',f),t=hh?hh.textContent:'Add a room';if(hh)hh.remove();f.style.marginTop='0';wrap('add',h(t),[f],!!(p.edit||p.b||p.n))}
+ const kids=[...b.children];kids.forEach((n,i)=>{if(n.tagName!=='H4')return;const t=n.textContent,m=t.match(/\((\d+)\)\s*$/),base=t.replace(/\s*\(\d+\)\s*$/,''),key=/^New buildings/.test(t)?'pend':/^Room numbers in use/.test(t)?'unl':/^Buildings/.test(t)?'blds':/^Rooms on the list/.test(t)?'rooms':'';if(!key)return;
+  const grp=[];for(let j=i+1;j<kids.length&&kids[j].tagName!=='H4'&&!kids[j].classList.contains('rsec');j++)grp.push(kids[j]);
+  const attn=key==='pend'||key==='unl';n.remove();wrap(key,h(base)+(m?` <span class="cntb"${attn?'':' style="background:var(--line);color:inherit"'}>${m[1]}</span>`:''),grp,false,attn)});
+ if(p.edit||p.b||p.n){const d=$('.rsec[data-sec=add]',b);if(d&&d.scrollIntoView)setTimeout(()=>d.scrollIntoView({block:'start'}),0)}}
 async function roomsMut(fn,msg){try{S.rooms=await store().roomsMutate(fn,msg);renderInv();fillBlds();return true}catch(e){toast(errMsg(e));return false}}
 function openRooms(pre){const PB=pendBlds(),R=(S.rooms||[]).slice().sort((a,b)=>cmp(a.bld,b.bld)||cmp(a.num,b.num)),U=inUsePairs(),blds=[...new Set([...BLDS,...R.map(x=>x.bld),...S.items.map(i=>i.building).filter(Boolean)])].sort(cmp);
  const cnt=x=>S.items.filter(i=>!i.retired&&findRoom(i.building,i.room)===x).length,p=pre||{};
@@ -1696,6 +1707,7 @@ function openRooms(pre){const PB=pendBlds(),R=(S.rooms||[]).slice().sort((a,b)=>
  $$('[data-rx]',b).forEach(x=>x.onclick=async()=>{const r=(S.rooms||[]).find(z=>z.id===x.dataset.rx),c=cnt(r);x.parentNode.innerHTML=`<span style="font-size:14px">${c?c+' item'+(c===1?'':'s')+' will show as unlisted. ':''}Remove?</span><button type="button" class="mbt" data-rn>Keep</button><button type="button" class="mbt" data-ry>Remove</button>`;
   $('[data-rn]',b).onclick=()=>openRooms();$('[data-ry]',b).onclick=async()=>{if(await roomsMut(l=>l.filter(z=>z.id!==r.id),'Remove room '+r.bld+' '+r.num)){toast('Room removed');openRooms()}}});
  // after "Add as room" from the in-use list, saving also moves those items onto the clean room number
+ rmCollapse(b,p);
  if(p.from){const f=$('#rmF',b),orig=f.onsubmit;f.onsubmit=async e=>{e.preventDefault();const bl=$('#rmB',b).value.trim(),n=$('#rmN',b).value.trim().replace(/^#/,'');const before=(S.rooms||[]).length;await orig(e);
   const T=(S.rooms||[]).length>before?findRoom(bl,n):null;if(T&&rmKey(p.from.b,p.from.r)!==rmKey(T.bld,T.num)){const L=p.from.ids.map(i=>S.items.find(z=>z.id===i)).filter(Boolean);if(L.length&&await saveRecs(L.map(i=>upd(i,{building:T.bld,room:T.num},[{f:'Location',from:[i.building,i.room].join(' · '),to:T.bld+' · '+rmName(T)}])),'Match room '+T.bld+' '+T.num))openRooms()}}}}
 
