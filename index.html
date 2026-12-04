@@ -441,7 +441,7 @@ const isCounted=it=>!!it&&(it.type==='Cable'||(it.type!==KIT&&!!it.serialNA&&!!i
 const pullDays=it=>it.pulled?Math.floor((Date.now()-it.pulled.at)/864e5):0;
 const pullLate=it=>!!it.pulled&&pullDays(it)>=7;
 const needsAttn=it=>isBad(it.condition)||pullLate(it);
-function nm(it){if(it.type===KIT)return it.kitName||'Unnamed kit';return[it.make,it.model].filter(Boolean).join(' ')||(it.subtype?(it.type==='Cable'?(it.length?lenStr(it)+' ':'')+it.subtype+' cable':it.subtype):'Unnamed item')}
+function nm(it){if(it.type===KIT)return it.kitName||'Unnamed kit';if(it.make&&!it.model)return it.make+' '+(it.type==='Cable'?(it.length?lenStr(it)+' ':'')+(it.subtype||'')+' cable':it.subtype||it.type);return[it.make,it.model].filter(Boolean).join(' ')||(it.subtype?(it.type==='Cable'?(it.length?lenStr(it)+' ':'')+it.subtype+' cable':it.subtype):'Unnamed item')}
 const lenStr=it=>it.length?it.length+' '+(it.lengthUnit||'ft'):'';
 const BLDS=['AHSB','ED2N','NAC','Fitzsimons'];
 const SLOTS=[['front','Front'],['back','Back'],['itemtag','Item tag + serial #'],['serialpic','Serial #'],['tag','CU asset tag']];
@@ -1518,7 +1518,8 @@ async function openStorage(){if(S.mode!=='github'||!G.cfg){openOv('Storage','<p 
 const ACT={tab:'inv',f:{who:'',from:'',to:'',bld:'',room:'',type:'',kind:''},show:30};
 const ACT_K={logged:'Logged',edited:'Edited',retired:'Retired / brought back',kit:'Kits (pull, return, contents)',tag:'AV tags',import:'Imports',bulk:'Bulk updates',check:'Weekly checks',audit:'Audit checks'};
 const cut=(v,n=40)=>{v=String(v??'');return v.length>n?v.slice(0,n-1)+'…':v};
-function actText(kind,it,fs){const n=nm(it),c0=fs[0]||{};
+const nmK=it=>{const n=nm(it);if(it.type===KIT)return n;const k=it.type==='Power Supply'?'Power Supply'+(it.powerFor?' for '+it.powerFor:''):it.subtype||it.type||'';return k&&!norm(n).includes(norm(k))?`${n} (${k})`:n};
+function actText(kind,it,fs){const n=nmK(it),c0=fs[0]||{};
  if(kind==='retired')return`${c0.f} ${n}${c0.note||''}`;
  if(kind==='kit')return`${c0.f}${c0.note?' '+cut(c0.note,50):''}${c0.f==='Added'?' to '+n:' · '+n}`;
  if(kind==='tag')return`${n}: ${c0.note?'AV tag '+c0.note:`AV tag ${c0.from||'(none)'} → ${c0.to||'(none)'}`}`;
@@ -1526,7 +1527,7 @@ function actText(kind,it,fs){const n=nm(it),c0=fs[0]||{};
 function actEvents(){const E=[],im={};
  S.items.forEach(it=>{
   if(it.imported&&it.imported.at){const k=it.imported.at;(im[k]=im[k]||{at:k,by:it.imported.by,src:it.imported.src,n:0}).n++}
-  else if(it.createdAt)E.push({at:it.createdAt,by:it.createdBy||'?',kind:'logged',text:'Logged '+nm(it)+(it.avTag?' (AV '+it.avTag+')':''),it});
+  else if(it.createdAt)E.push({at:it.createdAt,by:it.createdBy||'?',kind:'logged',text:'Logged '+nmK(it)+(it.avTag?' · AV '+it.avTag:''),it});
   (it.history||[]).forEach(hh=>{const fs=hh.changes||[],f0=(fs[0]&&fs[0].f)||'';if(/^Imported from/.test(f0))return;let kind='edited';
    if(/^Retired|^Brought back/.test(f0))kind='retired';else if(/^Pulled from|^Returned to|^Part of kit|^Added$|^Counted:/.test(f0))kind='kit';else if(/^AV tag/.test(f0))kind='tag';
    E.push({at:hh.at,by:hh.by||'?',kind,text:actText(kind,it,fs),it,f0})})});
@@ -1537,7 +1538,7 @@ function actEvents(){const E=[],im={};
  const out=E.filter((e,i)=>!drop.has(i));
  (S.logs||[]).forEach(sb=>(sb.entries||[]).forEach(e=>{const a=CHECKS.find(x=>x.id===e.assetId);out.push({at:e.at||sb.at,by:e.initials||'?',kind:'check',chk:e,home:a?a.home:'',
   text:`${e.name}: ${e.state==='home'?'Home':'Not home'+(e.reasonLabel?' ('+e.reasonLabel+')':'')}${e.res?' · res '+e.res:''}${e.problem&&e.problem.cond?' · '+e.problem.cond+(e.problem.issue?': '+cut(e.problem.issue,50):''):''}${e.fixed?' · marked fixed':''}${e.method==='scan'?' · scanned':''}`})}));
- (AUD.list||[]).forEach(a=>Object.entries(a.marks||{}).forEach(([id,m])=>{const it=S.items.find(i=>i.id===id);out.push({at:m.at,by:m.by||'?',kind:'audit',it,text:`Audit (${a.name}): ${it?nm(it):'an item'} · ${ST_L[m.st]||m.st}${m.moved?', moved':''}`})}));
+ (AUD.list||[]).forEach(a=>Object.entries(a.marks||{}).forEach(([id,m])=>{const it=S.items.find(i=>i.id===id);out.push({at:m.at,by:m.by||'?',kind:'audit',it,text:`Audit (${a.name}): ${it?nmK(it):'an item'} · ${ST_L[m.st]||m.st}${m.moved?', moved':''}`})}));
  return out.filter(e=>e.at).sort((a,b)=>b.at-a.at)}
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function actNewCount(){try{const seen=+ls.get('avinv.actSeen',0);return seen?actEvents().filter(e=>e.at>seen&&e.kind!=='check').length:0}catch(e){return 0}}
