@@ -102,6 +102,35 @@ Each day shows counts by person. Tap a person to see everything they did that da
 
 Under the search box is a folding **Filters** panel with **Building**, **Area** (room type, or *Not on the room list*), **Item type**, and **Kind** drop-downs, plus **Needs details**, **Needs attention**, and **Show retired** checkboxes. Kind only appears once an item type is picked and only lists that type's kinds. Every option shows how many items it would give with the other filters applied, and empty options are hidden. The panel title shows how many filters are on ("Filters · 2 on"), and a "Showing 12 of 157 items · Clear filters" line sits above the list. Filters are remembered on each device until cleared.
 
+## Reservations
+
+The **Reservations** tab sets gear aside for an event or a loan, so nobody else takes it.
+
+- **New reservation** asks for:
+  - the **6-digit reservation #** (required, and unique among open reservations);
+  - the event name;
+  - the type: an event we're running, or a loan to a department or person (with the borrower);
+  - **pickup** date and time, and **due back** (required);
+  - the **in use** dates;
+  - the event building and room;
+  - **where it's staged**: building, room and spot (e.g. "blue bin").
+
+  Saving opens the scanner to add gear.
+- **Adding gear:** scan AV tags, or **Pick from list**. Gear already on another open reservation with overlapping dates gets a warning, with *Add it anyway*. Out-of-service gear can be added, with a warning.
+- **Flow:** *Reserved* → **Mark picked up** (*Out*) → **Scan items back in** or tap *Back* on each item, or **Mark all returned** (*Returned*). It closes automatically when every item is back. A reservation that's still reserved can be edited, have items removed, or be cancelled (tap twice). Each reservation keeps its own history.
+- **Overdue:** past due back and not closed. Overdue reservations show at the top of the tab, as a red flag on the gear, and as "N reservations overdue" under *Needs attention*.
+- **Everywhere else:**
+  - Items show *Reserved #123456*, *Out #123456* or *Overdue #123456*, plus a *Reservation* row on their page.
+  - *Nearest to me* treats reserved gear as unavailable.
+  - *Scan a room* adds a "don't use it for anything else" note when reserved gear is scanned.
+- **Weekly checks:** a weekly item on an open reservation shows "Reserved for #123456 · Grand Rounds · JM · due …" on its row, in red when overdue. **Mark out on this reservation** fills in Not home in one tap:
+  - *Staged for an event*, with the staging spot, while reserved;
+  - *Currently in use*, with the event location, once picked up;
+  - *Rented to client* for loans.
+
+  The reservation # is filled in each time.
+- Stored in `data/reservations.json`.
+
 ## Scan a room (Move mode)
 
 **Scan a room** on the Inventory tab opens the camera. Scan the room code inside the door, then scan the AV tag on each item.
@@ -162,4 +191,3 @@ Ideas parked for later, not built yet:
 - **Separate photo repo.** New photos go to their own private repo (e.g. *AV-Inventory-Photos*). When it nears 1 GB, an admin starts the next one from the Admin dashboard, and each photo remembers which repo it's in. The access token needs those repos added on GitHub.
 - **Yearly archive.** Once a year, an admin moves the weekly checks log and finished audits into a yearly archive repo (e.g. *AV-Inventory-Archive-2026*), so the live repo stays small and old records are kept.
 - **Compare table.** A *Compare* view with item types (and kinds) down the side, buildings across the top, and item counts in each cell. Optionally switch the columns to areas (room types) instead of buildings. It answers "what does ED2N have that NAC doesn't?" at a glance, helps with yearly reviews and planning moves, respects the current filters (e.g. only Needs attention), and exports to Excel. Chosen over multi-select building/area filters, which are clumsy on phones. If grouping buildings comes up (e.g. north vs south campus), tag each building with a zone once rather than ticking several buildings every time.
-- **Reservations (staging and loans).** A tech reserves gear for an event, with the event's **reservation #**, the event name, who it's for (a tech or a department for loans), pickup date and time, in-use dates, due-back date, and the staging spot (e.g. "AHSB 2008, shelf by the door"). Gear is added by scanning AV tags or picking from the list. Each reservation moves through Reserved, Picked up / in use, then Returned (scan items back in). Reserved gear shows "Reserved for … by JM, Dec 12–13". Move mode warns before it's taken, Nearest to me treats it as unavailable, and overlapping reservations get a warning. Overdue returns show in Needs attention. Next to build after Move mode.

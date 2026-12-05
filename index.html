@@ -226,7 +226,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 .toast[hidden]{display:none}
 @media (max-width:760px){
  .top .tabs{position:fixed;left:0;right:0;bottom:0;border-radius:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:40;background:var(--hdr);border-top:1px solid #2a3035}
- .tabs button{flex:1;padding:0 2px;font-size:14px;min-height:48px}
+ .tabs button{flex:1;padding:0 2px;font-size:14px;min-height:48px;line-height:1.15;white-space:normal}
  .tabs.four button{font-size:13px;white-space:nowrap;letter-spacing:-.01em}
  .ph h2{font-size:28px}
  .item{grid-template-columns:minmax(0,1fr) auto;padding:12px 2px}
@@ -260,6 +260,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 .asres{min-height:48px;margin:10px 0;padding:10px 12px;border-radius:9px;background:#1a1e22;font-size:15px}.asres .actions{margin-top:10px}
 .rmr{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);color:var(--ink);padding:10px 2px;font-size:15px}.rmr.on{font-weight:700}.rmr span{color:var(--mute)}
 .igrp>summary{list-style:none;cursor:pointer}.igrp>summary::-webkit-details-marker{display:none}.igrp[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0}.igrp .igl{padding-left:14px;border-left:3px solid var(--line);margin:0 0 8px 6px}.cntb{display:inline-block;min-width:22px;padding:1px 7px;border-radius:999px;background:#b7791f;color:#fff;font-size:13px;text-align:center;margin-left:4px}.actd>summary,.actp>summary{list-style:none;cursor:pointer}.actd>summary::-webkit-details-marker,.actp>summary::-webkit-details-marker{display:none}.actd{border-top:1px solid var(--line);padding:10px 0}.actd>summary b{font-size:15px}.actd .cnts{display:block;color:var(--mute);font-size:13px;margin-top:2px}.actd .ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.actd .ppl span{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:13px}.actp{margin:8px 0 0 8px;border-left:3px solid var(--line);padding-left:10px}.actp>summary{font-weight:600;padding:4px 0}.acte{display:flex;gap:10px;padding:5px 0;font-size:14px;align-items:baseline}.acte time{color:var(--mute);font-size:12px;min-width:58px}.acte .nw{width:7px;height:7px;border-radius:50%;background:#e0a43a;flex:none;align-self:center}.acte button.link{text-align:left}.astrip{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.astrip span,.astrip button{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;min-height:44px}.astrip button:hover,.astrip button:focus-visible{border-color:var(--ink)}.astrip b{display:block;font-size:17px}.ovb{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:6px 10px;font-size:14px;min-height:36px;margin-right:8px;flex:none;cursor:pointer;white-space:nowrap}.ovb:hover{border-color:var(--ink)}.flag.amb{background:#b7791f}.warnt,.kl small.warnt{color:#e0a43a;font-weight:600}
+@media (max-width:400px){.tabs button{font-size:13px}}
 </style>
 </head>
 <body>
@@ -275,6 +276,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <button role="tab" data-tab="checks" aria-selected="true">Weekly checks</button>
   <button role="tab" data-tab="input" aria-selected="false">Input items</button>
   <button role="tab" data-tab="inventory" aria-selected="false">Inventory</button>
+  <button role="tab" data-tab="res" aria-selected="false">Reservations</button>
   <button role="tab" data-tab="audit" aria-selected="false" id="audTab" hidden>Audit</button>
  </nav>
 </div></header>
@@ -353,6 +355,10 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
  </form>
 </section>
 
+<section class="view" id="v-res">
+ <div class="ph"><div><h2>Reservations</h2><p id="resCount">Gear set aside for events and loans</p></div><button class="btn" id="resNew">New reservation</button></div>
+ <div class="panel"><div id="resList"></div></div>
+</section>
 <section class="view" id="v-audit">
  <div class="ph"><div><h2 id="audName">Audit</h2><p id="audSub"></p></div><button class="btn" id="audScan">Scan</button></div>
  <div class="panel"><div class="abar"><i id="audBar"></i></div><div class="astats" id="audStats"></div>
@@ -486,7 +492,14 @@ const homeB=it=>it.home?it.home.b:it.building,homeR=it=>it.home?it.home.r:it.roo
 const sameLoc=(b1,r1,b2,r2)=>norm(okBld(b1)||b1)===norm(okBld(b2)||b2)&&norm(r1)===norm(r2);
 const outOfPlace=it=>!!it.home&&!it.retired&&!sameLoc(it.home.b,it.home.r,it.building,it.room);
 const homeL=it=>{const B=okBld(homeB(it))||homeB(it)||'';return B?(homeR(it)?B+' · '+rmL(homeB(it),homeR(it)):B):'No home'};
-const needsAttn=it=>isBad(it.condition)||pullLate(it)||outOfPlace(it);
+/* Reservations (data/reservations.json): gear set aside for an event or lent out. status: reserved → out → returned (or cancelled). */
+const resActive=r=>r.status==='reserved'||r.status==='out';
+const resFor=id=>(S.res||[]).find(r=>resActive(r)&&(r.items||[]).includes(id)&&!(r.back||[]).includes(id))||null;
+const resLate=r=>resActive(r)&&r.dueAt&&Date.now()>r.dueAt;
+const fmtD=t=>t?new Date(t).toLocaleDateString([],{month:'short',day:'numeric'}):'';
+const resWhen=r=>[r.pickupAt?'pickup '+fmtDT(r.pickupAt):'',r.dueAt?'due '+fmtDT(r.dueAt):''].filter(Boolean).join(' · ');
+const resTag=r=>`#${r.no} · ${r.event||'Untitled'}`;
+const needsAttn=it=>isBad(it.condition)||pullLate(it)||outOfPlace(it)||(()=>{const r=resFor(it.id);return!!(r&&resLate(r))})();
 function nm(it){if(it.type===KIT)return it.kitName||'Unnamed kit';if(it.make&&!it.model)return it.make+' '+(it.type==='Cable'?(it.length?lenStr(it)+' ':'')+(it.subtype||'')+' cable':it.subtype||it.type);return[it.make,it.model].filter(Boolean).join(' ')||(it.subtype?(it.type==='Cable'?(it.length?lenStr(it)+' ':'')+it.subtype+' cable':it.subtype):'Unnamed item')}
 const lenStr=it=>it.length?it.length+' '+(it.lengthUnit||'ft'):'';
 const BLDS=['AHSB','ED2N','NAC','Fitzsimons'];
@@ -549,7 +562,7 @@ function openOv(title,html){stopScan();stopCam();$('#ovTitle').textContent=title
 function closeOv(){try{if(MV.q.size){mvFlush().then(ok=>{if(ok)toast('Room scans saved')})}MV.b='';MV.r=''}catch(e){}stopScan();stopCam();$('#ov').hidden=true;document.body.style.overflow='';NAV.length=0;OVCUR=null;navBtn()}
 /* back navigation inside the overlay: tools opened from the dashboard (or from each other) stack, Back returns, × closes all */
 const NAV=[];let OVCUR=null,NAVBACK=false;
-const NAV_LBL={openOOP:'Out of place',openPins:'Map pins',openRooms:'Rooms',openAdmin:'Dashboard',openActivity:'Activity',openSubs:'Review',openSugs:'Suggestions',openAuditAdmin:'Audit',openTagSheets:'Tags',openImport:'Import',openStorage:'Storage',openTeam:'Team',openExport:'Export'};
+const NAV_LBL={openRes:'Reservation',openOOP:'Out of place',openPins:'Map pins',openRooms:'Rooms',openAdmin:'Dashboard',openActivity:'Activity',openSubs:'Review',openSugs:'Suggestions',openAuditAdmin:'Audit',openTagSheets:'Tags',openImport:'Import',openStorage:'Storage',openTeam:'Team',openExport:'Export'};
 function navBtn(){const bk=$('#ovBack');if(!bk)return;const p=NAV[NAV.length-1];bk.hidden=!p;if(p)bk.textContent='‹ '+(NAV_LBL[p.name]||'Back')}
 function navBack(){const p=NAV.pop();if(!p){closeOv();return}NAVBACK=true;try{p.fn()}finally{NAVBACK=false}}
 function navDone(){NAV.length?navBack():closeOv()}
@@ -561,7 +574,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)cl
 function setMode(txt,cls='ok'){$('#modeTxt').textContent=txt;$('#mode').className='mode '+cls}
 
 /* ---------- tabs ---------- */
-function showTab(t){if(!['inventory','input','checks','audit'].includes(t)||(t==='audit'&&!AUD.cur))t='checks';$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));updatePill();if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}
+function showTab(t){if(!['inventory','input','checks','audit','res'].includes(t)||(t==='audit'&&!AUD.cur))t='checks';$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));updatePill();if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}
 $$('.tabs button').forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);scrollTo(0,0)});
 addEventListener('hashchange',()=>{const m=location.hash.match(/^#item-([a-z0-9-]+)$/i);if(m){showTab('checks');openScanner(m[1]);return}showTab(location.hash.slice(1))});
 
@@ -600,6 +613,8 @@ const ST={
   setTeam:l=>db.doc('config/team').set({list:l}),
   async saveItems(recs){for(const r of recs)await db.collection('items').doc(r.id).set(r);recs.forEach(r=>{const i=S.items.findIndex(x=>x.id===r.id);i>=0?S.items[i]=r:S.items.push(r)});renderInv()},
   async getRooms(){const d=await db.doc('config/rooms').get();return d.exists?d.data().list||[]:[]},
+  async getRes(){const d=await db.doc('config/reservations').get();return d.exists?d.data().list||[]:[]},
+  async resMutate(fn){const d=await db.doc('config/reservations').get(),l=fn(d.exists?d.data().list||[]:[]);await db.doc('config/reservations').set({list:l});return l},
   async getBlds(){const d=await db.doc('config/buildings').get();return d.exists?d.data().list||[]:[]},
   async bldsMutate(fn){const d=await db.doc('config/buildings').get(),l=fn(d.exists?d.data().list||[]:[]);await db.doc('config/buildings').set({list:l});return l},
   async roomsMutate(fn){const d=await db.doc('config/rooms').get(),l=fn(d.exists?d.data().list||[]:[]);await db.doc('config/rooms').set({list:l});return l},
@@ -626,6 +641,8 @@ const ST={
   async getTags(){return(await G.read('data/tags.json',{next:1})).data},
   async getAudits(){return(await G.read('data/audits.json',[])).data},
   async getRooms(){return(await G.read('data/rooms.json',[])).data},
+  async getRes(){return(await G.read('data/reservations.json',[])).data},
+  resMutate:(fn,msg)=>G.mutate('data/reservations.json',[],fn,msg||'Reservations'),
   roomsMutate:(fn,msg)=>G.mutate('data/rooms.json',[],fn,msg||'Rooms'),
   async getBlds(){return(await G.read('data/buildings.json',[])).data},
   bldsMutate:(fn,msg)=>G.mutate('data/buildings.json',[],fn,msg||'Buildings'),
@@ -650,7 +667,7 @@ async function initClaude(){
  db.collection('items').onSnapshot(s=>{S.items=s.docs.map(d=>({...d.data(),id:d.id}));S.ready=true;if(!s.metadata.fromCache&&!S.loaded){S.loaded=true;clearTimeout(tm);setMode('Shared database · live')}renderInv()},
   e=>{clearTimeout(tm);setMode(e.code==='revoked'?'Access changed':'Couldn\'t load data','warn')});
  db.collection('weeklogs').orderBy('at','desc').limit(1000).onSnapshot(s=>{S.logs=s.docs.map(d=>({...d.data(),id:d.id}))},()=>{});
- loadTeam();loadAudits();loadRooms();
+ loadTeam();loadAudits();loadRooms();loadRes();
  db.collection('status').onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());S.status=m;renderChecks(false)},()=>{});
 }
 
@@ -663,7 +680,7 @@ async function initGitHub(){
 async function loadGitHub(){
  setMode('Loading from GitHub…','');
  try{const[a,b,c]=await Promise.all([G.read(P.items,[]),G.read(P.logs,[]),G.read(P.status,{})]);
-  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;setMode('Connected');renderAll();loadTeam();loadAudits();loadRooms()}
+  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;setMode('Connected');renderAll();loadTeam();loadAudits();loadRooms();loadRes()}
  catch(e){const bad=/ 40[13] /.test(e.message);setMode(bad?'Access token not working':'Can\'t reach GitHub','warn');toast(bad?'The access token is wrong or has expired. Tap Access token at the bottom of Weekly checks to enter a new one.':'Couldn\'t load the inventory. Check the connection, then tap Refresh.');S.ready=false;renderAll()}
 }
 function openSettings(paste){
@@ -713,7 +730,7 @@ function filtered(skip){const toks=norm(S.q).split(' ').filter(Boolean);
 const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
 function itemRow(it){const n=SLOTS.filter(([k])=>it.photos&&it.photos[k]).length,k=kitOf(it),mem=it.type===KIT?S.items.filter(m=>m.kitId===it.id).length:0,cnt=it.type===KIT?(it.contents||[]).reduce((a,c)=>a+(+c.qty||0),0):0;
  const sub=it.type===KIT?[mem+' tracked item'+(mem===1?'':'s'),cnt?cnt+' counted':'',it.description].filter(Boolean).join(' · '):[(it.make||it.model)?it.subtype:'',it.powerFor?'For '+it.powerFor:'',k?'In '+(k.kitName||'kit'):'',it.description].filter(Boolean).join(' · ');
- return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h(nm(it))}${isCounted(it)&&(it.qty||1)>1?' ×'+h(it.qty):''}${isBad(it.condition)?`<span class="flag">${h(condL(it.condition))}</span>`:''}${it.needsDetails?'<span class="flag amb">Needs details</span>':''}${it.tagDamaged&&it.avTag?'<span class="flag amb">Tag damaged</span>':''}${it.pulled?`<span class="flag amb">Out of kit${pullDays(it)?' '+pullDays(it)+'d':''}</span>`:''}${outOfPlace(it)?'<span class="flag amb">Out of place</span>':''}<small>${h(sub)}</small></span><span class="sn">${it.avTag?'AV '+h(it.avTag)+(it.type===KIT&&!it.assetTag?'':' · '):''}${it.type===KIT?'':it.serialNA||!it.serial?'No serial':'SN '+h(it.serial)}${it.assetTag?' · CU '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
+ return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h(nm(it))}${isCounted(it)&&(it.qty||1)>1?' ×'+h(it.qty):''}${isBad(it.condition)?`<span class="flag">${h(condL(it.condition))}</span>`:''}${it.needsDetails?'<span class="flag amb">Needs details</span>':''}${it.tagDamaged&&it.avTag?'<span class="flag amb">Tag damaged</span>':''}${it.pulled?`<span class="flag amb">Out of kit${pullDays(it)?' '+pullDays(it)+'d':''}</span>`:''}${outOfPlace(it)?'<span class="flag amb">Out of place</span>':''}${(()=>{const r=resFor(it.id);return r?`<span class="flag ${resLate(r)?'':'amb'}">${resLate(r)?'Overdue':r.status==='out'?'Out':'Reserved'} #${h(r.no)}</span>`:''})()}<small>${h(sub)}</small></span><span class="sn">${it.avTag?'AV '+h(it.avTag)+(it.type===KIT&&!it.assetTag?'':' · '):''}${it.type===KIT?'':it.serialNA||!it.serial?'No serial':'SN '+h(it.serial)}${it.assetTag?' · CU '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
 const grpKey=it=>!isCounted(it)&&it.type!==KIT?['type','subtype','make','model','building','room','kitId'].map(k=>norm(it[k])).join('|'):'';
 function grpRows(arr,rowFn){const by={};arr.forEach(it=>{const k=grpKey(it);if(k)(by[k]=by[k]||[]).push(it)});const done=new Set();let o='';
  arr.forEach(it=>{const k=grpKey(it);if(k&&by[k].length>1){if(done.has(k))return;done.add(k);const g=by[k],tags=g.map(x=>x.avTag?'AV '+x.avTag:'').filter(Boolean),f=g[0];
@@ -730,7 +747,7 @@ function nearInfo(it,N){const B=okBld(it.building)||it.building||'';if(!B)return
   if(f0!=null&&f1!=null){const d=f1-f0;return d===0?{rank:1,label:'Same floor',cls:''}:{rank:1+Math.abs(d),label:Math.abs(d)+' floor'+(Math.abs(d)===1?'':'s')+(d>0?' up':' down'),cls:''}}
   return{rank:20,label:'Same building',cls:''}}
  const d=pinDist(N.b,B);return d==null?{rank:5e8,label:'Other building · not on the map',cls:'far'}:{rank:100+d*1e5,label:'Other building',cls:'far'}}
-const nearOut=it=>it.condition&&condL(it.condition)==='Out of service'?'Out of service':it.pulled?'Pulled from its kit':(()=>{const a=it.weekly&&CHECKS.find(x=>x.itemId===it.id),st=a&&S.status[a.id];return st&&st.state==='out'?'Out on a weekly check':''})();
+const nearOut=it=>it.condition&&condL(it.condition)==='Out of service'?'Out of service':it.pulled?'Pulled from its kit':resFor(it.id)?(resFor(it.id).status==='out'?'Out on ':'Reserved for ')+'#'+resFor(it.id).no:(()=>{const a=it.weekly&&CHECKS.find(x=>x.itemId===it.id),st=a&&S.status[a.id];return st&&st.state==='out'?'Out on a weekly check':''})();
 function nearHTML(list){const N=S.near,g=new Map();list.forEach(it=>{const out=nearOut(it),inf=nearInfo(it,N),k=(out?'z|':'a|')+(okBld(it.building)||it.building||'')+'|'+norm(it.room||'');if(!g.has(k))g.set(k,{out,inf,it,items:[]});g.get(k).items.push(it)});
  const G=[...g.values()].sort((a,b)=>(!!a.out-!!b.out)||a.inf.rank-b.inf.rank||cmp(a.it.room||'',b.it.room||''));
  const here=N.r?rmL(N.b,N.r):N.b;
@@ -804,7 +821,7 @@ async function photoSrc(p){if(!p)throw 0;if(p.path){if(!G.cfg)throw 0;if(PH.has(
  const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/'))return u;throw 0}
 async function ghImg(path,el){try{const u=await photoSrc({path});el.innerHTML='';const i=new Image();i.alt='';i.src=u;el.append(i)}catch(e){el.textContent='Preview unavailable'}}
 function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
- const kt=kitOf(it);const rows=[['Item type',it.type],['Kit / case name',it.kitName],['Part of kit',kt?kt.kitName:''],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Length',lenStr(it)],['Mic clip',it.clip?it.clip+' clip':''],['Power supply for',it.powerFor||''],['How many',isCounted(it)?String(it.qty||1):''],['AV tag',it.avTag?'AV '+it.avTag:it.noAvTag?"Can't be tagged: "+(it.noAvTagReason||''):it.type==='Cable'?'':'Not linked yet'],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.makeNA?'N/A':it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building?it.building+(bldFull(it.building)?' ('+bldFull(it.building)+')':'')+(isPendBld(it.building)?' · new building, waiting for admin review':''):''],['Storage / room #',it.room?(findRoom(it.building,it.room)?rmL(it.building,it.room)+' ('+rtLabel(roomTypeOf(it))+')':it.room+(unlisted(it)?' · not on the room list yet':'')):''],['Home',outOfPlace(it)?homeL(it)+' · this item is out of place'+(it.homeReq?' · new home requested: '+(it.homeReq.reason||''):''):''],['Last scanned',it.seen?fmtDT(it.seen.at)+' by '+(it.seen.by||'?'):''],['Logged',it.createdAt?fmtDT(it.createdAt)+(it.createdBy?' by '+it.createdBy:''):''],['Last edited',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt)+(it.updatedBy?' by '+it.updatedBy:''):'']].filter(r=>r[1]&&!(it.type===KIT&&['Make','Model','Serial number','Manufacturer tag'].includes(r[0])));
+ const kt=kitOf(it);const rows=[['Item type',it.type],['Kit / case name',it.kitName],['Part of kit',kt?kt.kitName:''],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Length',lenStr(it)],['Mic clip',it.clip?it.clip+' clip':''],['Power supply for',it.powerFor||''],['How many',isCounted(it)?String(it.qty||1):''],['AV tag',it.avTag?'AV '+it.avTag:it.noAvTag?"Can't be tagged: "+(it.noAvTagReason||''):it.type==='Cable'?'':'Not linked yet'],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.makeNA?'N/A':it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building?it.building+(bldFull(it.building)?' ('+bldFull(it.building)+')':'')+(isPendBld(it.building)?' · new building, waiting for admin review':''):''],['Storage / room #',it.room?(findRoom(it.building,it.room)?rmL(it.building,it.room)+' ('+rtLabel(roomTypeOf(it))+')':it.room+(unlisted(it)?' · not on the room list yet':'')):''],['Reservation',(()=>{const r=resFor(it.id);return r?resTag(r)+' · '+(r.status==='out'?'out':'reserved')+' by '+(r.by||'?')+(r.dueAt?' · due '+fmtDT(r.dueAt):'')+(resLate(r)?' · OVERDUE':''):''})()],['Home',outOfPlace(it)?homeL(it)+' · this item is out of place'+(it.homeReq?' · new home requested: '+(it.homeReq.reason||''):''):''],['Last scanned',it.seen?fmtDT(it.seen.at)+' by '+(it.seen.by||'?'):''],['Logged',it.createdAt?fmtDT(it.createdAt)+(it.createdBy?' by '+it.createdBy:''):''],['Last edited',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt)+(it.updatedBy?' by '+it.updatedBy:''):'']].filter(r=>r[1]&&!(it.type===KIT&&['Make','Model','Serial number','Manufacturer tag'].includes(r[0])));
  const b=openOv(nm(it)+(it.retired?' (retired)':''),`${it.needsDetails?`<p class="warnt" style="margin-top:0">${it.imported?'Imported from the old inventory'+(it.imported.src?' ('+h(it.imported.src)+')':''):it.weekly?'Added from the weekly checks list':'Needs details'}. Tap Edit to check it, add photos and fill in what's missing.</p>`:''}${it.retired?`<p class="warnt" style="margin-top:0">Retired ${h(fmtDT(it.retired.at))} by ${h(it.retired.by||'?')}: ${h(it.retired.reason||'')}${it.retired.note?' · '+h(it.retired.note):''}</p>`:''}<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>${wkHTML(it)}
  <div class="pics">${SLOTS.filter(([k])=>(k!=='itemtag'||(!it.noItemTag&&it.type!==KIT))&&(k!=='serialpic'||(it.photos&&it.photos.serialpic))&&(k!=='tag'||it.cuTag||(it.photos&&it.photos.tag))).map(([k,l])=>{if(k==='itemtag'&&it.photos&&it.photos.serialpic)l='Item tag';const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
  <div id="itExtra">${extraHTML(it)}</div>${histHTML(it)}<div class="actions" id="itAct">${it.retired?'<button class="link" id="itDel" style="margin-right:auto">Delete (only for mistakes)</button><button class="btn" id="itBack">Bring back</button>':'<button class="btn del" id="itRet">Retire</button>'+(it.type!==KIT&&!isCounted(it)?'<button class="btn ghost" id="itDup">Log another like this</button>':'')+'<button class="btn" id="itEdit">Edit</button>'}</div>`);
@@ -1046,7 +1063,7 @@ function outHTML(c){let f='';
  return `<div class="out"><div class="reasons">${REASONS.map(([k,l])=>`<button type="button" data-act="reason" data-r="${k}" class="${c.reason===k?'on':''}">${l}</button>`).join('')}</div>${f}</div>`}
 function rowHTML(a){const c=cs[a.id],dis=c.ini.trim()?'':'disabled';
  return `<div class="ck-row" data-id="${a.id}"><button type="button" class="ini ${c.ini.trim()?'on':''}" data-act="mine" aria-pressed="${c.ini.trim()?'true':'false'}" aria-label="${c.ini.trim()?'Checked by '+h(c.ini)+'. Tap to remove':'Mark '+h(a.name)+' as checked by you'}">${c.ini.trim()?h(c.ini):'Tap to<br>check'}</button>
- <div class="what">${REF[a.id]&&S.mode!=='claude'?`<button type="button" class="rthumb" data-ref="${a.id}" data-n="${REF[a.id].length}" aria-label="See ${REF[a.id].length>1?REF[a.id].length+' photos':'photo'} of ${h(a.name)}">Photo</button>`:''}<div class="nm">${h(a.name)}</div>${a.detail?`<div class="sub">${h(a.detail)}</div>`:''}${a.itemId&&!(S.items.find(i=>i.id===a.itemId)||{}).avTag?'<div class="sub" style="color:var(--mute)">No AV tag yet, so it can\'t be scanned</div>':''}<div class="hm">Home: ${h(a.home)}${a.itemId?` <button type="button" class="link" data-act="inv" style="font-size:13px;margin-left:6px">Inventory ›</button>`:''}</div><div class="last"></div></div>
+ <div class="what">${REF[a.id]&&S.mode!=='claude'?`<button type="button" class="rthumb" data-ref="${a.id}" data-n="${REF[a.id].length}" aria-label="See ${REF[a.id].length>1?REF[a.id].length+' photos':'photo'} of ${h(a.name)}">Photo</button>`:''}<div class="nm">${h(a.name)}</div>${a.detail?`<div class="sub">${h(a.detail)}</div>`:''}${(()=>{const r=a.itemId&&resFor(a.itemId);return r?`<div class="sub" style="color:${resLate(r)?'var(--red)':'var(--accent,#2563eb)'};font-weight:600">${resLate(r)?'OVERDUE · ':''}${r.status==='out'?'Out on':'Reserved for'} ${h(resTag(r))} · ${h(r.by||'?')}${r.dueAt?' · due '+h(fmtDT(r.dueAt)):''} <button type="button" class="link" data-act="resOut" style="font-size:13px">Mark out on this reservation</button></div>`:''})()}${a.itemId&&!(S.items.find(i=>i.id===a.itemId)||{}).avTag?'<div class="sub" style="color:var(--mute)">No AV tag yet, so it can\'t be scanned</div>':''}<div class="hm">Home: ${h(a.home)}${a.itemId?` <button type="button" class="link" data-act="inv" style="font-size:13px;margin-left:6px">Inventory ›</button>`:''}</div><div class="last"></div></div>
  <div class="hb"><button type="button" class="b-home ${c.state==='home'?'on':''}" data-act="home" ${dis}>${h(a.homeLabel)}</button><button type="button" class="b-out ${c.state==='out'?'on':''}" data-act="out" ${dis}>Not home</button></div>
  ${c.state?`<div class="stamp">Checked by <b>${h(c.by)}</b> at ${fmtT(c.at)}${c.state==='home'?(c.method==='scanned'?' <span class="mth sc">Scanned ✓</span>':' <span class="mth">Manual input</span>'):''} · not sent to the log until Checks complete</div>`:''}${c.state==='out'?outHTML(c):''}<div class="pb"></div><div class="prob">${probHTML(c)}${(c.state||c.prob||c.fixed)?'<button type="button" class="link plink" data-act="clearRow" style="margin-left:14px">Clear this item</button>':''}</div></div>`}
 function probHTML(c){if(!c.prob)return `<button type="button" class="link plink" data-act="pOpen">Report a problem</button>`;
@@ -1130,7 +1147,7 @@ $('#checks').addEventListener('click',e=>{const rf=e.target.closest('[data-ref]'
  else if(act==='pRemove'){c.prob=null;rerow(id)}
  else if(act==='pFixed'){c.fixed=true;c.prob=null;rerow(id)}
  else if(act==='pUnfix'){c.fixed=false;rerow(id)}
- else if(act==='inv'){const a=CHECKS.find(x=>x.id===id);if(a&&a.itemId)openItem(a.itemId)}else if(act==='clearRow'){cs[id]=blank();rerow(id);toast('Cleared '+CHECKS.find(a=>a.id===id).name)}});
+ else if(act==='inv'){const a=CHECKS.find(x=>x.id===id);if(a&&a.itemId)openItem(a.itemId)}else if(act==='resOut'){const a=CHECKS.find(x=>x.id===id),r=a&&a.itemId&&resFor(a.itemId);if(!r)return;if(!ME){signIn();return}const loan=r.kind==='loan',reason=loan?'rented':r.status==='out'?'inuse':'staged',bl=reason==='inuse'?r.useB:r.stageB,rm=reason==='inuse'?r.useR:r.stageR;Object.assign(cs[id],{ini:ME,state:'out',reason,at:Date.now(),by:ME,method:'manual',res:r.no,bld:bl||'',room:rm||(reason==='staged'?r.stageNote||'':''),client:loan?(r.who||''):'',dept:loan?(r.who||''):''});saveDraft();rerow(id)}else if(act==='clearRow'){cs[id]=blank();rerow(id);toast('Cleared '+CHECKS.find(a=>a.id===id).name)}});
 function problem(c){if(c.prob&&!c.prob.cond)return'Pick Usable, needs repair or Out of service for the problem report';if(c.prob&&!c.prob.issue.trim())return'Describe what\'s wrong in the problem report';if(!c.state)return'Press Home or Not home';if(c.state==='home')return'';if(!c.reason)return'Pick why it\'s not home';
  if((c.reason==='staged'||c.reason==='inuse')&&(!c.bld.trim()||!c.room.trim()))return'Enter the building and room';if(['staged','inuse','rented'].includes(c.reason)&&!/^\d{6}$/.test(c.res||''))return'Enter the 6-digit reservation number';
  if(c.reason==='rented'&&(!c.client.trim()||!c.dept.trim()))return'Enter the client\'s full name and department';
@@ -1219,6 +1236,86 @@ function scanLoop(){const v=$('#scV');if(!v||!SC.stream)return;
  SC.loopT=setTimeout(scanLoop,180)}
 $('#scanBtn').onclick=()=>{if(!ME){signIn(()=>openScanner());return}openScanner()};
 
+/* ---------- Reservations ---------- */
+async function loadRes(){try{S.res=await store().getRes()||[]}catch(e){S.res=S.res||[]}try{renderRes();renderInv();checksSync();renderChecks()}catch(e){}}
+async function resMut(fn,msg){if(!ME){signIn();return false}try{S.res=await store().resMutate(fn,msg);renderRes();try{renderInv();renderChecks()}catch(e){}return true}catch(e){toast(errMsg(e));return false}}
+const toLocalIn=ms=>{if(!ms)return'';const d=new Date(ms);return new Date(ms-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+const fromLocalIn=v=>v?new Date(v).getTime():0;
+const resConflict=(id,r)=>(S.res||[]).find(o=>o.id!==r.id&&resActive(o)&&(o.items||[]).includes(id)&&!(o.back||[]).includes(id)&&(!r.pickupAt||!o.dueAt||r.pickupAt<=o.dueAt)&&(!o.pickupAt||!r.dueAt||o.pickupAt<=r.dueAt));
+function resCard(r){const n=(r.items||[]).length,back=(r.back||[]).length,late=resLate(r),st=r.status==='cancelled'?'Cancelled':r.status==='returned'?'Returned':late?'Overdue':r.status==='out'?'Out':'Reserved';
+ return`<button type="button" class="item" data-res="${h(r.id)}"><span class="tb" style="${late?'background:var(--red);color:#fff':''}">${st}</span><span class="mm">${h(resTag(r))}<small>${h([r.kind==='loan'?'Loan to '+(r.who||'?'):'',r.by,resWhen(r)].filter(Boolean).join(' · '))}</small></span><span class="sn">${n} item${n===1?'':'s'}${r.status==='out'&&back?' · '+back+' back':''}</span><span class="pc">${h(r.stageB?'Staged: '+r.stageB+(r.stageR?' '+r.stageR:''):'')}</span></button>`}
+function renderRes(){const L=$('#resList');if(!L)return;const R=(S.res||[]).slice(),late=R.filter(resLate).sort((a,b)=>a.dueAt-b.dueAt),out=R.filter(r=>r.status==='out'&&!resLate(r)).sort((a,b)=>(a.dueAt||0)-(b.dueAt||0)),up=R.filter(r=>r.status==='reserved'&&!resLate(r)).sort((a,b)=>(a.pickupAt||0)-(b.pickupAt||0)),done=R.filter(r=>!resActive(r)).sort((a,b)=>(b.closedAt||b.at||0)-(a.closedAt||a.at||0)).slice(0,30);
+ $('#resCount').textContent=`${up.length} reserved · ${out.length} out${late.length?' · '+late.length+' overdue':''}`;
+ const sec=(t,l,open)=>l.length?`<details class="ifold lv1" ${open?'open':''}><summary>${t} <span class="cntb" ${open?'':'style="background:var(--line);color:inherit"'}>${l.length}</span></summary>${l.map(resCard).join('')}</details>`:'';
+ L.innerHTML=(R.length?'':'<div class="empty"><b>No reservations yet</b>Tap New reservation to set gear aside for an event or a loan.</div>')+sec('Overdue',late,true)+sec('Out now',out,true)+sec('Reserved',up,true)+sec('Returned and cancelled',done,false)}
+$('#resList').addEventListener('click',e=>{const b=e.target.closest('[data-res]');if(b)openRes(b.dataset.res)});
+$('#resNew').onclick=()=>{if(S.mode==='github'&&!G.cfg){toast('Enter the access token first (Access token, at the bottom of Weekly checks).');return}if(!ME){signIn(()=>editRes());return}editRes()};
+function editRes(id){const r=id?(S.res||[]).find(x=>x.id===id):null,v=r||{kind:'event'},bsel=(sid,val)=>`<select class="t" id="${sid}"><option value="">—</option>${okBlds().map(B=>`<option value="${h(B)}" ${B===val?'selected':''}>${h(B)}</option>`).join('')}</select>`;
+ const c=openOv(r?'Edit reservation':'New reservation',`<form id="rsF"><div class="grid">
+  <label class="f">Reservation #<input class="t" id="rsNo" value="${h(v.no||'')}" inputmode="numeric" maxlength="6" placeholder="6 digits" autocomplete="off"></label>
+  <label class="f">Type<select class="t" id="rsK"><option value="event" ${v.kind!=='loan'?'selected':''}>Event we're running</option><option value="loan" ${v.kind==='loan'?'selected':''}>Loan to a department or client</option></select></label>
+  <label class="f full">Event name<input class="t" id="rsEv" value="${h(v.event||'')}" placeholder="e.g. Grand Rounds" autocomplete="off"></label>
+  <label class="f full" id="rsWhoW">Borrower (department or person)<input class="t" id="rsWho" value="${h(v.who||'')}" placeholder="e.g. School of Pharmacy, Dr. Lee" autocomplete="off"></label>
+  <label class="f">Pickup<input class="t" type="datetime-local" id="rsPu" value="${toLocalIn(v.pickupAt)}"></label>
+  <label class="f">Due back<input class="t" type="datetime-local" id="rsDue" value="${toLocalIn(v.dueAt)}"></label>
+  <label class="f">In use from<input class="t" type="date" id="rsU1" value="${h(v.useFrom||'')}"></label>
+  <label class="f">In use until<input class="t" type="date" id="rsU2" value="${h(v.useTo||'')}"></label>
+  <label class="f">Event building${bsel('rsUB',v.useB)}</label><label class="f">Event room<input class="t" id="rsUR" value="${h(v.useR||'')}" autocomplete="off"></label>
+  <label class="f">Staged in building${bsel('rsSB',v.stageB)}</label><label class="f">Staged in room<input class="t" id="rsSR" value="${h(v.stageR||'')}" autocomplete="off"></label>
+  <label class="f full">Where in the room <em>Optional</em><input class="t" id="rsSN" value="${h(v.stageNote||'')}" placeholder="e.g. shelf by the door, blue bin" autocomplete="off"></label>
+  <label class="f full">Notes <em>Optional</em><input class="t" id="rsNt" value="${h(v.note||'')}" autocomplete="off"></label></div>
+  <p class="note" id="rsMsg" role="alert" style="color:var(--red);font-weight:600"></p>
+  <div class="actions"><button type="button" class="btn ghost" id="rsNo2">Cancel</button><button class="btn" id="rsGo">${r?'Save':'Create and add gear'}</button></div></form>`);
+ if(r){if(!(NAV.length&&NAV[NAV.length-1].name==='openRes'))NAV.push({name:'openRes',fn:()=>openRes(id)});OVCUR={name:'editRes',fn:()=>editRes(id)};navBtn()}
+ const syncK=()=>{$('#rsWhoW',c).hidden=$('#rsK',c).value!=='loan'};syncK();$('#rsK',c).onchange=syncK;$('#rsNo2',c).onclick=()=>r?navBack():closeOv();
+ $('#rsF',c).onsubmit=async e=>{e.preventDefault();const g=i=>$('#'+i,c).value.trim(),msg=$('#rsMsg',c),no=g('rsNo');
+  if(!/^\d{6}$/.test(no)){msg.textContent='Enter the 6-digit reservation number.';return}if(!g('rsEv')){msg.textContent='Enter the event name.';return}
+  if(g('rsK')==='loan'&&!g('rsWho')){msg.textContent='Enter who is borrowing it.';return}const pu=fromLocalIn(g('rsPu')),due=fromLocalIn(g('rsDue'));if(!due){msg.textContent='Enter when it\'s due back.';return}if(pu&&due<pu){msg.textContent='Due back is before pickup.';return}
+  if((S.res||[]).some(x=>x.no===no&&x.id!==(r&&r.id)&&resActive(x))){msg.textContent='Another open reservation already uses #'+no+'.';return}
+  const data={no,kind:g('rsK'),event:g('rsEv'),who:g('rsK')==='loan'?g('rsWho'):'',pickupAt:pu,dueAt:due,useFrom:g('rsU1'),useTo:g('rsU2'),useB:g('rsUB'),useR:g('rsUR'),stageB:g('rsSB'),stageR:g('rsSR'),stageNote:g('rsSN'),note:g('rsNt')};
+  const nid=r?r.id:'rs'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);$('#rsGo',c).disabled=true;
+  const ok=await resMut(l=>{const x=l.find(z=>z.id===nid);if(x){Object.assign(x,data);(x.log=x.log||[]).push({at:Date.now(),by:ME,what:'Edited'})}else l.push({id:nid,...data,status:'reserved',items:[],back:[],by:ME,at:Date.now(),log:[{at:Date.now(),by:ME,what:'Created'}]});return l},(r?'Edit':'New')+' reservation #'+no);
+  if(!ok){$('#rsGo',c).disabled=false;return}toast(r?'Saved':'Reservation #'+no+' created');resHome(nid);if(!r)setTimeout(()=>resAddScan(nid),0)}}
+function openRes(id){const r=(S.res||[]).find(x=>x.id===id);if(!r){toast('That reservation is gone');closeOv();return}const its=(r.items||[]).map(i=>S.items.find(x=>x.id===i)).filter(Boolean),back=new Set(r.back||[]),act=resActive(r),late=resLate(r);
+ const b=openOv('Reservation #'+r.no,`${late?`<p class="warnt" style="margin-top:0">Overdue. It was due back ${h(fmtDT(r.dueAt))}.</p>`:''}
+  <dl class="kv">${[['Event',r.event],['Status',r.status==='out'?'Out (picked up'+(r.pickedAt?' '+fmtDT(r.pickedAt)+' by '+(r.pickedBy||'?'):'')+')':r.status==='reserved'?'Reserved (set aside)':r.status==='returned'?'Returned':'Cancelled'],['Type',r.kind==='loan'?'Loan to '+(r.who||'?'):'Event we\'re running'],['Reserved by',(r.by||'?')+' · '+fmtDT(r.at)],['Pickup',r.pickupAt?fmtDT(r.pickupAt):''],['Due back',r.dueAt?fmtDT(r.dueAt):''],['In use',[r.useFrom,r.useTo].filter(Boolean).map(d=>fmtD(new Date(d+'T12:00').getTime())).join(' – ')],['Event location',[r.useB,r.useR].filter(Boolean).join(' · ')],['Staged',[r.stageB,r.stageR,r.stageNote].filter(Boolean).join(' · ')],['Notes',r.note]].filter(x=>x[1]).map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
+  <h4 style="margin:14px 0 4px">Gear (${its.length})${r.status==='out'?` · ${its.filter(i=>back.has(i.id)).length} back`:''}</h4>
+  ${its.length?its.map(it=>`<div class="ar"><span class="grow"><button type="button" class="link" data-open="${h(it.id)}"><b>${h(nm(it))}</b></button><small>${h([it.avTag?'AV '+it.avTag:'No AV tag',locL(it)].filter(Boolean).join(' · '))}${isBad(it.condition)?' · '+h(condL(it.condition)):''}</small></span><span class="mb">${back.has(it.id)?'<span class="flag" style="background:#dcfce7;color:#14532d">Back ✓</span>':''}${r.status==='reserved'?`<button type="button" class="mbt" data-rmv="${h(it.id)}">Remove</button>`:''}${r.status==='out'&&!back.has(it.id)?`<button type="button" class="mbt" data-bk="${h(it.id)}">Back</button>`:''}</span></div>`).join(''):'<p class="note">No gear yet. Scan AV tags or pick items to add them.</p>'}
+  <div class="actions" style="flex-wrap:wrap">${r.status==='reserved'?'<button type="button" class="btn ghost" id="rsScan">Scan to add</button><button type="button" class="btn ghost" id="rsPick">Pick from list</button><button type="button" class="btn" id="rsPU">Mark picked up</button>':''}${r.status==='out'?'<button type="button" class="btn ghost" id="rsRet">Scan items back in</button><button type="button" class="btn" id="rsAll">Mark all returned</button>':''}</div>
+  <div class="actions" style="flex-wrap:wrap;justify-content:flex-start">${act?'<button type="button" class="btn ghost" id="rsEd">Edit details</button>':''}${r.status==='reserved'?'<button type="button" class="btn ghost" id="rsCx" style="color:var(--red)">Cancel reservation</button>':''}</div>
+  ${(r.log||[]).length?`<details class="rsub"><summary>History</summary>${r.log.slice().reverse().map(l=>`<p class="note" style="margin:4px 0">${h(fmtDT(l.at))} · ${h(l.by||'?')} · ${h(l.what)}</p>`).join('')}</details>`:''}`);
+ const lg=(x,what)=>{(x.log=x.log||[]).push({at:Date.now(),by:ME,what});if(x.log.length>200)x.log=x.log.slice(-200)};
+ $$('[data-open]',b).forEach(x=>x.onclick=()=>openItem(x.dataset.open));
+ $$('[data-rmv]',b).forEach(x=>x.onclick=async()=>{const it=S.items.find(i=>i.id===x.dataset.rmv);if(await resMut(l=>{const y=l.find(z=>z.id===id);y.items=y.items.filter(i=>i!==x.dataset.rmv);lg(y,'Removed '+nm(it));return l},'Reservation #'+r.no+': remove item'))openRes(id)});
+ $$('[data-bk]',b).forEach(x=>x.onclick=async()=>{if(await resBack(id,[x.dataset.bk]))openRes(id)});
+ const on=(i,f)=>{const e=$('#'+i,b);if(e)e.onclick=f};
+ on('rsScan',()=>resAddScan(id));on('rsPick',()=>resAddPick(id));on('rsEd',()=>editRes(id));on('rsRet',()=>resBackScan(id));
+ on('rsPU',async()=>{if(!(r.items||[]).length){toast('Add the gear first');return}if(await resMut(l=>{const y=l.find(z=>z.id===id);y.status='out';y.pickedAt=Date.now();y.pickedBy=ME;lg(y,'Picked up');return l},'Reservation #'+r.no+' picked up'))openRes(id)});
+ on('rsAll',async()=>{const left=(r.items||[]).filter(i=>!back.has(i));if(await resBack(id,left))openRes(id)});
+ on('rsCx',async()=>{const e=$('#rsCx',b);if(!e.dataset.sure){e.dataset.sure=1;e.textContent='Tap again to cancel it';return}if(await resMut(l=>{const y=l.find(z=>z.id===id);y.status='cancelled';y.closedAt=Date.now();lg(y,'Cancelled');return l},'Cancel reservation #'+r.no)){toast('Reservation cancelled');openRes(id)}})}
+async function resBack(id,ids){if(!ids.length)return true;let done=false;const ok=await resMut(l=>{const y=l.find(z=>z.id===id);y.back=[...new Set([...(y.back||[]),...ids])];(y.log=y.log||[]).push({at:Date.now(),by:ME,what:ids.length+' item'+(ids.length===1?'':'s')+' back'});if(y.items.every(i=>y.back.includes(i))){y.status='returned';y.closedAt=Date.now();y.log.push({at:Date.now(),by:ME,what:'All gear returned'});done=true}return l},'Reservation: items back');
+ if(ok)toast(done?'Everything is back. Reservation closed.':ids.length+' item'+(ids.length===1?'':'s')+' checked back in');return ok}
+async function resAdd(id,it,force){const r=(S.res||[]).find(x=>x.id===id);if(!r)return{msg:'Reservation not found',cls:'warn'};if(it.retired)return{msg:`${h(nm(it))} is retired.`,cls:'warn'};
+ if((r.items||[]).includes(it.id))return{msg:`${h(nm(it))} is already on this reservation.`,cls:''};
+ const cf=resConflict(it.id,r);if(cf&&!force)return{msg:`${h(nm(it))} is already ${cf.status==='out'?'out on':'reserved for'} ${h(resTag(cf))} (${h(cf.by||'?')}, ${h(resWhen(cf))}).`,cls:'warn',conflict:true};
+ const ok=await resMut(l=>{const y=l.find(z=>z.id===id);y.items=[...(y.items||[]),it.id];(y.log=y.log||[]).push({at:Date.now(),by:ME,what:'Added '+nm(it)+(cf?' (also on #'+cf.no+')':'')});return l},'Reservation #'+r.no+': add '+nm(it));
+ return ok?{msg:`Added <b>${h(nm(it))}</b>.${isBad(it.condition)?' Heads up: it\'s marked '+h(condL(it.condition))+'.':''}`,cls:'ok'}:{msg:'Couldn\'t save. Try again.',cls:'warn'}}
+function resPickFlow(id){if(!(NAV.length&&NAV[NAV.length-1].name==='openRes'))NAV.push({name:'openRes',fn:()=>openRes(id)});OVCUR={name:'resAdd',fn:()=>{}};navBtn()}
+function resHome(id){while(NAV.length&&NAV[NAV.length-1].name==='openRes')NAV.pop();OVCUR={name:'openRes',fn:()=>openRes(id)};openRes(id)}
+function resAddPick(id){const r=(S.res||[]).find(x=>x.id===id);pickItem('Add to #'+r.no,'Pick an item to set aside. You can pick more after.',it=>!it.retired&&!(r.items||[]).includes(it.id),async it=>{const res=await resAdd(id,it);if(res.conflict){const c=openOv('Already reserved',`<p style="margin-top:0">${res.msg}</p><div class="actions"><button type="button" class="btn ghost" id="cfNo">Don't add it</button><button type="button" class="btn" id="cfGo">Add it anyway</button></div>`);$('#cfNo',c).onclick=()=>resHome(id);$('#cfGo',c).onclick=async()=>{const x=await resAdd(id,it,true);toast(x.msg.replace(/<[^>]+>/g,''));resAddPick(id)};return}toast(res.msg.replace(/<[^>]+>/g,''));resAddPick(id)});resPickFlow(id)}
+function multiScan(id,title,intro,onTag){const b=openOv(title,`<p class="note" style="margin-top:0">${intro}</p><div class="cam" id="scCam"><video id="scV" playsinline muted autoplay></video><div class="aim"></div></div><div class="mvmsg" id="msMsg" role="status">Ready to scan.</div>
+  <form id="msF" class="gate"><label class="f">Or type the tag number<input class="t" id="msN" inputmode="numeric" autocomplete="off" placeholder="e.g. 000123"></label><button class="btn ghost">Use this number</button></form><div class="actions"><button type="button" class="btn" id="msDone">Done</button></div>`);
+ resPickFlow(id);SC.last='';const say=(m,c)=>{const e=$('#msMsg');if(e){e.className='mvmsg '+(c||'');e.innerHTML=m}};let busy=false;
+ const go=async n=>{if(busy)return;busy=true;try{await onTag(n,say)}finally{busy=false}};
+ const handle=t=>{t=String(t).trim();if(t===SC.last&&Date.now()-SC.lastAt<2500)return;SC.last=t;SC.lastAt=Date.now();const m=t.match(/^AVINV-ASSET:(\d{1,6})$/);if(!m){say('That isn\'t an AV tag.','warn');return}buzz();go(padTag(m[1]))};
+ window.__msHandle=handle;$('#msF',b).onsubmit=e=>{e.preventDefault();const v=$('#msN',b).value.trim().replace(/^AV\s*/i,'');if(!/^\d{1,6}$/.test(v)){say('Type the number printed under the QR code.','warn');return}$('#msN',b).value='';go(padTag(v))};
+ $('#msDone',b).onclick=()=>{stopScan();resHome(id)};
+ (async()=>{try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('none');SC.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if($('#ov').hidden||!$('#msMsg')){stopScan();return}SC.handler=handle;const v=$('#scV');v.srcObject=SC.stream;try{await v.play()}catch(e){}scanLoop()}catch(e){const c=$('#scCam');if(c)c.hidden=true;say('The camera isn\'t available here. Type tag numbers instead.','warn')}})()}
+function resAddScan(id){const r=(S.res||[]).find(x=>x.id===id);multiScan(id,'Add gear to #'+r.no,'Scan the AV tag on each piece of gear you\'re setting aside.',async(n,say)=>{const it=S.items.find(i=>i.avTag===n);if(!it){say(`AV ${h(n)} isn't linked to an item yet.`,'warn');return}
+  const res=await resAdd(id,it);if(res.conflict){say(res.msg+'<div class="mvact"><button type="button" class="btn" id="msAny">Add it anyway</button></div>','warn');$('#msAny').onclick=async()=>{const x=await resAdd(id,it,true);say(x.msg,x.cls)};return}say(res.msg,res.cls)})}
+function resBackScan(id){const r=(S.res||[]).find(x=>x.id===id);multiScan(id,'Check in #'+r.no,'Scan the AV tag on each piece of gear as it comes back.',async(n,say)=>{const y=(S.res||[]).find(x=>x.id===id),it=S.items.find(i=>i.avTag===n);if(!it){say(`AV ${h(n)} isn't linked to an item yet.`,'warn');return}
+  if(!(y.items||[]).includes(it.id)){say(`${h(nm(it))} isn't on this reservation.`,'warn');return}if((y.back||[]).includes(it.id)){say(`${h(nm(it))} is already checked in.`,'');return}
+  if(await resBack(id,[it.id])){const z=(S.res||[]).find(x=>x.id===id),left=z.items.filter(i=>!(z.back||[]).includes(i)).length;say(`<b>${h(nm(it))}</b> is back.${left?' '+left+' to go.':' Everything is back.'}`,'ok')}})}
 /* ---------- Move mode: scan a room, then AV tags. The room expires after 3 minutes without a scan,
    and 3 out-of-place items in a row makes the tech scan the room again. ---------- */
 const MV_TTL=3*60e3,MV={b:'',r:'',until:0,miss:0,busy:false,q:new Map(),t:0,n:0};
@@ -1235,7 +1332,7 @@ function mvSeen(it,patch,ch){const at=Date.now();return upd(it,{...patch,seen:{a
 function mvItem(n){if(MV.busy)return;if(!MV.b||Date.now()>MV.until){mvBar();mvSay('Scan the room code before scanning items.','warn');return}
  const it=S.items.find(i=>i.avTag===n);if(!it){mvSay(`AV ${h(n)} isn't linked to an item yet.`,'warn');return}
  if(it.retired){mvSay(`AV ${h(n)} is ${h(nm(it))}, which is retired.`,'warn');return}
- MV.until=Date.now()+MV_TTL;const hb=homeB(it),hr=homeR(it),here=`${h(MV.b)} · ${h(rmL(MV.b,MV.r))}`;
+ MV.until=Date.now()+MV_TTL;const hb=homeB(it),hr=homeR(it),here=`${h(MV.b)} · ${h(rmL(MV.b,MV.r))}`,rv=resFor(it.id);if(rv)setTimeout(()=>{const e=$('#mvMsg');if(e&&!MV.busy)e.insertAdjacentHTML('beforeend',`<div style="margin-top:6px"><b>Note:</b> ${rv.status==='out'?'out on':'reserved for'} ${h(resTag(rv))} (${h(rv.by||'?')}). Don't use it for anything else.</div>`)},0);
  if(!hb){mvQueue(mvSeen(it,{building:MV.b,room:MV.r,home:null},[{f:'Location',from:'',to:mvHere(),note:'Room scan'}]));MV.n++;MV.miss=0;buzz();mvSay(`<b>${h(nm(it))}</b> logged in ${here}.`,'ok');mvBar();return}
  if(sameLoc(hb,hr,MV.b,MV.r)){const back=outOfPlace(it);mvQueue(mvSeen(it,back?{building:MV.b,room:MV.r,home:null,homeReq:null}:{},back?[{f:'Location',from:locL(it),to:mvHere(),note:'Back home (room scan)'}]:[]));MV.n++;MV.miss=0;buzz();mvSay(`<b>${h(nm(it))}</b> · Home ✓${back?' (back from '+h(locL(it))+')':''}`,'ok');mvBar();return}
  MV.busy=true;MV.miss++;buzz();
@@ -2005,9 +2102,9 @@ const ADMIN_TOOLS=[
  ['password','Change admin password','Asks for the current one first']];
 const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Inventory',['rooms','pins','import','export','audit','storage']],['Tags and labels',['tags','labels']],['Team and access',['team','signin','setupqr','password']]];
 function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nRev=reviewCount(),nAct=actNewCount(),nDmg=S.items.filter(i=>i.avTag&&i.tagDamaged&&!i.retired).length;
- const nUnl=unlistedPairs().length,nPB=pendBlds().length,nOOP=S.items.filter(outOfPlace).length;const badge={subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl+nPB};
+ const nUnl=unlistedPairs().length,nPB=pendBlds().length,nOOP=S.items.filter(outOfPlace).length,nLate=(S.res||[]).filter(resLate).length;const badge={subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl+nPB};
  const tile=k=>{const[,t,d]=T[k],n=badge[k]||0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`};
- const att=[nRev?['subs',`${nRev} Other item${nRev===1?'':'s'} to sort`]:null,nDmg?['tags',`${nDmg} damaged tag${nDmg===1?'':'s'} to reprint`]:null,nPB?['rooms',`${nPB} new building${nPB===1?'':'s'} to review`]:null,nUnl?['rooms',`${nUnl} unlisted room${nUnl===1?'':'s'} to add`]:null,nOOP?['oop',`${nOOP} item${nOOP===1?'':'s'} out of place`]:null,nAct?['activity',`${nAct} new in Activity`]:null].filter(Boolean);
+ const att=[nRev?['subs',`${nRev} Other item${nRev===1?'':'s'} to sort`]:null,nDmg?['tags',`${nDmg} damaged tag${nDmg===1?'':'s'} to reprint`]:null,nPB?['rooms',`${nPB} new building${nPB===1?'':'s'} to review`]:null,nUnl?['rooms',`${nUnl} unlisted room${nUnl===1?'':'s'} to add`]:null,nLate?['resv',`${nLate} reservation${nLate===1?'':'s'} overdue`]:null,nOOP?['oop',`${nOOP} item${nOOP===1?'':'s'} out of place`]:null,nAct?['activity',`${nAct} new in Activity`]:null].filter(Boolean);
  const b=openOv('Admin dashboard',`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><span class="note" style="margin:0">Unlocked for 15 minutes</span><button type="button" class="btn ghost" data-adm="lock" style="min-height:36px;padding:6px 12px">Lock now</button></div>
  <div id="admAtt">${att.length?`<h4 class="admh">Needs attention</h4><div class="admatt">${att.map(([k,l])=>`<button type="button" class="attc" data-adm="${k}">${h(l)}</button>`).join('')}</div>`:''}</div>
  ${ADMIN_GROUPS.map(([g,ks])=>`<h4 class="admh">${g}</h4><div class="adm">${ks.map(tile).join('')}</div>`).join('')}
@@ -2019,13 +2116,13 @@ function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nR
  $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
-  else if(k==='labels')openLabels();else if(k==='oop')openOOP();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
+  else if(k==='labels')openLabels();else if(k==='resv'){closeOv();showTab('res');scrollTo(0,0)}else if(k==='oop')openOOP();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',navDone),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}
 $('#adminBtn').onclick=()=>adminGate('Admin dashboard',openAdmin);
 
-openAdmin=wrapNav('openAdmin',openAdmin);openOOP=wrapNav('openOOP',openOOP);openPins=wrapNav('openPins',openPins);openActivity=wrapNav('openActivity',openActivity);openSubs=wrapNav('openSubs',openSubs);openSugs=wrapNav('openSugs',openSugs);openAuditAdmin=wrapNav('openAuditAdmin',openAuditAdmin);openTagSheets=wrapNav('openTagSheets',openTagSheets);openImport=wrapNav('openImport',openImport);openStorage=wrapNav('openStorage',openStorage);openRooms=wrapNav('openRooms',openRooms);openTeam=wrapNav('openTeam',openTeam);openExport=wrapNav('openExport',openExport);openSetupQR=wrapNav('openSetupQR',openSetupQR);openLabels=wrapNav('openLabels',openLabels);openItem=wrapNav('openItem',openItem);
+openAdmin=wrapNav('openAdmin',openAdmin);openRes=wrapNav('openRes',openRes);openOOP=wrapNav('openOOP',openOOP);openPins=wrapNav('openPins',openPins);openActivity=wrapNav('openActivity',openActivity);openSubs=wrapNav('openSubs',openSubs);openSugs=wrapNav('openSugs',openSugs);openAuditAdmin=wrapNav('openAuditAdmin',openAuditAdmin);openTagSheets=wrapNav('openTagSheets',openTagSheets);openImport=wrapNav('openImport',openImport);openStorage=wrapNav('openStorage',openStorage);openRooms=wrapNav('openRooms',openRooms);openTeam=wrapNav('openTeam',openTeam);openExport=wrapNav('openExport',openExport);openSetupQR=wrapNav('openSetupQR',openSetupQR);openLabels=wrapNav('openLabels',openLabels);openItem=wrapNav('openItem',openItem);
 /* ---------- start ---------- */
 function renderAll(){renderInv();renderChecks();fillBlds()}
 renderShots();renderAll();const pendM=location.hash.match(/^#item-([a-z0-9-]+)$/i),pendingScan=pendM&&CHECKS.some(a=>a.id===pendM[1])?pendM[1]:null;showTab('checks');
