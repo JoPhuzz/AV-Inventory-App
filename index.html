@@ -75,6 +75,7 @@ html,body{overflow-x:clip}.panel{min-width:0}
 .filt{min-width:0;max-width:100%;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card)}.filt>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600}.filt>summary::-webkit-details-marker{display:none}.filt>summary::before{content:'▸';width:12px;color:var(--mute)}.filt[open]>summary::before{content:'▾'}.filt.on>summary{color:var(--accent,#2563eb)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px 12px}.fgrid .f{margin:0;min-width:0}.fgrid select.t{min-width:0;max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .fchk{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 0 12px}.fchk label{display:flex;align-items:center;gap:6px;min-height:36px;font-size:15px}.fchk input{width:20px;height:20px}.fchk b{font-weight:500;color:var(--mute);font-size:13px}.fchk label.off{opacity:.45}
+.nearbox{padding:4px 0 10px;border-bottom:1px solid var(--line);margin-bottom:10px}.nearhd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:14px 0 4px;font-weight:700;font-size:15px}.nearhd small{font-weight:400;color:var(--mute)}.nearhd .nl{background:var(--accent,#2563eb);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}.nearhd .nl.far{background:var(--line);color:inherit}.nearhd .nl.no{background:#b91c1c}
 .fshow{margin:0;font-size:14px;color:var(--mute)}.fshow .link{margin-left:8px}
 .invtools{display:flex;gap:14px;justify-content:flex-end;margin:6px 0 2px;font-size:14px}
 .ifold>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:10px 2px;min-width:0;overflow-wrap:anywhere}.ifold>summary::-webkit-details-marker{display:none}.ifold>summary::before{content:'▸';width:12px;color:var(--mute)}.ifold[open]>summary::before{content:'▾'}
@@ -283,6 +284,8 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <label class="search"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
    <input id="q" type="search" placeholder="Search make, model, serial, type or location" autocomplete="off" aria-label="Search inventory"></label>
   <details class="filt" id="filt"><summary><span id="filtSum">Filters</span></summary>
+   <div class="nearbox"><b>Nearest to me</b><span class="note" style="margin:0"> Sorts the list closest first.</span>
+    <div class="fgrid" style="margin-top:6px"><label class="f">I'm in<select class="t" id="nrB"></select></label><label class="f">Room<select class="t" id="nrR" disabled></select></label></div></div>
    <div class="fgrid">
     <label class="f">Building<select class="t" id="fB"></select></label>
     <label class="f">Area<select class="t" id="fA"></select></label>
@@ -710,7 +713,23 @@ function grpRows(arr,rowFn){const by={};arr.forEach(it=>{const k=grpKey(it);if(k
    const head=rowFn(f).replace(/^<button class="item" data-id="[^"]*"/,'<summary class="item igs"').replace(/<\/button>$/,'</summary>').replace(/<span class="flag[^"]*">[^<]*<\/span>/g,'').replace(/(<span class="mm">)([^<]*)/,(m,a,b)=>{const nb=g.filter(x=>isBad(x.condition)).length,nd=g.filter(x=>x.needsDetails).length,np=g.filter(x=>x.pulled).length,nt=g.filter(x=>x.tagDamaged&&x.avTag).length;return a+b+' ×'+g.length+(nb?`<span class="flag">${nb} need${nb===1?'s':''} attention</span>`:'')+(np?`<span class="flag amb">${np} out of kit</span>`:'')+(nt?`<span class="flag amb">${nt} tag damaged</span>`:'')+(nd?`<span class="flag amb">${nd} need${nd===1?'s':''} details</span>`:'')}).replace(/<span class="sn">[\s\S]*?<\/span><span class="pc">[\s\S]*?<\/span>/,`<span class="sn">${tags.length?h(tags.slice(0,3).join(', '))+(tags.length>3?'…':''):g.some(x=>x.serial)?g.filter(x=>x.serial).length+' serial numbers':'No serial'}</span><span class="pc">${g.length} items · tap to show</span>`);
    o+=`<details class="igrp">${head}<div class="igl">${g.map(rowFn).join('')}</div></details>`}else o+=rowFn(it)});return o}
 const FKEYS=['bld','area','type','kind','nd','attn','ret'];
-const filtOn=()=>!!(S.bld||S.area||S.type||S.kind||(!S.ret&&(S.nd||S.attn))||S.ret);
+const NEAR_TTL=60*60e3;S.near=(()=>{const n=ls.get('avinv.near',null);return n&&n.b&&Date.now()-(n.at||0)<NEAR_TTL?n:null})();
+const filtOn=()=>!!(S.bld||S.area||S.type||S.kind||(!S.ret&&(S.nd||S.attn))||S.ret||(S.near&&S.near.b));
+/* Nearest to me: same room, same floor, nearest floor, then other buildings by their map pins (no distances shown). */
+const floorOf=r=>{const m=String(r||'').trim().match(/^(\d)\d{2,3}[a-z]?$/i);return m?+m[1]:null};
+const pinDist=(a,b)=>{const p=bldPin(a),q=bldPin(b);if(!p||!q)return null;const k=Math.cos(p.lat*Math.PI/180);return Math.hypot(p.lat-q.lat,(p.lng-q.lng)*k)};
+function nearInfo(it,N){const B=okBld(it.building)||it.building||'';if(!B)return{rank:1e9,label:'No location',cls:'far'};
+ if(norm(B)===norm(N.b)){if(N.r&&norm(it.room)===norm(N.r))return{rank:0,label:'Same room',cls:''};const f0=floorOf(N.r),f1=floorOf(it.room);
+  if(f0!=null&&f1!=null){const d=f1-f0;return d===0?{rank:1,label:'Same floor',cls:''}:{rank:1+Math.abs(d),label:Math.abs(d)+' floor'+(Math.abs(d)===1?'':'s')+(d>0?' up':' down'),cls:''}}
+  return{rank:20,label:'Same building',cls:''}}
+ const d=pinDist(N.b,B);return d==null?{rank:5e8,label:'Other building · not on the map',cls:'far'}:{rank:100+d*1e5,label:'Other building',cls:'far'}}
+const nearOut=it=>it.condition&&condL(it.condition)==='Out of service'?'Out of service':it.pulled?'Pulled from its kit':(()=>{const a=it.weekly&&CHECKS.find(x=>x.itemId===it.id),st=a&&S.status[a.id];return st&&st.state==='out'?'Out on a weekly check':''})();
+function nearHTML(list){const N=S.near,g=new Map();list.forEach(it=>{const out=nearOut(it),inf=nearInfo(it,N),k=(out?'z|':'a|')+(okBld(it.building)||it.building||'')+'|'+norm(it.room||'');if(!g.has(k))g.set(k,{out,inf,it,items:[]});g.get(k).items.push(it)});
+ const G=[...g.values()].sort((a,b)=>(!!a.out-!!b.out)||a.inf.rank-b.inf.rank||cmp(a.it.room||'',b.it.room||''));
+ const here=N.r?rmL(N.b,N.r):N.b;
+ return`<p class="note" style="margin:8px 0 0">Closest to <b>${h(N.b)}${N.r?' · '+h(rmL(N.b,N.r)):''}</b> first.${S.type?'':' Pick an item type in Filters to narrow it down.'} Out-of-service and missing gear is at the bottom.</p>`+
+  G.map(x=>{const B=okBld(x.it.building)||x.it.building,loc=B?(x.it.room?B+' · '+rmL(x.it.building,x.it.room):B+' · no room'):'No location';
+   return`<div class="nearhd"><span class="nl ${x.out?'no':x.inf.cls}">${h(x.out||x.inf.label)}</span>${h(loc)} <small>${x.items.length} item${x.items.length===1?'':'s'}</small></div>`+grpRows(x.items.sort((a,b)=>cmp(a.type,b.type)||cmp(nm(a),nm(b))),itemRow)}).join('')}
 function renderFilters(AC,nRet){if(!$('#fB'))return;if(!S.type)S.kind='';
  const opt=(v,l,n,cur)=>`<option value="${h(v)}" ${v===cur?'selected':''}>${h(l)}${n!=null?' ('+n+')':''}</option>`,tally=(skip,key)=>{const m={};filtered(skip).forEach(i=>{const k=key(i);m[k]=(m[k]||0)+1});return m};
  const cB=tally('bld',i=>fBk(i)||'__none'),ord=okBlds(),bks=Object.keys(cB).sort((a,b)=>{const x=a==='__none'?1e4:ord.indexOf(a)<0?999:ord.indexOf(a),y=b==='__none'?1e4:ord.indexOf(b)<0?999:ord.indexOf(b);return x-y||cmp(a,b)});if(S.bld&&!bks.includes(S.bld))bks.push(S.bld);
@@ -723,7 +742,10 @@ function renderFilters(AC,nRet){if(!$('#fB'))return;if(!S.type)S.kind='';
  const nND=filtered('nd').filter(i=>i.needsDetails).length,nAT=filtered('attn').filter(needsAttn).length;
  $('#fND').checked=!!S.nd;$('#fAT').checked=!!S.attn;$('#fRT').checked=!!S.ret;$('#fNDn').textContent=S.ret?'':nND;$('#fATn').textContent=S.ret?'':nAT;$('#fRTn').textContent=nRet;
  $('#fND').disabled=$('#fAT').disabled=!!S.ret;$('#fNDW').classList.toggle('off',!!S.ret);$('#fATW').classList.toggle('off',!!S.ret);$('#fRTW').hidden=!nRet&&!S.ret;$('#fNDW').hidden=!AC.some(i=>i.needsDetails);
- const n=[S.bld,S.area,S.type,S.kind,!S.ret&&S.nd,!S.ret&&S.attn,S.ret].filter(Boolean).length;$('#filtSum').textContent=n?`Filters · ${n} on`:'Filters';$('#filt').classList.toggle('on',!!n);
+ {const nb=$('#nrB'),nr=$('#nrR'),N=S.near||{};nb.innerHTML='<option value="">Not set</option>'+okBlds().map(B=>`<option value="${h(B)}" ${B===N.b?'selected':''}>${h(B)}${bldFull(B)?' — '+h(bldFull(B)):''}</option>`).join('');
+  const rs=N.b?[...new Set([...(S.rooms||[]).filter(r=>norm(r.bld)===norm(N.b)).map(r=>r.num),...S.items.filter(i=>!i.retired&&i.room&&(okBld(i.building)||i.building)===N.b).map(i=>i.room)])].sort(cmp):[];
+  nr.disabled=!N.b;nr.innerHTML=`<option value="">${N.b?'Somewhere in '+h(N.b):'Pick a building first'}</option>`+rs.map(r=>`<option value="${h(r)}" ${r===N.r?'selected':''}>${h(rmL(N.b,r))}</option>`).join('')}
+ const n=[S.bld,S.area,S.type,S.kind,!S.ret&&S.nd,!S.ret&&S.attn,S.ret,S.near&&S.near.b].filter(Boolean).length;$('#filtSum').textContent=n?`Filters · ${n} on`:'Filters';$('#filt').classList.toggle('on',!!n);
  try{const o={};FKEYS.forEach(k=>o[k]=S[k]||'');ls.set('avinv.filt',o)}catch(e){}}
 function renderInv(){
  const counts={},AC=S.items.filter(i=>!i.retired),nRet=S.items.length-AC.length;if(!nRet)S.ret=false;(S.ret?S.items.filter(i=>i.retired):AC).forEach(i=>counts[i.type]=(counts[i.type]||0)+1);
@@ -742,6 +764,7 @@ function renderInv(){
  const FIL=false,st=ls.get('avinv.invOpen',{}),cb='style="background:var(--line);color:inherit"';
  const fold=(k,lv,sum,n,body,sub)=>`<details class="ifold lv${lv}" data-k="${h(k)}" ${FIL||st[k]?'open':''}><summary>${sum} <span class="cntb" ${cb}>${n}</span>${sub?`<small class="fsub2">${h(sub)}</small>`:''}</summary>${body}</details>`;
  const tools=`<div class="invtools"><button type="button" class="link" data-fold="1">Expand all</button><button type="button" class="link" data-fold="0">Collapse all</button></div>`;
+ if(S.near&&S.near.b){out=nearHTML(list);L.innerHTML=out;fillKits();syncKitUI();try{renderAudit()}catch(e){}try{checksSync()}catch(e){}return}
  if(S.group==='loc'){const ord=okBlds(),bk=i=>i.building?okBld(i.building)||i.building:'No building',bs=[...new Set(list.map(bk))].sort((a,b)=>{const x=a==='No building'?1e4:ord.indexOf(a)<0?999:ord.indexOf(a),y=b==='No building'?1e4:ord.indexOf(b)<0?999:ord.indexOf(b);return x-y||cmp(a,b)});
   const TT=[...ROOM_TYPES.map(t=>[t[0],t[1]]),['unl','Not on the room list']],tk=i=>!i.room||unlisted(i)?'unl':roomTypeOf(i)||'other';
   out=tools+bs.map(B=>{const bi=list.filter(i=>bk(i)===B);
@@ -758,8 +781,11 @@ function renderInv(){
 {const st=ls.get('avinv.filt',null);if(st)FKEYS.forEach(k=>{if(st[k]!==undefined)S[k]=st[k]});S.nd=!!S.nd;S.attn=!!S.attn;S.ret=!!S.ret;
  const f=$('#filt');try{f.open=!!ls.get('avinv.filtOpen',false)}catch(e){}f.addEventListener('toggle',()=>ls.set('avinv.filtOpen',f.open));
  $('#fB').onchange=e=>{S.bld=e.target.value;renderInv()};$('#fA').onchange=e=>{S.area=e.target.value;renderInv()};$('#fT').onchange=e=>{S.type=e.target.value;S.kind='';renderInv()};$('#fK').onchange=e=>{S.kind=e.target.value;renderInv()};
+ const setNear=(b,r)=>{S.near=b?{b,r:r||'',at:Date.now()}:null;ls.set('avinv.near',S.near);renderInv()};
+ $('#nrB').onchange=e=>setNear(e.target.value,'');$('#nrR').onchange=e=>setNear(S.near&&S.near.b,e.target.value);
+ setInterval(()=>{if(S.near&&Date.now()-S.near.at>NEAR_TTL){S.near=null;ls.set('avinv.near',null);try{renderInv()}catch(e){}}},60e3);
  $('#fND').onchange=e=>{S.nd=e.target.checked;renderInv()};$('#fAT').onchange=e=>{S.attn=e.target.checked;renderInv()};$('#fRT').onchange=e=>{S.ret=e.target.checked;renderInv()};
- $('#fShow').addEventListener('click',e=>{if(e.target.id!=='fClr')return;FKEYS.forEach(k=>S[k]=k==='nd'||k==='attn'||k==='ret'?false:'');S.q='';$('#q').value='';renderInv()})}
+ $('#fShow').addEventListener('click',e=>{if(e.target.id!=='fClr')return;FKEYS.forEach(k=>S[k]=k==='nd'||k==='attn'||k==='ret'?false:'');S.near=null;ls.set('avinv.near',null);S.q='';$('#q').value='';renderInv()})}
 $('#q').addEventListener('input',e=>{S.q=e.target.value;renderInv()});
 $$('.seg button').forEach(b=>b.onclick=()=>{S.group=b.dataset.g;$$('.seg button').forEach(x=>x.classList.toggle('on',x===b));renderInv()});
 $('#invList').addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('ifold'))return;const st=ls.get('avinv.invOpen',{});if(d.open)st[d.dataset.k]=1;else delete st[d.dataset.k];ls.set('avinv.invOpen',st)},true);

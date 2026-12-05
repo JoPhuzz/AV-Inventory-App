@@ -102,6 +102,15 @@ Each day shows counts by person. Tap a person to see everything they did that da
 
 Under the search box is a folding **Filters** panel with **Building**, **Area** (room type, or *Not on the room list*), **Item type**, and **Kind** drop-downs, plus **Needs details**, **Needs attention**, and **Show retired** checkboxes. Kind only appears once an item type is picked and only lists that type's kinds. Every option shows how many items it would give with the other filters applied, and empty options are hidden. The panel title shows how many filters are on ("Filters · 2 on"), and a "Showing 12 of 157 items · Clear filters" line sits above the list. Filters are remembered on each device until cleared.
 
+## Nearest to me
+
+The top of the Inventory *Filters* panel has **I'm in** (building) and **Room**. Room can be left as "Somewhere in AHSB". With a building set, the list stops folding and becomes one list, closest first. The results are grouped by location, and each group is labelled *Same room*, *Same floor*, *2 floors up/down*, *Same building*, or *Other building*. Combine it with Item type and Kind (e.g. T.V.) to find the nearest one.
+
+- **Floors** come from the room number: the first digit of a 3- or 4-digit number, so 2008 is floor 2 and 203 is floor 2. Rooms like "Laptop Locker 1" count as *Same building*.
+- **Other buildings** are ordered by their *Building map pins*. Unpinned buildings go last and say "not on the map". No distance is shown.
+- **Gear you can't use** goes at the bottom with a red label: *Out of service*, *Pulled from its kit*, or *Out on a weekly check*.
+- **I'm in** is remembered on the device for an hour, then clears. *Clear filters* clears it too.
+
 ## Inventory list folding
 
 *By location* folds by building, then room type (plus *Not on the room list*), then room, with item counts on every level. *By type* folds by type, then kind (types that don't use kinds skip that level). Everything starts closed, and each device remembers what was left open. *Expand all* / *Collapse all* sit above the list. Searching and filtering do not open groups: the list stays folded and the counts on each level show where the matches are.
@@ -133,10 +142,4 @@ Ideas parked for later, not built yet:
 - **Link inventory items to weekly checks.** An optional "On the weekly checks?" field on the item form, with an *Inventory record* link on the matching weekly check. Built once, then removed.
 - **Separate photo repo.** New photos go to their own private repo (e.g. *AV-Inventory-Photos*). When it nears 1 GB, an admin starts the next one from the Admin dashboard, and each photo remembers which repo it's in. The access token needs those repos added on GitHub.
 - **Yearly archive.** Once a year, an admin moves the weekly checks log and finished audits into a yearly archive repo (e.g. *AV-Inventory-Archive-2026*), so the live repo stays small and old records are kept.
-- **Nearest to me (Inventory filter).** An **I'm in** building and room in the Inventory *Filters* panel. Combined with the usual type and kind filters (e.g. T.V. → Confidence monitor), it turns the folded list into one flat list, closest first. Each item gets a plain label: *Same room*, *Same floor*, *2 floors down*, or *Other building: ED2N*. No walking times: everyone knows campus, they just need the closest one to use.
-  - **Inside a building:** same room, then same floor, then the nearest floor. The floor comes from the room number (2008 is floor 2). Rooms like "Laptop Locker 1" have no floor and go after the numbered rooms.
-  - **Between buildings:** uses the spots set in *Building map pins* (built). The app only uses these spots to put buildings in order. It never shows a distance. (Alternative: a hand-ranked "nearest buildings" list per building, which is more upkeep.)
-  - **Unavailable gear** (broken, pulled into a kit, or out on a weekly check) is hidden or marked so the top result is one you can actually use.
-  - **I'm in** is remembered for about an hour, then clears.
-  - Results are only as good as the item locations, so scanning AV tags when gear moves helps.
 - **Compare table.** A *Compare* view with item types (and kinds) down the side, buildings across the top, and item counts in each cell. Optionally switch the columns to areas (room types) instead of buildings. It answers "what does ED2N have that NAC doesn't?" at a glance, helps with yearly reviews and planning moves, respects the current filters (e.g. only Needs attention), and exports to Excel. Chosen over multi-select building/area filters, which are clumsy on phones. If grouping buildings comes up (e.g. north vs south campus), tag each building with a zone once rather than ticking several buildings every time.
