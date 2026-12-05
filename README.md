@@ -106,6 +106,12 @@ Under the search box is a folding **Filters** panel with **Building**, **Area** 
 
 *By location* folds by building, then room type (plus *Not on the room list*), then room, with item counts on every level. *By type* folds by type, then kind (types that don't use kinds skip that level). Everything starts closed, and each device remembers what was left open. *Expand all* / *Collapse all* sit above the list. Searching and filtering do not open groups: the list stays folded and the counts on each level show where the matches are.
 
+## Building map pins
+
+On the admin dashboard, **Building map pins** shows a campus map, with a satellite view or a street map. Pick a building from the drop-down and tap where it is. The pin saves right away, and tapping again moves it. *Clear this pin* removes it, and tapping a pin's label selects that building. The drop-down shows which buildings are pinned (✓).
+
+Pins are stored as `lat`/`lng` on the building in `data/buildings.json`. They're only for the future *Nearest to me* filter, to put buildings in order. No distance is ever shown. The map and imagery load from cdnjs, OpenStreetMap and Esri, so the screen needs internet. It works on GitHub Pages; the Claude version may block the map tiles.
+
 ## Rooms and buildings
 
 A room "number" that starts with a letter (like *Laptop Locker 1*) is shown as typed, without the building number or the room-type prefix.
@@ -129,7 +135,7 @@ Ideas parked for later, not built yet:
 - **Yearly archive.** Once a year, an admin moves the weekly checks log and finished audits into a yearly archive repo (e.g. *AV-Inventory-Archive-2026*), so the live repo stays small and old records are kept.
 - **Nearest to me (Inventory filter).** An **I'm in** building and room in the Inventory *Filters* panel. Combined with the usual type and kind filters (e.g. T.V. → Confidence monitor), it turns the folded list into one flat list, closest first. Each item gets a plain label: *Same room*, *Same floor*, *2 floors down*, or *Other building: ED2N*. No walking times: everyone knows campus, they just need the closest one to use.
   - **Inside a building:** same room, then same floor, then the nearest floor. The floor comes from the room number (2008 is floor 2). Rooms like "Laptop Locker 1" have no floor and go after the numbered rooms.
-  - **Between buildings:** each building gets a spot set once in Rooms and buildings, either by tapping it on a campus map or by entering its latitude and longitude. The app only uses these spots to put buildings in order. It never shows a distance. (Alternative: a hand-ranked "nearest buildings" list per building, which is more upkeep.)
+  - **Between buildings:** uses the spots set in *Building map pins* (built). The app only uses these spots to put buildings in order. It never shows a distance. (Alternative: a hand-ranked "nearest buildings" list per building, which is more upkeep.)
   - **Unavailable gear** (broken, pulled into a kit, or out on a weekly check) is hidden or marked so the top result is one you can actually use.
   - **I'm in** is remembered for about an hour, then clears.
   - Results are only as good as the item locations, so scanning AV tags when gear moves helps.

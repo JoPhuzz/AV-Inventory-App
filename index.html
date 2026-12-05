@@ -539,7 +539,7 @@ function openOv(title,html){stopScan();stopCam();$('#ovTitle').textContent=title
 function closeOv(){stopScan();stopCam();$('#ov').hidden=true;document.body.style.overflow='';NAV.length=0;OVCUR=null;navBtn()}
 /* back navigation inside the overlay: tools opened from the dashboard (or from each other) stack, Back returns, × closes all */
 const NAV=[];let OVCUR=null,NAVBACK=false;
-const NAV_LBL={openRooms:'Rooms',openAdmin:'Dashboard',openActivity:'Activity',openSubs:'Review',openSugs:'Suggestions',openAuditAdmin:'Audit',openTagSheets:'Tags',openImport:'Import',openStorage:'Storage',openTeam:'Team',openExport:'Export'};
+const NAV_LBL={openPins:'Map pins',openRooms:'Rooms',openAdmin:'Dashboard',openActivity:'Activity',openSubs:'Review',openSugs:'Suggestions',openAuditAdmin:'Audit',openTagSheets:'Tags',openImport:'Import',openStorage:'Storage',openTeam:'Team',openExport:'Export'};
 function navBtn(){const bk=$('#ovBack');if(!bk)return;const p=NAV[NAV.length-1];bk.hidden=!p;if(p)bk.textContent='‹ '+(NAV_LBL[p.name]||'Back')}
 function navBack(){const p=NAV.pop();if(!p){closeOv();return}NAVBACK=true;try{p.fn()}finally{NAVBACK=false}}
 function navDone(){NAV.length?navBack():closeOv()}
@@ -1764,6 +1764,34 @@ function editBld(B){const its=S.items.filter(i=>norm(i.building)===norm(B)),act=
     if(rms.length&&!(await roomsMut(l=>{l.forEach(r=>{if(norm(r.bld)===norm(B))r.bld=A});return l},`Rename building ${B} to ${A} in rooms`))){$('#beGo',c).disabled=false;return}}
    fillBlds();renderInv();toast(A===B?B+' saved':`${B} is now ${A}`);NAV.pop();OVCUR={name:'openRooms',fn:()=>openRooms()};openRooms()}catch(err){toast(errMsg(err));$('#beGo',c).disabled=false}};
  setTimeout(()=>{try{$('#beA',c).focus()}catch(e){}},0)}
+/* Building map pins: an admin taps the campus map to set where each building is. Only used to put buildings in order (nearest first); never shown as a distance. */
+const bldPin=b=>{const x=(S.blds||[]).find(z=>norm(z.name)===norm(b)&&!z.removed);return x&&typeof x.lat==='number'?{lat:x.lat,lng:x.lng}:null};
+const CAMPUS={lat:39.7455,lng:-104.8380,z:16};
+function loadLeaflet(){if(window.L&&window.L.map)return Promise.resolve();if(window.__lfP)return window.__lfP;
+ window.__lfP=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
+  const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';sc.onload=()=>ok();sc.onerror=()=>{window.__lfP=null;no(new Error('The map couldn\'t load. Check the connection and try again.'))};document.head.appendChild(sc)});return window.__lfP}
+async function savePin(B,pin){S.blds=await store().bldsMutate(l=>{const x=l.find(z=>norm(z.name)===norm(B));if(x){if(pin){x.lat=pin.lat;x.lng=pin.lng}else{delete x.lat;delete x.lng}}else if(pin)l.push({name:B,lat:pin.lat,lng:pin.lng,at:Date.now(),by:ME});return l},(pin?'Pin ':'Clear pin for ')+B)}
+async function openPins(pre){const L0=okBlds(),first=pre||L0.find(b=>!bldPin(b))||L0[0]||'';
+ const b=openOv('Building map pins',`<p class="note" style="margin-top:0">Pick a building, then tap where it is on the map. The pin saves right away; tap again to move it. Pins are only used to put buildings in order for “nearest first”. Nobody sees a distance.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><label class="f" style="flex:1;min-width:200px;margin:0">Building<select class="t" id="pnB">${L0.map(x=>`<option value="${h(x)}" ${x===first?'selected':''}>${h(x)}${bldFull(x)?' — '+h(bldFull(x)):''} ${bldPin(x)?'✓':'· not pinned'}</option>`).join('')}</select></label>
+  <div class="seg" role="group" aria-label="Map style"><button type="button" data-ly="sat" class="on">Satellite</button><button type="button" data-ly="map">Map</button></div></div>
+  <p class="note" id="pnMsg" role="status" style="margin:8px 0"></p>
+  <div id="pnMap" style="height:min(60vh,460px);border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--line)"></div>
+  <p class="note" style="margin:8px 0 0">${L0.filter(bldPin).length} of ${L0.length} buildings pinned.</p>
+  <div class="actions" style="justify-content:flex-start"><button type="button" class="btn ghost" id="pnClr">Clear this pin</button></div>`);
+ const msg=$('#pnMsg',b),sel=$('#pnB',b),say=()=>{const B=sel.value,p=bldPin(B);msg.textContent=p?`${B} is pinned. Tap the map to move it.`:`Tap where ${B} is on the map.`;$('#pnClr',b).disabled=!p};say();
+ try{await loadLeaflet()}catch(e){msg.textContent=e.message;return}
+ if(!$('#pnMap',b))return;const Lf=window.L,map=Lf.map($('#pnMap',b),{zoomControl:true});
+ const lay={sat:Lf.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Imagery © Esri'}),map:Lf.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap contributors'})};
+ lay.sat.addTo(map);$$('[data-ly]',b).forEach(x=>x.onclick=()=>{Object.values(lay).forEach(l=>map.removeLayer(l));lay[x.dataset.ly].addTo(map);$$('[data-ly]',b).forEach(y=>y.classList.toggle('on',y===x))});
+ const marks={},icon=(B,on)=>Lf.divIcon({className:'',html:`<div style="transform:translate(-50%,-100%);display:inline-block;white-space:nowrap;background:${on?'#2563eb':'#fff'};color:${on?'#fff':'#111'};border:2px solid #2563eb;border-radius:8px;padding:2px 7px;font:600 13px system-ui;box-shadow:0 1px 4px #0006">${h(B)}</div>`,iconSize:[0,0]});
+ const draw=()=>{Object.values(marks).forEach(m=>map.removeLayer(m));L0.forEach(B=>{const p=bldPin(B);if(p)marks[B]=Lf.marker([p.lat,p.lng],{icon:icon(B,B===sel.value)}).addTo(map).on('click',()=>{sel.value=B;say();draw()})})};
+ const pins=L0.map(bldPin).filter(Boolean),cur=bldPin(first);if(cur)map.setView([cur.lat,cur.lng],17);else if(pins.length>1)map.fitBounds(pins.map(p=>[p.lat,p.lng]),{padding:[40,40],maxZoom:17});else map.setView([CAMPUS.lat,CAMPUS.lng],CAMPUS.z);
+ draw();setTimeout(()=>map.invalidateSize(),60);
+ sel.onchange=()=>{say();draw();const p=bldPin(sel.value);if(p)map.panTo([p.lat,p.lng])};
+ map.on('click',async e=>{const B=sel.value;if(!B)return;if(!ME){signIn();return}const pin={lat:+e.latlng.lat.toFixed(6),lng:+e.latlng.lng.toFixed(6)};msg.textContent='Saving…';
+  try{await savePin(B,pin);toast(B+' pinned');[...sel.options].find(o=>o.value===B).textContent=B+(bldFull(B)?' — '+bldFull(B):'')+' ✓';say();draw()}catch(err){msg.textContent=errMsg(err)}});
+ $('#pnClr',b).onclick=async()=>{const B=sel.value;if(!bldPin(B))return;try{await savePin(B,null);toast('Pin cleared for '+B);[...sel.options].find(o=>o.value===B).textContent=B+(bldFull(B)?' — '+bldFull(B):'')+' · not pinned';say();draw()}catch(err){msg.textContent=errMsg(err)}}}
 async function setBldNum(B,cn,full){try{S.blds=await store().bldsMutate(l=>{const x=l.find(z=>norm(z.name)===norm(B)),pt=full===undefined?{num:cn}:{num:cn,full};if(x)Object.assign(x,pt);else l.push({name:B,...pt,at:Date.now(),by:ME});return l},'Building '+B+': '+(cn||'no number')+(full?' · '+full:''));fillBlds();renderInv();fillRooms();roomHint();return true}catch(e){toast(errMsg(e));return false}}
 /* Rooms and buildings: each section folds up. Open/closed is remembered on this device. */
 /* Rooms on the list: building → room type → rooms, each level folds up, plus a quick find box. */
@@ -1875,6 +1903,7 @@ const ADMIN_TOOLS=[
  ['export','Export to Excel','Download the inventory'],
  ['audit','Yearly audit','Start, finish, finance export'],
  ['rooms','Rooms and buildings','Room names, types, new buildings'],
+ ['pins','Building map pins','Mark where each building is'],
  ['storage','Storage','How full the data repo is'],
  ['tags','AV inventory tags','Print, reprint, damaged tags'],
  ['labels','Room QR codes','Pick rooms and print their codes'],
@@ -1882,7 +1911,7 @@ const ADMIN_TOOLS=[
  ['signin','Change sign-in on this device','Fix the initials on this device'],
  ['setupqr','Show token setup code','QR the team scans to connect'],
  ['password','Change admin password','Asks for the current one first']];
-const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Inventory',['rooms','import','export','audit','storage']],['Tags and labels',['tags','labels']],['Team and access',['team','signin','setupqr','password']]];
+const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Inventory',['rooms','pins','import','export','audit','storage']],['Tags and labels',['tags','labels']],['Team and access',['team','signin','setupqr','password']]];
 function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nRev=reviewCount(),nAct=actNewCount(),nDmg=S.items.filter(i=>i.avTag&&i.tagDamaged&&!i.retired).length;
  const nUnl=unlistedPairs().length,nPB=pendBlds().length;const badge={subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl+nPB};
  const tile=k=>{const[,t,d]=T[k],n=badge[k]||0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`};
@@ -1898,13 +1927,13 @@ function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nR
  $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
-  else if(k==='labels')openLabels();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
+  else if(k==='labels')openLabels();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',navDone),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}
 $('#adminBtn').onclick=()=>adminGate('Admin dashboard',openAdmin);
 
-openAdmin=wrapNav('openAdmin',openAdmin);openActivity=wrapNav('openActivity',openActivity);openSubs=wrapNav('openSubs',openSubs);openSugs=wrapNav('openSugs',openSugs);openAuditAdmin=wrapNav('openAuditAdmin',openAuditAdmin);openTagSheets=wrapNav('openTagSheets',openTagSheets);openImport=wrapNav('openImport',openImport);openStorage=wrapNav('openStorage',openStorage);openRooms=wrapNav('openRooms',openRooms);openTeam=wrapNav('openTeam',openTeam);openExport=wrapNav('openExport',openExport);openSetupQR=wrapNav('openSetupQR',openSetupQR);openLabels=wrapNav('openLabels',openLabels);openItem=wrapNav('openItem',openItem);
+openAdmin=wrapNav('openAdmin',openAdmin);openPins=wrapNav('openPins',openPins);openActivity=wrapNav('openActivity',openActivity);openSubs=wrapNav('openSubs',openSubs);openSugs=wrapNav('openSugs',openSugs);openAuditAdmin=wrapNav('openAuditAdmin',openAuditAdmin);openTagSheets=wrapNav('openTagSheets',openTagSheets);openImport=wrapNav('openImport',openImport);openStorage=wrapNav('openStorage',openStorage);openRooms=wrapNav('openRooms',openRooms);openTeam=wrapNav('openTeam',openTeam);openExport=wrapNav('openExport',openExport);openSetupQR=wrapNav('openSetupQR',openSetupQR);openLabels=wrapNav('openLabels',openLabels);openItem=wrapNav('openItem',openItem);
 /* ---------- start ---------- */
 function renderAll(){renderInv();renderChecks();fillBlds()}
 renderShots();renderAll();const pendM=location.hash.match(/^#item-([a-z0-9-]+)$/i),pendingScan=pendM&&CHECKS.some(a=>a.id===pendM[1])?pendM[1]:null;showTab('checks');
