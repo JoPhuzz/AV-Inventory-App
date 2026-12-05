@@ -79,6 +79,10 @@ Admin dashboard → *Activity* shows everything, day by day, built from what the
 
 Each day shows counts by person. Tap a person to see everything they did that day, and tap a line to open the item. Filters narrow it by person, date (Today, This week, This month or a range), building and room, gear type and what happened. *Export this view* downloads the filtered list. A summary at the top shows this week's totals plus open problems, items needing details and overdue kit pulls. A dot marks what's new since you last looked on that device. Large one-time updates (like a cleanup across 150 items) show as a single line.
 
+## Inventory filters
+
+Under the search box is a folding **Filters** panel with **Building**, **Area** (room type, or *Not on the room list*), **Item type**, and **Kind** drop-downs, plus **Needs details**, **Needs attention**, and **Show retired** checkboxes. Kind only appears once an item type is picked and only lists that type's kinds. Every option shows how many items it would give with the other filters applied, and empty options are hidden. The panel title shows how many filters are on ("Filters · 2 on"), and a "Showing 12 of 157 items · Clear filters" line sits above the list. Filters are remembered on each device until cleared.
+
 ## Inventory list folding
 
 *By location* folds by building, then room type (plus *Not on the room list*), then room, with item counts on every level. *By type* folds by type, then kind (types that don't use kinds skip that level). Everything starts closed, and each device remembers what was left open. *Expand all* / *Collapse all* sit above the list. Any search or filter chip opens every matching group so results are never hidden, and clearing them puts the list back how it was.
