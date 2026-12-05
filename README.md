@@ -108,6 +108,8 @@ The **Reservations** tab sets gear aside for an event or a loan, so nobody else 
 
 Everyone can see and work on every reservation, so someone can cover a pickup or return. An **All / Mine** switch at the top filters the list. *Mine* shows reservations you made or picked up, plus any overdue ones. Each device remembers its choice.
 
+**Event coordinators.** In Admin → Team, tick **Event coordinators**; it's stored in `data/roles.json`. When a coordinator is signed in, the reservation form adds **Reserve for** with the team's initials, so they can build a reservation for a tech. The tech sees it under *Mine* with a **For you** flag, a "KL reserved this gear for you" note on the reservation, and a count on the Reservations tab. Everyone else sees "For JM · by KL". Weekly checks and item flags name the assigned tech. Sign-in is initials only, so this keeps the field out of everyone else's way rather than locking it.
+
 - **New reservation** asks for:
   - the **6-digit reservation #** (required, and unique among open reservations);
   - the event name;
