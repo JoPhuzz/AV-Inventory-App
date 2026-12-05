@@ -17,6 +17,21 @@ Where the data is saved is set in the app's code (`GH_REPO` in `index.html`), no
 
 Scan an item's QR sticker with the phone camera (or tap **Scan items**), then scan the room code within 20 seconds. The item is marked Home and flagged **Scanned**. Home pressed by hand is flagged **Manual input**.
 
+## Which items are on the weekly checks
+
+The weekly-check items are ordinary inventory items that an admin has put on the weekly checks. On an item's page, *Put on the weekly checks (admin)* sets:
+- the name shown on the check list;
+- its group (Laptops, Lecterns…);
+- its home;
+- the wording of the Home button;
+- what to look for.
+
+Turning it off takes the item off the list, and retired items drop off by themselves. The item page shows the item's last weekly check, and each check row has an *Inventory ›* link to its item.
+
+A check that reports a problem sets the item's condition and issue. Marking a problem fixed sets the condition back to Good. Either way, the item's history gets a note.
+
+The original 18 items keep their old check IDs, so past logs, statuses and printed QR codes still match. Each phone keeps a copy of the last list it loaded, so the tab works before the inventory finishes loading.
+
 ## Kits, counted cables and AV tags
 
 - **Kits and road cases.** Log the case as a *Kit / Road Case* with a name. No make, model or serial number is needed. After saving, the kit's page opens so you can add what's inside, either items already logged or new ones. Items inside it pick the kit under *Part of a kit*, and they follow the kit's location. Small things (spare cables, clips, batteries) are counted on the kit's page. Use *Pull from kit* with a reason when something is borrowed. Anything out for 7 days or more shows under *Needs attention*.
