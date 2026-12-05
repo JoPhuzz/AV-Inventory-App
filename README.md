@@ -22,7 +22,7 @@ Scan an item's QR sticker with the phone camera (or tap **Scan items**), then sc
 The weekly-check items are ordinary inventory items that an admin has put on the weekly checks. On an item's page, *Put on the weekly checks (admin)* sets:
 - the name shown on the check list;
 - its group (Laptops, Lecterns…);
-- its home;
+- a home description, used only when the item has no room number (like a laptop locker). Otherwise the home is the item's building and room in the inventory, so moving or correcting the item updates the check list too;
 - the wording of the Home button;
 - what to look for.
 
@@ -30,7 +30,7 @@ Turning it off takes the item off the list, and retired items drop off by themse
 
 A check that reports a problem sets the item's condition and issue. Marking a problem fixed sets the condition back to Good. Either way, the item's history gets a note.
 
-The original 18 items keep their old check IDs, so past logs, statuses and printed QR codes still match. Each phone keeps a copy of the last list it loaded, so the tab works before the inventory finishes loading.
+The original 18 items keep their old check IDs, so past logs and statuses still match. Room QR codes printed before this change keep working while the item stays in that room; reprint from *QR labels* after a move. Each phone keeps a copy of the last list it loaded, so the tab works before the inventory finishes loading.
 
 ## Kits, counted cables and AV tags
 

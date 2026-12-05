@@ -502,9 +502,16 @@ const LEGACY_CHECKS=[
 ];
 /* Weekly checks come from inventory items an admin has put on the weekly checks (item.weekly).
    Until the inventory loads, the last list seen on this device is used (or the built-in list the first time). */
-const wkFromItem=it=>({id:it.weekly.id,cat:it.weekly.cat||it.type,sub:okBld(it.building)||it.building||'',home:it.weekly.home||locL(it).replace(' · ',', '),name:it.weekly.name||nm(it),homeLabel:it.weekly.homeLabel||'Home',detail:it.weekly.detail||'',itemId:it.id,order:it.weekly.order||0});
+/* Home on the weekly checks = the item's building and room in the inventory. weekly.home is only used when the item has no room number (e.g. laptop lockers).
+   Room QR codes printed before this change keep working while the item is still in that room. */
+const wkHome=it=>{const B=okBld(it.building)||it.building||'',w=it.weekly||{};return it.room?[B,rmL(it.building,it.room)].filter(Boolean).join(', '):(w.home||B||'No location')};
+const wkKey=it=>{const w=it.weekly||{};return it.room?slug((okBld(it.building)||it.building||'')+' '+it.room):slug(w.home||it.building||'')};
+const wkLegacy=it=>{const w=it.weekly||{},m=(w.home||'').match(/^([^,]+),.*#(\w+)/);return m&&it.room&&norm(m[2])===norm(it.room)&&norm(m[1])===norm(okBld(it.building)||it.building)?slug(w.home):''};
+const wkFromItem=it=>({id:it.weekly.id,cat:it.weekly.cat||it.type,sub:okBld(it.building)||it.building||'',home:wkHome(it),homeKey:wkKey(it),legacyKey:wkLegacy(it),name:it.weekly.name||nm(it),homeLabel:it.weekly.homeLabel||'Home',detail:it.weekly.detail||'',itemId:it.id,order:it.weekly.order||0});
 const CHECKS=(()=>{try{const c=JSON.parse(localStorage.getItem('avinv.wkCache')||'null');if(Array.isArray(c)&&c.length)return c}catch(e){}return LEGACY_CHECKS.slice()})();
 const CATS=[...new Set(CHECKS.map(a=>a.cat))];
+const wkSig=()=>JSON.stringify(CHECKS.map(a=>[a.id,a.home,a.name,a.cat,a.detail,a.homeLabel,a.itemId]));
+function checksSync(){if(!S.ready)return;const b=wkSig();rebuildChecks();if(wkSig()!==b)try{renderChecks()}catch(e){}}
 function rebuildChecks(){if(!S.ready)return;const L=S.items.filter(i=>i.weekly&&i.weekly.id&&!i.retired).map(wkFromItem).sort((a,b)=>(a.order-b.order)||cmp(a.cat,b.cat)||cmp(a.name,b.name));
  CHECKS.length=0;CHECKS.push(...L);const cats=[];L.forEach(a=>{if(!cats.includes(a.cat))cats.push(a.cat)});CATS.length=0;CATS.push(...cats);
  try{HOMES.length=0;HOMES.push(...new Map(CHECKS.map(a=>[homeId(a),a.home])).entries())}catch(e){}
@@ -745,7 +752,7 @@ function renderInv(){
   out=tools+Object.keys(by).sort((a,b)=>(TYPES.indexOf(a)+99)%99-(TYPES.indexOf(b)+99)%99||cmp(a,b)).map(t=>{const ti=by[t],ks=[...new Set(ti.map(i=>i.subtype||''))];
    const body=ks.length===1&&!ks[0]?grpRows(srt(ti),row):ks.sort((a,b)=>!a-!b||cmp(a,b)).map(k=>{const ki=ti.filter(i=>(i.subtype||'')===k);return fold('k|'+t+'|'+k,2,h(k||'No kind set'),ki.length,grpRows(srt(ki),row))}).join('');
    return fold('y|'+t,1,h(t),ti.length,body)}).join('')}
- L.innerHTML=out;fillKits();syncKitUI();try{renderAudit()}catch(e){}
+ L.innerHTML=out;fillKits();syncKitUI();try{renderAudit()}catch(e){}try{checksSync()}catch(e){}
 }
 {const st=ls.get('avinv.filt',null);if(st)FKEYS.forEach(k=>{if(st[k]!==undefined)S[k]=st[k]});S.nd=!!S.nd;S.attn=!!S.attn;S.ret=!!S.ret;
  const f=$('#filt');try{f.open=!!ls.get('avinv.filtOpen',false)}catch(e){}f.addEventListener('toggle',()=>ls.set('avinv.filtOpen',f.open));
@@ -978,7 +985,7 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
   btn.textContent='Saving…';const{typeOk,avBad,...clean}=r;
   const rec={...clean,id,photos,createdAt:prev?.createdAt||now,createdBy:prev?prev.createdBy||'':ME,updatedAt:now,updatedBy:ME,history:(prev&&prev.history)||[]};
   if(prev){const ch=diffItem(prev,rec);todo.forEach(([k,l])=>ch.push({f:l+' photo',note:prev.photos&&prev.photos[k]?'replaced':'added'}));if(ch.length)rec.history=[...rec.history,{at:now,by:ME,changes:ch}].slice(-200)}
-  if(prev){if(prev.imported)rec.imported=prev.imported;if(prev.needsDetails)rec.history=[...rec.history,{at:now,by:ME,changes:[{f:'Details filled in',note:'(imported item)'}]}].slice(-200);if(prev.contents)rec.contents=prev.contents;if(prev.retired)rec.retired=prev.retired;if(prev.pulled&&rec.kitId===prev.kitId)rec.pulled=prev.pulled}
+  if(prev){if(prev.imported)rec.imported=prev.imported;if(prev.weekly)rec.weekly=prev.weekly;if(prev.needsDetails)rec.history=[...rec.history,{at:now,by:ME,changes:[{f:'Details filled in',note:'(imported item)'}]}].slice(-200);if(prev.contents)rec.contents=prev.contents;if(prev.retired)rec.retired=prev.retired;if(prev.pulled&&rec.kitId===prev.kitId)rec.pulled=prev.pulled}
   await store().saveItem(rec);
   if(rec.type===KIT&&prev){const mem=S.items.filter(m=>m.kitId===rec.id&&(norm(m.building)!==norm(rec.building)||norm(m.room)!==norm(rec.room)));if(mem.length)await store().saveItems(mem.map(m=>upd(m,{building:rec.building,room:rec.room},[{f:'Location',note:'moved with '+(rec.kitName||'the kit')+': '+locL(rec)}])),'Move kit contents with '+rec.kitName)}
   toast(prev?'Changes saved':rec.type===KIT?'Kit saved. Now add what\'s inside':'Item logged');resetForm();fillBlds();if(rec.type===KIT&&!prev){if(!S.items.some(x=>x.id===rec.id))S.items.push(rec);openItem(rec.id)}}
@@ -1130,7 +1137,7 @@ async function feedChecks(entries){const recs=[];entries.forEach(e=>{const a=CHE
 const SCAN_SECS=20; // seconds allowed between the item scan and the room scan
 const ROOM_PREFIX='AVINV-ROOM:';
 const slug=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
-const homeId=a=>slug(a.home);
+const homeId=a=>a.homeKey||slug(a.home);
 const HOMES=[...new Map(CHECKS.map(a=>[homeId(a),a.home])).entries()];
 function parseCode(t){t=String(t||'').trim();if(t.startsWith(ROOM_PREFIX))return{kind:'room',id:t.slice(ROOM_PREFIX.length)};const m=t.match(/#item-([a-z0-9-]+)/i);if(m&&CHECKS.some(a=>a.id===m[1]))return{kind:'item',id:m[1]};return{kind:'unknown'}}
 const SC={stream:null,loopT:0,timer:0,deadline:0,item:null,phase:'item',last:'',lastAt:0,cv:null};
@@ -1162,7 +1169,7 @@ function tick(){if(SC.phase!=='room'||!$('#scBar')){clearInterval(SC.timer);retu
 function onCode(txt){if(!$('#scStep'))return;if(txt===SC.last&&Date.now()-SC.lastAt<2500)return;SC.last=txt;SC.lastAt=Date.now();const p=parseCode(txt);
  if(p.kind==='item'){gotItem(p.id);return}
  if(p.kind==='room'){if(SC.phase!=='room'){$('#scWarn').textContent='That\'s a room code. Scan the item first.';return}
-  if(p.id!==homeId(SC.item)){const hm=HOMES.find(x=>x[0]===p.id);$('#scWarn').textContent=`Wrong room. That code is for ${hm?hm[1]:'another room'}, and ${SC.item.name} lives in ${SC.item.home}.`;return}
+  if(p.id!==homeId(SC.item)&&!(SC.item.legacyKey&&p.id===SC.item.legacyKey)){const hm=HOMES.find(x=>x[0]===p.id);$('#scWarn').textContent=`Wrong room. That code is for ${hm?hm[1]:'another room'}, and ${SC.item.name} lives in ${SC.item.home}.`;return}
   const ini=ME;if(!ini){$('#scWarn').textContent='Close this and sign in with your initials first.';SC.last='';return}
   const a=SC.item,c=cs[a.id];Object.assign(c,{ini,state:'home',method:'scanned',at:Date.now(),by:ini,reason:null});rerow(a.id);buzz();
   clearInterval(SC.timer);SC.phase='item';SC.item=null;$('#scWarn').textContent='';$('#scBar').style.width='100%';
@@ -1246,9 +1253,9 @@ function editWeekly(id){const it=S.items.find(x=>x.id===id);if(!it)return;const 
    <label class="f full">Name on the check list<input class="t" id="wkN" value="${h(w.name||nm(it))}" placeholder="e.g. Laptop 3"></label>
    <label class="f">Group<select class="t" id="wkC">${cats.map(x=>`<option ${x===(w.cat||'')?'selected':''}>${h(x)}</option>`).join('')}<option value="__new" ${!w.cat&&!cats.length?'selected':''}>+ New group…</option></select><input class="t" id="wkCN" placeholder="New group name, e.g. Laptops" style="margin-top:6px" hidden></label>
    <label class="f">“Home” button says<input class="t" id="wkL" value="${h(w.homeLabel||'Home')}" placeholder="Home"></label>
-   <label class="f full">Home (where it belongs)<input class="t" id="wkH" value="${h(w.home||defHome)}"></label>
+   ${it.room?`<p class="note full" style="margin:0">Home is where the item is logged in the inventory: <b>${h(wkHome(it))}</b>. To change it, edit the item's building and room.</p><input type="hidden" id="wkH" value="${h(w.home||defHome)}">`:`<label class="f full">Home <em>This item has no room number, so describe where it lives</em><input class="t" id="wkH" value="${h(w.home||defHome)}" placeholder="e.g. Laptop locker 3, Fitzsimons Building"></label>`}
    <label class="f full">What to look for <em>Optional</em><input class="t" id="wkD" value="${h(w.detail||'')}" placeholder="e.g. 2 microphones, 2 speaker stands"></label></div>
-   <p class="note">Changing Home changes that room's printed QR code. Reprint labels from QR labels if you do.</p></div>
+   <p class="note">If an item's home room changes, reprint its room's code from QR labels.</p></div>
   <p class="note" id="wkMsg" role="alert" style="color:var(--red);font-weight:600"></p>
   <div class="actions"><button type="button" class="btn ghost" id="wkNo">Cancel</button><button class="btn" id="wkGo">Save</button></div></form>`);
  NAV.push({name:'openItem',fn:()=>openItem(id)});OVCUR={name:'editWeekly',fn:()=>editWeekly(id)};navBtn();
