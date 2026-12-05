@@ -15,7 +15,11 @@ Where the data is saved is set in the app's code (`GH_REPO` in `index.html`), no
 
 ## Weekly checks with QR codes
 
-Scan an item's QR sticker with the phone camera (or tap **Scan items**), then scan the room code within 20 seconds. The item is marked Home and flagged **Scanned**. Home pressed by hand is flagged **Manual input**.
+Tap **Scan items** and scan the item's **AV tag**, then scan the room code within 20 seconds. The item is marked Home and flagged **Scanned**. Home pressed by hand is flagged **Manual input**.
+
+There are no separate weekly-check stickers any more: any item with an AV tag can be scanned once it's on the weekly checks. Rows for weekly items with no AV tag say "No AV tag yet". Old weekly item stickers (`#item-…`) still work, and so do room codes printed before this change while the item stays in that room.
+
+**Room QR codes** (admin dashboard) prints room codes only. Pick rooms by building, or use *Select weekly-check homes*. The list includes every room on the Rooms list, plus weekly-check homes with no room number, like laptop lockers.
 
 ## Which items are on the weekly checks
 
@@ -30,7 +34,7 @@ Turning it off takes the item off the list, and retired items drop off by themse
 
 A check that reports a problem sets the item's condition and issue. Marking a problem fixed sets the condition back to Good. Either way, the item's history gets a note.
 
-The original 18 items keep their old check IDs, so past logs and statuses still match. Room QR codes printed before this change keep working while the item stays in that room; reprint from *QR labels* after a move. Each phone keeps a copy of the last list it loaded, so the tab works before the inventory finishes loading.
+The original 18 items keep their old check IDs, so past logs and statuses still match. Room QR codes printed before this change keep working while the item stays in that room; print a new one from *Room QR codes* after a move. Each phone keeps a copy of the last list it loaded, so the tab works before the inventory finishes loading.
 
 ## Kits, counted cables and AV tags
 

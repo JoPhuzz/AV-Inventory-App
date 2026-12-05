@@ -1011,7 +1011,7 @@ function outHTML(c){let f='';
  return `<div class="out"><div class="reasons">${REASONS.map(([k,l])=>`<button type="button" data-act="reason" data-r="${k}" class="${c.reason===k?'on':''}">${l}</button>`).join('')}</div>${f}</div>`}
 function rowHTML(a){const c=cs[a.id],dis=c.ini.trim()?'':'disabled';
  return `<div class="ck-row" data-id="${a.id}"><button type="button" class="ini ${c.ini.trim()?'on':''}" data-act="mine" aria-pressed="${c.ini.trim()?'true':'false'}" aria-label="${c.ini.trim()?'Checked by '+h(c.ini)+'. Tap to remove':'Mark '+h(a.name)+' as checked by you'}">${c.ini.trim()?h(c.ini):'Tap to<br>check'}</button>
- <div class="what">${REF[a.id]&&S.mode!=='claude'?`<button type="button" class="rthumb" data-ref="${a.id}" data-n="${REF[a.id].length}" aria-label="See ${REF[a.id].length>1?REF[a.id].length+' photos':'photo'} of ${h(a.name)}">Photo</button>`:''}<div class="nm">${h(a.name)}</div>${a.detail?`<div class="sub">${h(a.detail)}</div>`:''}<div class="hm">Home: ${h(a.home)}${a.itemId?` <button type="button" class="link" data-act="inv" style="font-size:13px;margin-left:6px">Inventory ›</button>`:''}</div><div class="last"></div></div>
+ <div class="what">${REF[a.id]&&S.mode!=='claude'?`<button type="button" class="rthumb" data-ref="${a.id}" data-n="${REF[a.id].length}" aria-label="See ${REF[a.id].length>1?REF[a.id].length+' photos':'photo'} of ${h(a.name)}">Photo</button>`:''}<div class="nm">${h(a.name)}</div>${a.detail?`<div class="sub">${h(a.detail)}</div>`:''}${a.itemId&&!(S.items.find(i=>i.id===a.itemId)||{}).avTag?'<div class="sub" style="color:var(--mute)">No AV tag yet, so it can\'t be scanned</div>':''}<div class="hm">Home: ${h(a.home)}${a.itemId?` <button type="button" class="link" data-act="inv" style="font-size:13px;margin-left:6px">Inventory ›</button>`:''}</div><div class="last"></div></div>
  <div class="hb"><button type="button" class="b-home ${c.state==='home'?'on':''}" data-act="home" ${dis}>${h(a.homeLabel)}</button><button type="button" class="b-out ${c.state==='out'?'on':''}" data-act="out" ${dis}>Not home</button></div>
  ${c.state?`<div class="stamp">Checked by <b>${h(c.by)}</b> at ${fmtT(c.at)}${c.state==='home'?(c.method==='scanned'?' <span class="mth sc">Scanned ✓</span>':' <span class="mth">Manual input</span>'):''} · not sent to the log until Checks complete</div>`:''}${c.state==='out'?outHTML(c):''}<div class="pb"></div><div class="prob">${probHTML(c)}${(c.state||c.prob||c.fixed)?'<button type="button" class="link plink" data-act="clearRow" style="margin-left:14px">Clear this item</button>':''}</div></div>`}
 function probHTML(c){if(!c.prob)return `<button type="button" class="link plink" data-act="pOpen">Report a problem</button>`;
@@ -1139,7 +1139,7 @@ const ROOM_PREFIX='AVINV-ROOM:';
 const slug=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 const homeId=a=>a.homeKey||slug(a.home);
 const HOMES=[...new Map(CHECKS.map(a=>[homeId(a),a.home])).entries()];
-function parseCode(t){t=String(t||'').trim();if(t.startsWith(ROOM_PREFIX))return{kind:'room',id:t.slice(ROOM_PREFIX.length)};const m=t.match(/#item-([a-z0-9-]+)/i);if(m&&CHECKS.some(a=>a.id===m[1]))return{kind:'item',id:m[1]};return{kind:'unknown'}}
+function parseCode(t){t=String(t||'').trim();if(t.startsWith(ROOM_PREFIX))return{kind:'room',id:t.slice(ROOM_PREFIX.length)};const av=t.match(/^AVINV-ASSET:(\d{1,6})$/);if(av){const n=padTag(av[1]),it=S.items.find(i=>i.avTag===n&&!i.retired);if(!it)return{kind:'notweekly',msg:`AV ${n} isn't linked to an item yet.`};const a=it.weekly&&CHECKS.find(x=>x.itemId===it.id);return a?{kind:'item',id:a.id}:{kind:'notweekly',msg:`AV ${n} is ${nm(it)}. It isn't on the weekly checks.`}}const m=t.match(/#item-([a-z0-9-]+)/i);if(m&&CHECKS.some(a=>a.id===m[1]))return{kind:'item',id:m[1]};return{kind:'unknown'}}
 const SC={stream:null,loopT:0,timer:0,deadline:0,item:null,phase:'item',last:'',lastAt:0,cv:null};
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}};
 function stopScan(){SC.handler=null;SC.bar=false;clearTimeout(SC.loopT);clearInterval(SC.timer);if(SC.stream)SC.stream.getTracks().forEach(t=>t.stop());SC.stream=null;SC.item=null;SC.phase='item'}
@@ -1158,7 +1158,7 @@ async function openScanner(itemId){
   $('#scMsg').textContent=S.mode==='claude'?'Scanning works in the GitHub Pages version of the app. Here, use the Home and Not home buttons (logged as Manual input).':'Allow camera access for this site in your browser settings, then try again. You can still use the Home and Not home buttons (logged as Manual input).';
   $('#scAct').innerHTML=itemId?'<button class="btn" id="scGo">Go to this item</button>':'';if(itemId)$('#scGo').onclick=()=>{closeOv();focusRow(itemId)};return}
  if(itemId&&CHECKS.some(a=>a.id===itemId))gotItem(itemId);else waitItem()}
-function waitItem(msg){$('#scWarn').textContent='';SC.phase='item';SC.item=null;clearInterval(SC.timer);$('#scStep').textContent='Step 1 of 2: scan the QR code on the item';$('#scBar').style.width='0';$('#scMsg').textContent=msg||'';$('#scAct').innerHTML=''}
+function waitItem(msg){$('#scWarn').textContent='';SC.phase='item';SC.item=null;clearInterval(SC.timer);$('#scStep').textContent='Step 1 of 2: scan the AV tag on the item';$('#scBar').style.width='0';$('#scMsg').textContent=msg||'';$('#scAct').innerHTML=''}
 function gotItem(id){const a=CHECKS.find(x=>x.id===id);$('#scWarn').textContent='';SC.item=a;SC.phase='room';SC.deadline=Date.now()+SCAN_SECS*1000;
  $('#scStep').innerHTML=`Step 2 of 2: scan the room code for <b>${h(a.name)}</b><br><span class="note">Home: ${h(a.home)}</span>`;
  $('#scAct').innerHTML='<button class="link" id="scNot">It\'s not home. Enter it manually</button>';$('#scNot').onclick=()=>{closeOv();focusRow(a.id)};
@@ -1168,6 +1168,7 @@ function tick(){if(SC.phase!=='room'||!$('#scBar')){clearInterval(SC.timer);retu
  $('#scBar').style.width=(left/(SCAN_SECS*10))+'%';$('#scMsg').textContent=Math.ceil(left/1000)+' seconds left'}
 function onCode(txt){if(!$('#scStep'))return;if(txt===SC.last&&Date.now()-SC.lastAt<2500)return;SC.last=txt;SC.lastAt=Date.now();const p=parseCode(txt);
  if(p.kind==='item'){gotItem(p.id);return}
+ if(p.kind==='notweekly'){$('#scWarn').textContent=p.msg;return}
  if(p.kind==='room'){if(SC.phase!=='room'){$('#scWarn').textContent='That\'s a room code. Scan the item first.';return}
   if(p.id!==homeId(SC.item)&&!(SC.item.legacyKey&&p.id===SC.item.legacyKey)){const hm=HOMES.find(x=>x[0]===p.id);$('#scWarn').textContent=`Wrong room. That code is for ${hm?hm[1]:'another room'}, and ${SC.item.name} lives in ${SC.item.home}.`;return}
   const ini=ME;if(!ini){$('#scWarn').textContent='Close this and sign in with your initials first.';SC.last='';return}
@@ -1184,10 +1185,14 @@ function scanLoop(){const v=$('#scV');if(!v||!SC.stream)return;
 $('#scanBtn').onclick=()=>{if(!ME){signIn(()=>openScanner());return}openScanner()};
 
 /* ---------- QR label sheet ---------- */
-function labelSheet(base){const q=t=>{const g=qrcode(0,'M');g.addData(t);g.make();return g.createSvgTag({cellSize:4,margin:2,scalable:true})};
- const item=a=>`<div class="lb"><div class="qr">${q(base+'#item-'+a.id)}</div><div class="tx"><b>${h(a.name)}</b><span>${h(a.cat)}${a.sub?' · '+h(a.sub):''}</span><small>Item code: stick this on the item</small></div></div>`;
- const room=([id,name])=>`<div class="lb room"><div class="qr">${q(ROOM_PREFIX+id)}</div><div class="tx"><b>${h(name)}</b><small>Room code: place inside the room or locker</small></div></div>`;
- return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>AV Inventory QR labels</title><style>body{font:12px/1.3 Arial,sans-serif;margin:.4in;color:#000}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 8px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lb{border:1px dashed #888;padding:8px;display:flex;gap:8px;align-items:center;break-inside:avoid}.qr{width:1.1in;flex:none}.room .qr{width:1.4in}.qr svg{width:100%;height:auto;display:block}.tx{display:flex;flex-direction:column;gap:2px}.tx small{color:#555}@media print{.np{display:none}}</style></head><body><h1>AV Inventory QR labels</h1><p class="np">Print at 100% scale, then cut on the dashed lines. Item codes open the app on that item. Room codes are only read by the app's scanner.</p><h2>Item codes</h2><div class="g">${CHECKS.map(item).join('')}</div><h2 style="break-before:page">Room codes</h2><div class="g">${HOMES.map(room).join('')}</div></body></html>`}
+function labelSheet(list){const q=t=>{const g=qrcode(0,'M');g.addData(t);g.make();return g.createSvgTag({cellSize:4,margin:2,scalable:true})};
+ const room=r=>`<div class="lb"><div class="qr">${q(ROOM_PREFIX+r.key)}</div><div class="tx"><b>${h(r.bld)}</b><span>${h(r.name)}</span><small>Room code: place inside the room or locker</small></div></div>`;
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>AV Inventory room codes</title><style>body{font:12px/1.3 Arial,sans-serif;margin:.4in;color:#000}h1{font-size:18px;margin:0 0 4px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lb{border:1px dashed #888;padding:8px;display:flex;gap:8px;align-items:center;break-inside:avoid}.qr{width:1.4in;flex:none}.qr svg{width:100%;height:auto;display:block}.tx{display:flex;flex-direction:column;gap:2px}.tx b{font-size:14px}.tx small{color:#555}@media print{.np{display:none}}</style></head><body><h1>AV Inventory room codes</h1><p class="np">Print at 100% scale, then cut on the dashed lines. Items use their AV tags. A room code confirms the item is home when it's scanned during weekly checks.</p><div class="g">${list.map(room).join('')}</div></body></html>`}
+/* Every place a room code can go: rooms on the list, plus weekly-check homes that have no room number (like laptop lockers). */
+function roomCodeList(){const out=new Map(),wk=new Set(CHECKS.map(homeId));
+ (S.rooms||[]).forEach(r=>{const B=okBld(r.bld)||r.bld,k=slug(B+' '+r.num);out.set(k,{key:k,bld:B,name:rmName(r),sort:r.num,wk:wk.has(k)})});
+ CHECKS.forEach(a=>{const k=homeId(a);if(!out.has(k))out.set(k,{key:k,bld:a.sub||'Other',name:a.home.replace(new RegExp('^'+(a.sub||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+',\\s*'),''),sort:a.home,wk:true})});
+ const ord=okBlds();return[...out.values()].sort((a,b)=>{const x=ord.indexOf(a.bld),y=ord.indexOf(b.bld);return((x<0?999:x)-(y<0?999:y))||cmp(a.bld,b.bld)||cmp(a.sort,b.sort)})}
 /* ---------- admin password: only a salted PBKDF2 hash is stored, in the private data ---------- */
 const ADMIN_ITER=210000;let ADMIN=null,adminUntil=0;
 const adminOpen=()=>Date.now()<adminUntil;
@@ -1211,14 +1216,19 @@ async function adminGate(title,then,force){if(adminOpen()&&!force){then();return
 function lockState(){const l=$('#lockBtn');if(l)l.hidden=!adminOpen()}
 setInterval(lockState,5000);
 $('#lockBtn').onclick=()=>{adminUntil=0;lockState();toast('Admin tools locked')};
-function openLabels(){const def=S.mode==='github'?location.origin+location.pathname:ls.get('avinv.labelBase','');
- const b=openOv('QR labels',`<p class="note" style="margin-top:0">Download a printable sheet with a code for each of the ${CHECKS.length} weekly-check items and the ${HOMES.length} home rooms. Item codes open this link, so use the GitHub Pages address of the app.</p>
- <label class="f" style="margin-top:12px">App link the item codes open<input class="t" id="lbBase" value="${h(def)}" placeholder="https://yourname.github.io/av-inventory/" autocomplete="off"></label>
- <p class="note" id="lbMsg" role="status"></p><div class="actions"><button class="btn" id="lbGo">Download label sheet</button></div>`);
- $('#lbGo',b).onclick=async()=>{let base=$('#lbBase').value.trim().replace(/#.*$/,'');if(!/^https:\/\/\S+$/.test(base)){$('#lbMsg').textContent='Enter the full https:// address of the app.';return}
+function openLabels(){const L=roomCodeList(),bs=[...new Set(L.map(r=>r.bld))];
+ const b=openOv('Room QR codes',`<p class="note" style="margin-top:0">Items use their AV tags now, so this only prints <b>room codes</b>. Pick the rooms you need. Rooms marked <b>Weekly</b> are the home of at least one weekly-check item.</p>
+ <div class="invtools" style="justify-content:flex-start"><button type="button" class="link" id="lbWk">Select weekly-check homes</button><button type="button" class="link" id="lbNone">Clear</button></div>
+ ${bs.map(B=>`<details class="rsub" data-lb="${h(B)}"><summary>${h(B)} <span class="cntb" style="background:var(--line);color:inherit">${L.filter(r=>r.bld===B).length}</span></summary><label class="ckl" style="display:flex;gap:8px;align-items:center;min-height:40px;font-weight:600"><input type="checkbox" data-lball="${h(B)}" style="width:20px;height:20px"> All rooms in ${h(B)}</label>${L.filter(r=>r.bld===B).map(r=>`<label class="ckl" style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" data-lbk="${h(r.key)}" style="width:20px;height:20px"> ${h(r.name)}${r.wk?' <span class="flag amb" style="margin-left:4px">Weekly</span>':''}</label>`).join('')}</details>`).join('')||'<p class="note">No rooms yet. Add rooms in Rooms and buildings.</p>'}
+ <p class="note" id="lbMsg" role="status"></p><div class="actions"><button class="btn" id="lbGo" disabled>Download room codes</button></div>`);
+ const sel=()=>$$('[data-lbk]',b).filter(x=>x.checked).map(x=>x.dataset.lbk),upd2=()=>{const n=sel().length;$('#lbGo',b).disabled=!n;$('#lbGo',b).textContent=n?`Download ${n} room code${n===1?'':'s'}`:'Download room codes';
+  $$('[data-lball]',b).forEach(a=>{const bx=$$('[data-lbk]',a.closest('details'));a.checked=bx.length&&bx.every(x=>x.checked)})};
+ b.addEventListener('change',e=>{const a=e.target.closest('[data-lball]');if(a)$$('[data-lbk]',a.closest('details')).forEach(x=>x.checked=a.checked);upd2()});
+ $('#lbWk',b).onclick=()=>{$$('[data-lbk]',b).forEach(x=>{const r=L.find(z=>z.key===x.dataset.lbk);if(r&&r.wk){x.checked=true;x.closest('details').open=true}});upd2()};
+ $('#lbNone',b).onclick=()=>{$$('[data-lbk]',b).forEach(x=>x.checked=false);upd2()};
+ $('#lbGo',b).onclick=async()=>{const ks=sel(),list=L.filter(r=>ks.includes(r.key));if(!list.length)return;
   if(!window.qrcode){$('#lbMsg').textContent='The QR code maker is still loading. Try again in a moment.';return}
-  ls.set('avinv.labelBase',base);try{await store().download('AV-Inventory-QR-labels.html',new Blob([labelSheet(base)]));closeOv();toast('Label sheet downloaded. Open it and print at 100%.')}catch(e){$('#lbMsg').textContent=errMsg(e)}}}
-
+  try{await store().download('AV-Inventory-room-codes.html',new Blob([labelSheet(list)]));toast(`${list.length} room code${list.length===1?'':'s'} downloaded. Open the file and print at 100%.`)}catch(e){$('#lbMsg').textContent=errMsg(e)}}}
 /* ---------- team sign-in (initials only, no passwords) ---------- */
 let TEAM=[],ME=ls.get('avinv.me','');
 function showMe(){const b=$('#meBtn');b.hidden=!S.mode||!ME;b.textContent=ME?'Signed in: '+ME:''}
@@ -1255,7 +1265,7 @@ function editWeekly(id){const it=S.items.find(x=>x.id===id);if(!it)return;const 
    <label class="f">“Home” button says<input class="t" id="wkL" value="${h(w.homeLabel||'Home')}" placeholder="Home"></label>
    ${it.room?`<p class="note full" style="margin:0">Home is where the item is logged in the inventory: <b>${h(wkHome(it))}</b>. To change it, edit the item's building and room.</p><input type="hidden" id="wkH" value="${h(w.home||defHome)}">`:`<label class="f full">Home <em>This item has no room number, so describe where it lives</em><input class="t" id="wkH" value="${h(w.home||defHome)}" placeholder="e.g. Laptop locker 3, Fitzsimons Building"></label>`}
    <label class="f full">What to look for <em>Optional</em><input class="t" id="wkD" value="${h(w.detail||'')}" placeholder="e.g. 2 microphones, 2 speaker stands"></label></div>
-   <p class="note">If an item's home room changes, reprint its room's code from QR labels.</p></div>
+   <p class="note">If an item's home room changes, print that room's code from Room QR codes.</p></div>
   <p class="note" id="wkMsg" role="alert" style="color:var(--red);font-weight:600"></p>
   <div class="actions"><button type="button" class="btn ghost" id="wkNo">Cancel</button><button class="btn" id="wkGo">Save</button></div></form>`);
  NAV.push({name:'openItem',fn:()=>openItem(id)});OVCUR={name:'editWeekly',fn:()=>editWeekly(id)};navBtn();
@@ -1866,7 +1876,7 @@ const ADMIN_TOOLS=[
  ['rooms','Rooms and buildings','Room names, types, new buildings'],
  ['storage','Storage','How full the data repo is'],
  ['tags','AV inventory tags','Print, reprint, damaged tags'],
- ['labels','Weekly check QR labels','Item and room codes'],
+ ['labels','Room QR codes','Pick rooms and print their codes'],
  ['team','Team','Initials techs sign in with'],
  ['signin','Change sign-in on this device','Fix the initials on this device'],
  ['setupqr','Show token setup code','QR the team scans to connect'],
