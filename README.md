@@ -23,7 +23,7 @@ There are no separate weekly-check stickers any more: any item with an AV tag ca
 
 ## Which items are on the weekly checks
 
-The weekly-check items are ordinary inventory items that an admin has put on the weekly checks. On an item's page, *Put on the weekly checks (admin)* sets:
+The weekly-check items are ordinary inventory items that an admin has put on the weekly checks. Open the item (Inventory tab, or scan its tag). The **Weekly checks** box sits right under the item's details, above the photos. Tap *Put on the weekly checks (admin)* to set:
 - the name shown on the check list;
 - its group (Laptops, Lecterns…);
 - a home description, used only when the item has no room number (like a laptop locker). Otherwise the home is the item's building and room in the inventory, so moving or correcting the item updates the check list too;
@@ -107,6 +107,9 @@ Under the search box is a folding **Filters** panel with **Building**, **Area** 
 *By location* folds by building, then room type (plus *Not on the room list*), then room, with item counts on every level. *By type* folds by type, then kind (types that don't use kinds skip that level). Everything starts closed, and each device remembers what was left open. *Expand all* / *Collapse all* sit above the list. Searching and filtering do not open groups: the list stays folded and the counts on each level show where the matches are.
 
 ## Rooms and buildings
+
+A room "number" that starts with a letter (like *Laptop Locker 1*) is shown as typed, without the building number or the room-type prefix.
+
 
 Admin dashboard → *Rooms* keeps the official list of rooms: building, room number, type (AV Storage, Classroom, Conference Room, Event Space, Office, Other) and an optional name. Techs enter only the building and room number. The form confirms the room ("✓ AV Storage Room 2008"), and the app shows the official name everywhere. A room number that isn't on the list still saves, and shows under *Needs attention* so an admin can add it, or point it at an existing room, which moves those items. The Inventory tab, Activity and Export can all filter by room type. Changing a room's number moves its items with it. Rooms are stored in `data/rooms.json`.
 
