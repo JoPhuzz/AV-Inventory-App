@@ -119,7 +119,7 @@ The top of the Inventory *Filters* panel has **I'm in** (building) and **Room**.
 
 On the admin dashboard, **Building map pins** shows a campus map, with a satellite view or a street map. Pick a building from the drop-down and tap where it is. The pin saves right away, and tapping again moves it. *Clear this pin* removes it, and tapping a pin's label selects that building. The drop-down shows which buildings are pinned (✓).
 
-Pins are stored as `lat`/`lng` on the building in `data/buildings.json`. They're only for the future *Nearest to me* filter, to put buildings in order. No distance is ever shown. The map and imagery load from cdnjs, OpenStreetMap and Esri, so the screen needs internet. It works on GitHub Pages; the Claude version may block the map tiles.
+Pins are stored as `lat`/`lng` on the building in `data/buildings.json`. They're only used by the *Nearest to me* filter, to put buildings in order. No distance is ever shown. The map and imagery load from cdnjs, OpenStreetMap and Esri, so the screen needs internet. It works on GitHub Pages; the Claude version may block the map tiles.
 
 ## Rooms and buildings
 
