@@ -721,9 +721,9 @@ function renderInv(){
  if(!S.items.length){L.innerHTML=`<div class="empty"><b>Nothing logged yet</b>Add your first piece of gear in Input items.<div class="actions" style="justify-content:center"><button class="btn" data-go="input">Input an item</button></div></div>`;return}
  if(!list.length){L.innerHTML=`<div class="empty"><b>No matches</b>Nothing matches ${S.q?'“'+h(S.q)+'” with ':''}these filters.</div>`;return}
  let out='';
- const FIL=!!S.q||filtOn(),st=FIL?{}:ls.get('avinv.invOpen',{}),cb='style="background:var(--line);color:inherit"';
+ const FIL=false,st=ls.get('avinv.invOpen',{}),cb='style="background:var(--line);color:inherit"';
  const fold=(k,lv,sum,n,body)=>`<details class="ifold lv${lv}" data-k="${h(k)}" ${FIL||st[k]?'open':''}><summary>${sum} <span class="cntb" ${cb}>${n}</span></summary>${body}</details>`;
- const tools=FIL?`<p class="note" style="margin:6px 0">Showing every match. Clear the search and filters to fold the list back up.</p>`:`<div class="invtools"><button type="button" class="link" data-fold="1">Expand all</button><button type="button" class="link" data-fold="0">Collapse all</button></div>`;
+ const tools=`<div class="invtools"><button type="button" class="link" data-fold="1">Expand all</button><button type="button" class="link" data-fold="0">Collapse all</button></div>`;
  if(S.group==='loc'){const ord=okBlds(),bk=i=>i.building?okBld(i.building)||i.building:'No building',bs=[...new Set(list.map(bk))].sort((a,b)=>{const x=a==='No building'?1e4:ord.indexOf(a)<0?999:ord.indexOf(a),y=b==='No building'?1e4:ord.indexOf(b)<0?999:ord.indexOf(b);return x-y||cmp(a,b)});
   const TT=[...ROOM_TYPES.map(t=>[t[0],t[1]]),['unl','Not on the room list']],tk=i=>!i.room||unlisted(i)?'unl':roomTypeOf(i)||'other';
   out=tools+bs.map(B=>{const bi=list.filter(i=>bk(i)===B);
@@ -744,7 +744,7 @@ function renderInv(){
  $('#fShow').addEventListener('click',e=>{if(e.target.id!=='fClr')return;FKEYS.forEach(k=>S[k]=k==='nd'||k==='attn'||k==='ret'?false:'');S.q='';$('#q').value='';renderInv()})}
 $('#q').addEventListener('input',e=>{S.q=e.target.value;renderInv()});
 $$('.seg button').forEach(b=>b.onclick=()=>{S.group=b.dataset.g;$$('.seg button').forEach(x=>x.classList.toggle('on',x===b));renderInv()});
-$('#invList').addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('ifold')||S.q||filtOn())return;const st=ls.get('avinv.invOpen',{});if(d.open)st[d.dataset.k]=1;else delete st[d.dataset.k];ls.set('avinv.invOpen',st)},true);
+$('#invList').addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('ifold'))return;const st=ls.get('avinv.invOpen',{});if(d.open)st[d.dataset.k]=1;else delete st[d.dataset.k];ls.set('avinv.invOpen',st)},true);
 $('#invList').addEventListener('click',e=>{const f=e.target.closest('[data-fold]');if(f){const on=f.dataset.fold==='1',st=ls.get('avinv.invOpen',{});$$('#invList details.ifold').forEach(d=>{if(on)st[d.dataset.k]=1;else delete st[d.dataset.k]});ls.set('avinv.invOpen',on?st:{});renderInv();return}const g=e.target.closest('[data-go]');if(g){showTab(g.dataset.go);return}const b=e.target.closest('.item');if(b)openItem(b.dataset.id)});
 
 const PH=new Map();

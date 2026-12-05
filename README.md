@@ -85,7 +85,7 @@ Under the search box is a folding **Filters** panel with **Building**, **Area** 
 
 ## Inventory list folding
 
-*By location* folds by building, then room type (plus *Not on the room list*), then room, with item counts on every level. *By type* folds by type, then kind (types that don't use kinds skip that level). Everything starts closed, and each device remembers what was left open. *Expand all* / *Collapse all* sit above the list. Any search or filter chip opens every matching group so results are never hidden, and clearing them puts the list back how it was.
+*By location* folds by building, then room type (plus *Not on the room list*), then room, with item counts on every level. *By type* folds by type, then kind (types that don't use kinds skip that level). Everything starts closed, and each device remembers what was left open. *Expand all* / *Collapse all* sit above the list. Searching and filtering do not open groups: the list stays folded and the counts on each level show where the matches are.
 
 ## Rooms and buildings
 
