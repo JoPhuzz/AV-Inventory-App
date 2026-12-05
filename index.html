@@ -81,7 +81,7 @@ html,body{overflow-x:clip}.panel{min-width:0}
 .ifold.lv1{border-top:1px solid var(--line);margin-top:4px}.ifold.lv1>summary{font-size:18px;font-weight:700}
 .ifold.lv2{margin-left:10px}.ifold.lv2>summary{font-size:15px;font-weight:600;padding:8px 2px}
 .ifold.lv3{margin-left:12px}.ifold.lv3>summary{font-size:14px;font-weight:600;color:var(--mute);padding:6px 2px}
-.ifold .fsub{font-weight:400;font-size:13px;color:var(--mute)}.ifold[open]{padding-bottom:6px}
+.ifold>summary .fsub2{flex-basis:100%;padding-left:20px;font-size:13px;font-weight:400;color:var(--mute);margin-top:-2px}.ifold .fsub{font-weight:400;font-size:13px;color:var(--mute)}.ifold[open]{padding-bottom:6px}
 .grp>h3{font-size:20px;display:flex;align-items:baseline;gap:8px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
 .grp>h3 span,.grp h4 span{font:500 13px Inter;color:var(--mute)}
 .grp h4{font-size:15px;color:var(--mute);margin:12px 0 4px;display:flex;gap:8px;align-items:baseline}
@@ -723,14 +723,14 @@ function renderInv(){
  if(!list.length){L.innerHTML=`<div class="empty"><b>No matches</b>Nothing matches ${S.q?'“'+h(S.q)+'” with ':''}these filters.</div>`;return}
  let out='';
  const FIL=false,st=ls.get('avinv.invOpen',{}),cb='style="background:var(--line);color:inherit"';
- const fold=(k,lv,sum,n,body)=>`<details class="ifold lv${lv}" data-k="${h(k)}" ${FIL||st[k]?'open':''}><summary>${sum} <span class="cntb" ${cb}>${n}</span></summary>${body}</details>`;
+ const fold=(k,lv,sum,n,body,sub)=>`<details class="ifold lv${lv}" data-k="${h(k)}" ${FIL||st[k]?'open':''}><summary>${sum} <span class="cntb" ${cb}>${n}</span>${sub?`<small class="fsub2">${h(sub)}</small>`:''}</summary>${body}</details>`;
  const tools=`<div class="invtools"><button type="button" class="link" data-fold="1">Expand all</button><button type="button" class="link" data-fold="0">Collapse all</button></div>`;
  if(S.group==='loc'){const ord=okBlds(),bk=i=>i.building?okBld(i.building)||i.building:'No building',bs=[...new Set(list.map(bk))].sort((a,b)=>{const x=a==='No building'?1e4:ord.indexOf(a)<0?999:ord.indexOf(a),y=b==='No building'?1e4:ord.indexOf(b)<0?999:ord.indexOf(b);return x-y||cmp(a,b)});
   const TT=[...ROOM_TYPES.map(t=>[t[0],t[1]]),['unl','Not on the room list']],tk=i=>!i.room||unlisted(i)?'unl':roomTypeOf(i)||'other';
   out=tools+bs.map(B=>{const bi=list.filter(i=>bk(i)===B);
-   return fold('b|'+B,1,`${h(B)}${bldFull(B)?` <small class="fsub">${h(bldFull(B))}</small>`:''}`,bi.length,TT.filter(t=>bi.some(i=>tk(i)===t[0])).map(t=>{const ti=bi.filter(i=>tk(i)===t[0]),rs=[...new Set(ti.map(i=>i.room||''))].sort(cmp);
+   return fold('b|'+B,1,h(B),bi.length,TT.filter(t=>bi.some(i=>tk(i)===t[0])).map(t=>{const ti=bi.filter(i=>tk(i)===t[0]),rs=[...new Set(ti.map(i=>i.room||''))].sort(cmp);
     return fold('t|'+B+'|'+t[0],2,h(t[1]),ti.length,rs.map(r=>{const ri=ti.filter(i=>(i.room||'')===r);
-     return fold('r|'+B+'|'+norm(r),3,`${h(r?rmL(B==='No building'?'':B,r):'No room')}${r&&unlisted(ri[0])?' <span class="flag amb">Unlisted room</span>':''}`,ri.length,grpRows(ri.sort((x,y)=>cmp(x.type,y.type)||cmp(x.make,y.make)),itemRow))}).join(''))}).join(''))}).join('')}
+     return fold('r|'+B+'|'+norm(r),3,`${h(r?rmL(B==='No building'?'':B,r):'No room')}${r&&unlisted(ri[0])?' <span class="flag amb">Unlisted room</span>':''}`,ri.length,grpRows(ri.sort((x,y)=>cmp(x.type,y.type)||cmp(x.make,y.make)),itemRow))}).join(''))}).join(''),bldFull(B))}).join('')}
  else{const by={};list.forEach(i=>(by[i.type]=by[i.type]||[]).push(i));
   const row=it=>itemRow(it).replace('<span class="tb">'+h(it.type)+'</span>',`<span class="tb">${h(locL(it)||'No location')}</span>`),srt=a=>a.sort((x,y)=>cmp(x.building,y.building)||cmp(x.room,y.room));
   out=tools+Object.keys(by).sort((a,b)=>(TYPES.indexOf(a)+99)%99-(TYPES.indexOf(b)+99)%99||cmp(a,b)).map(t=>{const ti=by[t],ks=[...new Set(ti.map(i=>i.subtype||''))];
@@ -1712,7 +1712,7 @@ async function setBldNum(B,cn,full){try{S.blds=await store().bldsMutate(l=>{cons
 function roomsTree(R,cnt){const ord=okBlds(),bs=[...new Set(R.map(r=>okBld(r.bld)||r.bld))].sort((a,b)=>{const x=ord.indexOf(a),y=ord.indexOf(b);return(x<0?999:x)-(y<0?999:y)||cmp(a,b)}),cb='style="background:var(--line);color:inherit"';
  const row=x=>`<div class="ar" data-rrow="${h(norm([x.bld,bldFull(x.bld),rmName(x),rmNum(x),x.num,rtLabel(x.type)].join(' ')))}"><span class="grow"><b>${h(rmName(x))}</b><small>${h(rtLabel(x.type))} · room ${h(rmNum(x))} · ${cnt(x)} item${cnt(x)===1?'':'s'}</small></span><span class="mb"><button type="button" class="mbt" data-re="${h(x.id)}">Edit</button><button type="button" class="mbt" data-rx="${h(x.id)}">Remove</button></span></div>`;
  return`<input class="t" id="rmFind" placeholder="Find a room: building, number, name or type" autocomplete="off" style="margin:4px 0 6px"><p class="note" id="rmFindNone" hidden>No rooms match.</p>`+bs.map(B=>{const rb=R.filter(r=>(okBld(r.bld)||r.bld)===B);
-  return`<details class="rsub" data-sub="rb_${h(norm(B))}"><summary>${h(B)}${bldFull(B)?` <small style="font-weight:400;color:var(--muted,#888)">${h(bldFull(B))}</small>`:''} <span class="cntb" ${cb}>${rb.length}</span></summary>${ROOM_TYPES.filter(t=>rb.some(r=>(r.type||'other')===t[0])).map(t=>{const rt=rb.filter(r=>(r.type||'other')===t[0]).sort((a,b)=>cmp(a.num,b.num));
+  return`<details class="rsub" data-sub="rb_${h(norm(B))}"><summary style="flex-wrap:wrap">${h(B)} <span class="cntb" ${cb}>${rb.length}</span>${bldFull(B)?`<small style="flex-basis:100%;padding-left:20px;font-weight:400;font-size:13px;color:var(--mute)">${h(bldFull(B))}</small>`:''}</summary>${ROOM_TYPES.filter(t=>rb.some(r=>(r.type||'other')===t[0])).map(t=>{const rt=rb.filter(r=>(r.type||'other')===t[0]).sort((a,b)=>cmp(a.num,b.num));
    return`<details class="rsub" data-sub="rt_${h(norm(B))}_${t[0]}" style="margin-left:4px"><summary>${h(t[1])} <span class="cntb" ${cb}>${rt.length}</span></summary>${rt.map(row).join('')}</details>`}).join('')}</details>`}).join('')}
 function rmCollapse(b,p){const st=ls.get('avinv.rmOpen',{}),DEF={add:false,pend:true,unl:true,blds:false,rooms:false};
  const wrap=(key,title,nodes,force,attn)=>{if(!nodes.length)return;const d=document.createElement('details');d.className='rsec';d.dataset.sec=key;d.open=force||(key in st?st[key]:DEF[key]);
