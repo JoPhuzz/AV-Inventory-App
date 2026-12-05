@@ -79,6 +79,10 @@ Admin dashboard → *Activity* shows everything, day by day, built from what the
 
 Each day shows counts by person. Tap a person to see everything they did that day, and tap a line to open the item. Filters narrow it by person, date (Today, This week, This month or a range), building and room, gear type and what happened. *Export this view* downloads the filtered list. A summary at the top shows this week's totals plus open problems, items needing details and overdue kit pulls. A dot marks what's new since you last looked on that device. Large one-time updates (like a cleanup across 150 items) show as a single line.
 
+## Inventory list folding
+
+*By location* folds by building, then room type (plus *Not on the room list*), then room, with item counts on every level. *By type* folds by type, then kind (types that don't use kinds skip that level). Everything starts closed, and each device remembers what was left open. *Expand all* / *Collapse all* sit above the list. Any search or filter chip opens every matching group so results are never hidden, and clearing them puts the list back how it was.
+
 ## Rooms and buildings
 
 Admin dashboard → *Rooms* keeps the official list of rooms: building, room number, type (AV Storage, Classroom, Conference Room, Event Space, Office, Other) and an optional name. Techs enter only the building and room number. The form confirms the room ("✓ AV Storage Room 2008"), and the app shows the official name everywhere. A room number that isn't on the list still saves, and shows under *Needs attention* so an admin can add it, or point it at an existing room, which moves those items. The Inventory tab, Activity and Export can all filter by room type. Changing a room's number moves its items with it. Rooms are stored in `data/rooms.json`.
