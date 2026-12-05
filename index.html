@@ -483,7 +483,7 @@ const SLOTS=[['front','Front'],['back','Back'],['itemtag','Item tag + serial #']
 const FIELDS=[['type','Item type'],['make','Make'],['model','Model'],['serial','Serial number'],['assetTag','CU asset tag'],['avTag','AV tag'],['roomName','Room name'],['roomType','Room type'],['powerFor','Power supply for'],['kit','Kit'],['qty','Quantity'],['subtype','Accessory / kind of item'],['length','Length'],['condition','Condition'],['issue',"What's wrong"],['description','Description'],['building','Building'],['bldName','Building name'],['room','Storage / room #'],['photos','Photo links'],['createdAt','Date logged'],['createdBy','Logged by']];
 const A=(id,cat,sub,home,name,o={})=>({id,cat,sub,home,name,homeLabel:o.hl||'Home',detail:o.d||''});
 const ANC={hl:'Home/Charging',d:'2 microphones, 2 speaker stands, 2 microphone stands'};
-const CHECKS=[
+const LEGACY_CHECKS=[
  ...[1,2,3,4,5,6].map(n=>A('laptop-'+n,'Laptops','',`Laptop locker ${n}, Fitzsimons Building`,'Laptop '+n)),
  A('lect-ahsb-seal','Lecterns','AHSB','AHSB, AV Storage Room #2202','Wooden Lectern with Anschutz Seal on the Front'),
  A('lect-ahsb-1203','Lecterns','AHSB','AHSB, Conference Room #1203','White Metal and Wooden Lectern'),
@@ -500,7 +500,16 @@ const CHECKS=[
  A('conf-2','Confidence Monitors','AHSB','AHSB, AV Storage Room #2008','50" Confidence Monitor 2'),
  A('sign-1','Digital Sign','AHSB','AHSB, AV Storage Room #2200','Digital Sign & Remote'),
 ];
+/* Weekly checks come from inventory items an admin has put on the weekly checks (item.weekly).
+   Until the inventory loads, the last list seen on this device is used (or the built-in list the first time). */
+const wkFromItem=it=>({id:it.weekly.id,cat:it.weekly.cat||it.type,sub:okBld(it.building)||it.building||'',home:it.weekly.home||locL(it).replace(' · ',', '),name:it.weekly.name||nm(it),homeLabel:it.weekly.homeLabel||'Home',detail:it.weekly.detail||'',itemId:it.id,order:it.weekly.order||0});
+const CHECKS=(()=>{try{const c=JSON.parse(localStorage.getItem('avinv.wkCache')||'null');if(Array.isArray(c)&&c.length)return c}catch(e){}return LEGACY_CHECKS.slice()})();
 const CATS=[...new Set(CHECKS.map(a=>a.cat))];
+function rebuildChecks(){if(!S.ready)return;const L=S.items.filter(i=>i.weekly&&i.weekly.id&&!i.retired).map(wkFromItem).sort((a,b)=>(a.order-b.order)||cmp(a.cat,b.cat)||cmp(a.name,b.name));
+ CHECKS.length=0;CHECKS.push(...L);const cats=[];L.forEach(a=>{if(!cats.includes(a.cat))cats.push(a.cat)});CATS.length=0;CATS.push(...cats);
+ try{HOMES.length=0;HOMES.push(...new Map(CHECKS.map(a=>[homeId(a),a.home])).entries())}catch(e){}
+ try{CHECKS.forEach(a=>{if(!cs[a.id])cs[a.id]=blank()})}catch(e){}
+ try{localStorage.setItem('avinv.wkCache',JSON.stringify(L))}catch(e){}}
 // Reference photos for weekly-check items, stored in the private data repo.
 const REF={
  'lect-ahsb-seal':[['reference/lect-ahsb-seal.jpg','Front']],
@@ -754,13 +763,14 @@ async function photoSrc(p){if(!p)throw 0;if(p.path){if(!G.cfg)throw 0;if(PH.has(
 async function ghImg(path,el){try{const u=await photoSrc({path});el.innerHTML='';const i=new Image();i.alt='';i.src=u;el.append(i)}catch(e){el.textContent='Preview unavailable'}}
 function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
  const kt=kitOf(it);const rows=[['Item type',it.type],['Kit / case name',it.kitName],['Part of kit',kt?kt.kitName:''],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Length',lenStr(it)],['Mic clip',it.clip?it.clip+' clip':''],['Power supply for',it.powerFor||''],['How many',isCounted(it)?String(it.qty||1):''],['AV tag',it.avTag?'AV '+it.avTag:it.noAvTag?"Can't be tagged: "+(it.noAvTagReason||''):it.type==='Cable'?'':'Not linked yet'],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.makeNA?'N/A':it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building?it.building+(bldFull(it.building)?' ('+bldFull(it.building)+')':'')+(isPendBld(it.building)?' · new building, waiting for admin review':''):''],['Storage / room #',it.room?(findRoom(it.building,it.room)?rmL(it.building,it.room)+' ('+rtLabel(roomTypeOf(it))+')':it.room+(unlisted(it)?' · not on the room list yet':'')):''],['Logged',it.createdAt?fmtDT(it.createdAt)+(it.createdBy?' by '+it.createdBy:''):''],['Last edited',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt)+(it.updatedBy?' by '+it.updatedBy:''):'']].filter(r=>r[1]&&!(it.type===KIT&&['Make','Model','Serial number','Manufacturer tag'].includes(r[0])));
- const b=openOv(nm(it)+(it.retired?' (retired)':''),`${it.needsDetails?`<p class="warnt" style="margin-top:0">Imported from the old inventory${it.imported&&it.imported.src?' ('+h(it.imported.src)+')':''}. Tap Edit to check it, add photos and fill in what's missing.</p>`:''}${it.retired?`<p class="warnt" style="margin-top:0">Retired ${h(fmtDT(it.retired.at))} by ${h(it.retired.by||'?')}: ${h(it.retired.reason||'')}${it.retired.note?' · '+h(it.retired.note):''}</p>`:''}<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
+ const b=openOv(nm(it)+(it.retired?' (retired)':''),`${it.needsDetails?`<p class="warnt" style="margin-top:0">${it.imported?'Imported from the old inventory'+(it.imported.src?' ('+h(it.imported.src)+')':''):it.weekly?'Added from the weekly checks list':'Needs details'}. Tap Edit to check it, add photos and fill in what's missing.</p>`:''}${it.retired?`<p class="warnt" style="margin-top:0">Retired ${h(fmtDT(it.retired.at))} by ${h(it.retired.by||'?')}: ${h(it.retired.reason||'')}${it.retired.note?' · '+h(it.retired.note):''}</p>`:''}<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
  <div class="pics">${SLOTS.filter(([k])=>(k!=='itemtag'||(!it.noItemTag&&it.type!==KIT))&&(k!=='serialpic'||(it.photos&&it.photos.serialpic))&&(k!=='tag'||it.cuTag||(it.photos&&it.photos.tag))).map(([k,l])=>{if(k==='itemtag'&&it.photos&&it.photos.serialpic)l='Item tag';const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
- <div id="itExtra">${extraHTML(it)}</div>${histHTML(it)}<div class="actions" id="itAct">${it.retired?'<button class="link" id="itDel" style="margin-right:auto">Delete (only for mistakes)</button><button class="btn" id="itBack">Bring back</button>':'<button class="btn del" id="itRet">Retire</button>'+(it.type!==KIT&&!isCounted(it)?'<button class="btn ghost" id="itDup">Log another like this</button>':'')+'<button class="btn" id="itEdit">Edit</button>'}</div>`);
+ <div id="itExtra">${extraHTML(it)}</div>${wkHTML(it)}${histHTML(it)}<div class="actions" id="itAct">${it.retired?'<button class="link" id="itDel" style="margin-right:auto">Delete (only for mistakes)</button><button class="btn" id="itBack">Bring back</button>':'<button class="btn del" id="itRet">Retire</button>'+(it.type!==KIT&&!isCounted(it)?'<button class="btn ghost" id="itDup">Log another like this</button>':'')+'<button class="btn" id="itEdit">Edit</button>'}</div>`);
  SLOTS.forEach(([k])=>{const p=it.photos&&it.photos[k],el=$(`[data-slot="${k}"]`,b);if(!p||!el)return;
   if(p.path){if(G.cfg)ghImg(p.path,el);else el.textContent='Enter the access token to view'}
   else{const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/')){el.innerHTML='';const i=new Image();i.alt='';i.src=u;i.onerror=()=>el.textContent='Preview unavailable';el.append(i)}}});
  bindExtra(it,b);
+ {const wb=$('#wkEdit',b);if(wb)wb.onclick=()=>adminGate('Weekly checks',()=>editWeekly(id))}
  b.querySelector('.pics').addEventListener('click',e=>{const t=e.target.closest('[data-view],.im[data-slot]');if(!t)return;const k=t.dataset.view||t.dataset.slot;if(it.photos&&it.photos[k])openPhoto(it,k)});
  async function gate(what,then){if(adminOpen()){then();return}
   let a;try{a=ADMIN||await loadAdmin()}catch(e){toast(errMsg(e));return}
@@ -994,7 +1004,7 @@ function outHTML(c){let f='';
  return `<div class="out"><div class="reasons">${REASONS.map(([k,l])=>`<button type="button" data-act="reason" data-r="${k}" class="${c.reason===k?'on':''}">${l}</button>`).join('')}</div>${f}</div>`}
 function rowHTML(a){const c=cs[a.id],dis=c.ini.trim()?'':'disabled';
  return `<div class="ck-row" data-id="${a.id}"><button type="button" class="ini ${c.ini.trim()?'on':''}" data-act="mine" aria-pressed="${c.ini.trim()?'true':'false'}" aria-label="${c.ini.trim()?'Checked by '+h(c.ini)+'. Tap to remove':'Mark '+h(a.name)+' as checked by you'}">${c.ini.trim()?h(c.ini):'Tap to<br>check'}</button>
- <div class="what">${REF[a.id]&&S.mode!=='claude'?`<button type="button" class="rthumb" data-ref="${a.id}" data-n="${REF[a.id].length}" aria-label="See ${REF[a.id].length>1?REF[a.id].length+' photos':'photo'} of ${h(a.name)}">Photo</button>`:''}<div class="nm">${h(a.name)}</div>${a.detail?`<div class="sub">${h(a.detail)}</div>`:''}<div class="hm">Home: ${h(a.home)}</div><div class="last"></div></div>
+ <div class="what">${REF[a.id]&&S.mode!=='claude'?`<button type="button" class="rthumb" data-ref="${a.id}" data-n="${REF[a.id].length}" aria-label="See ${REF[a.id].length>1?REF[a.id].length+' photos':'photo'} of ${h(a.name)}">Photo</button>`:''}<div class="nm">${h(a.name)}</div>${a.detail?`<div class="sub">${h(a.detail)}</div>`:''}<div class="hm">Home: ${h(a.home)}${a.itemId?` <button type="button" class="link" data-act="inv" style="font-size:13px;margin-left:6px">Inventory ›</button>`:''}</div><div class="last"></div></div>
  <div class="hb"><button type="button" class="b-home ${c.state==='home'?'on':''}" data-act="home" ${dis}>${h(a.homeLabel)}</button><button type="button" class="b-out ${c.state==='out'?'on':''}" data-act="out" ${dis}>Not home</button></div>
  ${c.state?`<div class="stamp">Checked by <b>${h(c.by)}</b> at ${fmtT(c.at)}${c.state==='home'?(c.method==='scanned'?' <span class="mth sc">Scanned ✓</span>':' <span class="mth">Manual input</span>'):''} · not sent to the log until Checks complete</div>`:''}${c.state==='out'?outHTML(c):''}<div class="pb"></div><div class="prob">${probHTML(c)}${(c.state||c.prob||c.fixed)?'<button type="button" class="link plink" data-act="clearRow" style="margin-left:14px">Clear this item</button>':''}</div></div>`}
 function probHTML(c){if(!c.prob)return `<button type="button" class="link plink" data-act="pOpen">Report a problem</button>`;
@@ -1025,7 +1035,7 @@ const bldOf=a=>/Fitzsimons/.test(a.home)?'Fitzsimons':a.sub||a.home.split(',')[0
 const roomOf=a=>/Laptop locker/.test(a.home)?'Laptop lockers':a.home.split(',').slice(1).join(',').trim()||a.home;
 S.ckGroup=ls.get('avinv.ckGroup','type');
 const gp=list=>`<span class="gp" data-ids="${list.map(a=>a.id).join(',')}"></span>`;
-function renderChecks(full=true){if(full){let o='';
+function renderChecks(full=true){rebuildChecks();if(full){let o='';
  if(S.ckGroup==='loc'){const blds=[...new Set(CHECKS.map(bldOf))].sort(cmp);
   blds.forEach(bd=>{const inB=CHECKS.filter(a=>bldOf(a)===bd);o+=`<section class="cat"><h3>${h(bd)}${gp(inB)}</h3>`;
    [...new Set(inB.map(roomOf))].sort(cmp).forEach(rm=>{o+=`<h4>${h(rm)}</h4>`+inB.filter(a=>roomOf(a)===rm).map(rowHTML).join('')});o+='</section>'})}
@@ -1078,7 +1088,7 @@ $('#checks').addEventListener('click',e=>{const rf=e.target.closest('[data-ref]'
  else if(act==='pRemove'){c.prob=null;rerow(id)}
  else if(act==='pFixed'){c.fixed=true;c.prob=null;rerow(id)}
  else if(act==='pUnfix'){c.fixed=false;rerow(id)}
- else if(act==='clearRow'){cs[id]=blank();rerow(id);toast('Cleared '+CHECKS.find(a=>a.id===id).name)}});
+ else if(act==='inv'){const a=CHECKS.find(x=>x.id===id);if(a&&a.itemId)openItem(a.itemId)}else if(act==='clearRow'){cs[id]=blank();rerow(id);toast('Cleared '+CHECKS.find(a=>a.id===id).name)}});
 function problem(c){if(c.prob&&!c.prob.cond)return'Pick Usable, needs repair or Out of service for the problem report';if(c.prob&&!c.prob.issue.trim())return'Describe what\'s wrong in the problem report';if(!c.state)return'Press Home or Not home';if(c.state==='home')return'';if(!c.reason)return'Pick why it\'s not home';
  if((c.reason==='staged'||c.reason==='inuse')&&(!c.bld.trim()||!c.room.trim()))return'Enter the building and room';if(['staged','inuse','rented'].includes(c.reason)&&!/^\d{6}$/.test(c.res||''))return'Enter the 6-digit reservation number';
  if(c.reason==='rented'&&(!c.client.trim()||!c.dept.trim()))return'Enter the client\'s full name and department';
@@ -1096,7 +1106,7 @@ $('#completeBtn').onclick=async()=>{
   if(c.state==='out'){e.reason=c.reason;e.reasonLabel=RL[c.reason];if(c.reason==='staged'||c.reason==='inuse'){e.bld=c.bld.trim();e.room=c.room.trim()}if(c.reason==='rented'){e.client=c.client.trim();e.dept=c.dept.trim()}if(['staged','inuse','rented'].includes(c.reason))e.res=c.res;if(c.reason==='unfound')e.areas=c.areas.map(x=>({b:x.b.trim(),r:x.r.trim()}))}if(c.prob)e.problem={cond:c.prob.cond,issue:c.prob.issue.trim()};if(c.fixed)e.fixed=true;return e});
  const log={id:uid(),at:now,week:weekKey(now),entries},statuses={};entries.forEach(e=>{const prev=S.status[e.assetId]&&S.status[e.assetId].problem;statuses[e.assetId]={...e,loggedAt:now,problem:e.problem?{...e.problem,by:e.initials,at:now}:e.fixed?null:(prev||null)}});
  const btn=$('#completeBtn');btn.disabled=true;btn.textContent='Saving…';
- try{await store().submit(log,statuses);marked.forEach(a=>cs[a.id]=blank());saveDraft();renderChecks();toast(`Logged ${entries.length} item${entries.length===1?'':'s'} to the ${weekLabel(log.week).replace('Week','week')}`)}
+ try{await store().submit(log,statuses);marked.forEach(a=>cs[a.id]=blank());saveDraft();renderChecks();try{await feedChecks(entries)}catch(e){}toast(`Logged ${entries.length} item${entries.length===1?'':'s'} to the ${weekLabel(log.week).replace('Week','week')}`)}
  catch(err){toast(errMsg(err))}finally{btn.disabled=false;btn.textContent='Checks complete'}};
 
 function openLog(){const by={};S.logs.forEach(l=>(by[l.week]=by[l.week]||[]).push(l));const ks=Object.keys(by).sort().reverse();
@@ -1112,6 +1122,11 @@ $('#logBtn').onclick=openLog;
 $('#weekNow').textContent=weekLabel(weekKey(Date.now()));
 
 /* ---------- QR scanning ---------- */
+/* A weekly check that reports a problem (or a fix) updates the linked inventory item's condition. */
+async function feedChecks(entries){const recs=[];entries.forEach(e=>{const a=CHECKS.find(x=>x.id===e.assetId),it=a&&a.itemId&&S.items.find(i=>i.id===a.itemId);if(!it)return;
+  if(e.problem&&(condL(it.condition)!==condL(e.problem.cond)||(it.issue||'')!==e.problem.issue))recs.push(upd(it,{condition:e.problem.cond,issue:e.problem.issue},[{f:'Condition',from:condL(it.condition)||'',to:condL(e.problem.cond),note:'Weekly check by '+e.initials+(e.problem.issue?': '+e.problem.issue:'')}]));
+  else if(e.fixed&&isBad(it.condition))recs.push(upd(it,{condition:'Good',issue:''},[{f:'Condition',from:condL(it.condition),to:'Good',note:'Marked fixed on the weekly check by '+e.initials}]))});
+ if(recs.length)await saveRecs(recs,`Weekly checks: update ${recs.length} item${recs.length===1?'':'s'}`)}
 const SCAN_SECS=20; // seconds allowed between the item scan and the room scan
 const ROOM_PREFIX='AVINV-ROOM:';
 const slug=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
@@ -1221,6 +1236,31 @@ function openTeam(){const b=openOv('Team','');const draw=()=>{b.innerHTML=`<p cl
 /* ---------- kits, counts and AV tags ---------- */
 function clearDamaged(it){if(!it||!it.tagDamaged||!ME||!canWrite())return;saveRecs([upd(it,{tagDamaged:null},[{f:'AV tag',note:'AV '+it.avTag+' replaced (new tag scanned)'}])],'Damaged tag replaced AV '+it.avTag).then(ok=>{if(ok)toast('New tag works. Damaged flag cleared')})}
 function upd(it,patch,changes){const now=Date.now();return{...it,...patch,updatedAt:now,updatedBy:ME,history:[...(it.history||[]),{at:now,by:ME,changes}].slice(-200)}}
+function wkHTML(it){if(it.retired&&!it.weekly)return'';const w=it.weekly;let o='<div class="kitbox" style="margin-top:14px"><b style="display:block;margin-bottom:4px">Weekly checks</b>';
+ if(w&&w.id){const a=wkFromItem(it),st=S.status[w.id];o+=`<p style="margin:0 0 4px">On the weekly checks as <b>${h(a.name)}</b> (${h(a.cat)}).</p><p class="note" style="margin:0 0 4px">Home: ${h(a.home)}</p><p class="note" style="margin:0">${st?'Last check: '+h(describe(st,a))+' · '+h(fmtDT(st.loggedAt||st.at))+' by '+h(st.initials||'?'):'Not checked yet.'}</p>`}
+ else o+='<p class="note" style="margin:0">Not on the weekly checks.</p>';
+ return o+(it.retired?'':`<button type="button" class="link" id="wkEdit" style="margin-top:6px">${w&&w.id?'Change weekly check (admin)':'Put on the weekly checks (admin)'}</button>`)+'</div>'}
+function editWeekly(id){const it=S.items.find(x=>x.id===id);if(!it)return;const w=it.weekly||{},on=!!w.id,cats=[...new Set([...CATS,...S.items.filter(i=>i.weekly&&i.weekly.cat).map(i=>i.weekly.cat)])],defHome=[okBld(it.building)||it.building,rmL(it.building,it.room)].filter(Boolean).join(', ');
+ const c=openOv('Weekly check',`<form id="wkF"><label class="ckl" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="wkOn" ${on?'checked':''} style="width:22px;height:22px"> <b>On the weekly checks</b></label>
+  <div id="wkFields"><div class="grid">
+   <label class="f full">Name on the check list<input class="t" id="wkN" value="${h(w.name||nm(it))}" placeholder="e.g. Laptop 3"></label>
+   <label class="f">Group<select class="t" id="wkC">${cats.map(x=>`<option ${x===(w.cat||'')?'selected':''}>${h(x)}</option>`).join('')}<option value="__new" ${!w.cat&&!cats.length?'selected':''}>+ New group…</option></select><input class="t" id="wkCN" placeholder="New group name, e.g. Laptops" style="margin-top:6px" hidden></label>
+   <label class="f">“Home” button says<input class="t" id="wkL" value="${h(w.homeLabel||'Home')}" placeholder="Home"></label>
+   <label class="f full">Home (where it belongs)<input class="t" id="wkH" value="${h(w.home||defHome)}"></label>
+   <label class="f full">What to look for <em>Optional</em><input class="t" id="wkD" value="${h(w.detail||'')}" placeholder="e.g. 2 microphones, 2 speaker stands"></label></div>
+   <p class="note">Changing Home changes that room's printed QR code. Reprint labels from QR labels if you do.</p></div>
+  <p class="note" id="wkMsg" role="alert" style="color:var(--red);font-weight:600"></p>
+  <div class="actions"><button type="button" class="btn ghost" id="wkNo">Cancel</button><button class="btn" id="wkGo">Save</button></div></form>`);
+ NAV.push({name:'openItem',fn:()=>openItem(id)});OVCUR={name:'editWeekly',fn:()=>editWeekly(id)};navBtn();
+ const sync=()=>{$('#wkFields',c).hidden=!$('#wkOn',c).checked;$('#wkCN',c).hidden=$('#wkC',c).value!=='__new'};sync();$('#wkOn',c).onchange=sync;$('#wkC',c).onchange=sync;$('#wkNo',c).onclick=()=>navBack();
+ $('#wkF',c).onsubmit=async e=>{e.preventDefault();const yes=$('#wkOn',c).checked,msg=$('#wkMsg',c);let nw=null;
+  if(yes){const cat=$('#wkC',c).value==='__new'?$('#wkCN',c).value.trim():$('#wkC',c).value,nmv=$('#wkN',c).value.trim(),home=$('#wkH',c).value.trim();
+   if(!nmv||!cat||!home){msg.textContent='Fill in the name, group and home.';return}
+   nw={id:w.id||'wk-'+it.id,cat,name:nmv,home,homeLabel:$('#wkL',c).value.trim()||'Home',detail:$('#wkD',c).value.trim(),order:w.order||Date.now()}}
+  if(!yes&&!on){navBack();return}if(!ME){signIn();return}$('#wkGo',c).disabled=true;
+  const ch=[{f:'Weekly checks',from:on?(w.name+' ('+w.cat+')'):'Not on',to:nw?(nw.name+' ('+nw.cat+')'):'Not on'}];
+  if(await saveRecs([upd(it,{weekly:nw},ch)],nw?(on?'Change':'Add')+' weekly check '+nw.name:'Remove weekly check '+w.name)){toast(nw?(on?'Weekly check saved':nw.name+' is on the weekly checks'):'Taken off the weekly checks');rebuildChecks();try{renderChecks()}catch(e){}NAV.pop();OVCUR={name:'openItem',fn:()=>openItem(id)};openItem(id)}else $('#wkGo',c).disabled=false};
+ setTimeout(()=>{try{$('#wkN',c).focus()}catch(e){}},0)}
 async function saveRecs(recs,msg){try{await store().saveItems(recs,msg);return true}catch(e){toast(errMsg(e));return false}}
 function ready(){if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'The shared database isn\'t available.');return false}if(!ME){signIn();return false}return true}
 function extraHTML(it){const k=kitOf(it);let o='';
