@@ -104,7 +104,7 @@ Under the search box is a folding **Filters** panel with **Building**, **Area** 
 
 ## Nearest to me
 
-The top of the Inventory *Filters* panel has **I'm in** (building) and **Room**. Room can be left as "Somewhere in AHSB". With a building set, the list stops folding and becomes one list, closest first. The results are grouped by location, and each group is labelled *Same room*, *Same floor*, *2 floors up/down*, *Same building*, or *Other building*. Combine it with Item type and Kind (e.g. T.V.) to find the nearest one.
+The top of the Inventory *Filters* panel has a folding **Nearest to me** section (closed until you need it) with **I'm in** (building) and **Room**. While it's on, its title shows where you are, e.g. "Nearest to me · AHSB P12-2201". Room can be left as "Somewhere in AHSB". With a building set, the list stops folding and becomes one list, closest first. The results are grouped by location, and each group is labelled *Same room*, *Same floor*, *2 floors up/down*, *Same building*, or *Other building*. Combine it with Item type and Kind (e.g. T.V.) to find the nearest one.
 
 - **Floors** come from the room number: the first digit of a 3- or 4-digit number, so 2008 is floor 2 and 203 is floor 2. Rooms like "Laptop Locker 1" count as *Same building*.
 - **Other buildings** are ordered by their *Building map pins*. Unpinned buildings go last and say "not on the map". No distance is shown.

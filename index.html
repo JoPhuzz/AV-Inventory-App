@@ -75,7 +75,7 @@ html,body{overflow-x:clip}.panel{min-width:0}
 .filt{min-width:0;max-width:100%;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card)}.filt>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600}.filt>summary::-webkit-details-marker{display:none}.filt>summary::before{content:'▸';width:12px;color:var(--mute)}.filt[open]>summary::before{content:'▾'}.filt.on>summary{color:var(--accent,#2563eb)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px 12px}.fgrid .f{margin:0;min-width:0}.fgrid select.t{min-width:0;max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .fchk{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 0 12px}.fchk label{display:flex;align-items:center;gap:6px;min-height:36px;font-size:15px}.fchk input{width:20px;height:20px}.fchk b{font-weight:500;color:var(--mute);font-size:13px}.fchk label.off{opacity:.45}
-.nearbox{padding:4px 0 10px;border-bottom:1px solid var(--line);margin-bottom:10px}.nearhd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:14px 0 4px;font-weight:700;font-size:15px}.nearhd small{font-weight:400;color:var(--mute)}.nearhd .nl{background:var(--accent,#2563eb);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}.nearhd .nl.far{background:var(--line);color:inherit}.nearhd .nl.no{background:#b91c1c}
+.nearbox{padding:0 0 4px;border-bottom:1px solid var(--line);margin-bottom:10px}.nearbox>summary{list-style:none;cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px}.nearbox>summary::-webkit-details-marker{display:none}.nearbox>summary::before{content:'▸';width:12px;color:var(--mute)}.nearbox[open]>summary::before{content:'▾'}.nearbox[open]{padding-bottom:10px}.nearbox.on #nrSum{color:var(--accent,#2563eb)}.nearhd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:14px 0 4px;font-weight:700;font-size:15px}.nearhd small{font-weight:400;color:var(--mute)}.nearhd .nl{background:var(--accent,#2563eb);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}.nearhd .nl.far{background:var(--line);color:inherit}.nearhd .nl.no{background:#b91c1c}
 .fshow{margin:0;font-size:14px;color:var(--mute)}.fshow .link{margin-left:8px}
 .invtools{display:flex;gap:14px;justify-content:flex-end;margin:6px 0 2px;font-size:14px}
 .ifold>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:10px 2px;min-width:0;overflow-wrap:anywhere}.ifold>summary::-webkit-details-marker{display:none}.ifold>summary::before{content:'▸';width:12px;color:var(--mute)}.ifold[open]>summary::before{content:'▾'}
@@ -284,8 +284,8 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <label class="search"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
    <input id="q" type="search" placeholder="Search make, model, serial, type or location" autocomplete="off" aria-label="Search inventory"></label>
   <details class="filt" id="filt"><summary><span id="filtSum">Filters</span></summary>
-   <div class="nearbox"><b>Nearest to me</b><span class="note" style="margin:0"> Sorts the list closest first.</span>
-    <div class="fgrid" style="margin-top:6px"><label class="f">I'm in<select class="t" id="nrB"></select></label><label class="f">Room<select class="t" id="nrR" disabled></select></label></div></div>
+   <details class="nearbox" id="nearD"><summary><b id="nrSum">Nearest to me</b></summary><p class="note" style="margin:0">Sorts the list closest to you first.</p>
+    <div class="fgrid" style="margin-top:6px"><label class="f">I'm in<select class="t" id="nrB"></select></label><label class="f">Room<select class="t" id="nrR" disabled></select></label></div></details>
    <div class="fgrid">
     <label class="f">Building<select class="t" id="fB"></select></label>
     <label class="f">Area<select class="t" id="fA"></select></label>
@@ -745,6 +745,7 @@ function renderFilters(AC,nRet){if(!$('#fB'))return;if(!S.type)S.kind='';
  {const nb=$('#nrB'),nr=$('#nrR'),N=S.near||{};nb.innerHTML='<option value="">Not set</option>'+okBlds().map(B=>`<option value="${h(B)}" ${B===N.b?'selected':''}>${h(B)}${bldFull(B)?' — '+h(bldFull(B)):''}</option>`).join('');
   const rs=N.b?[...new Set([...(S.rooms||[]).filter(r=>norm(r.bld)===norm(N.b)).map(r=>r.num),...S.items.filter(i=>!i.retired&&i.room&&(okBld(i.building)||i.building)===N.b).map(i=>i.room)])].sort(cmp):[];
   nr.disabled=!N.b;nr.innerHTML=`<option value="">${N.b?'Somewhere in '+h(N.b):'Pick a building first'}</option>`+rs.map(r=>`<option value="${h(r)}" ${r===N.r?'selected':''}>${h(rmL(N.b,r))}</option>`).join('')}
+ {const d=$('#nearD'),on=!!(S.near&&S.near.b);$('#nrSum').textContent=on?'Nearest to me · '+S.near.b+(S.near.r?' '+rmL(S.near.b,S.near.r).replace(/^.*?(\S+)$/,'$1'):''):'Nearest to me';d.classList.toggle('on',on);if(on&&!d.open)d.open=true}
  const n=[S.bld,S.area,S.type,S.kind,!S.ret&&S.nd,!S.ret&&S.attn,S.ret,S.near&&S.near.b].filter(Boolean).length;$('#filtSum').textContent=n?`Filters · ${n} on`:'Filters';$('#filt').classList.toggle('on',!!n);
  try{const o={};FKEYS.forEach(k=>o[k]=S[k]||'');ls.set('avinv.filt',o)}catch(e){}}
 function renderInv(){
