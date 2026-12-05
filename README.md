@@ -102,6 +102,25 @@ Each day shows counts by person. Tap a person to see everything they did that da
 
 Under the search box is a folding **Filters** panel with **Building**, **Area** (room type, or *Not on the room list*), **Item type**, and **Kind** drop-downs, plus **Needs details**, **Needs attention**, and **Show retired** checkboxes. Kind only appears once an item type is picked and only lists that type's kinds. Every option shows how many items it would give with the other filters applied, and empty options are hidden. The panel title shows how many filters are on ("Filters · 2 on"), and a "Showing 12 of 157 items · Clear filters" line sits above the list. Filters are remembered on each device until cleared.
 
+## Scan a room (Move mode)
+
+**Scan a room** on the Inventory tab opens the camera. Scan the room code inside the door, then scan the AV tag on each item.
+
+- **Home and last seen.** Each item has a home (where it belongs) and a last-seen location. The item's building and room are where it was last seen. `home` is stored only while the item is somewhere else, and that's what *Out of place* means. Weekly checks use the home. Nearest to me uses last seen. Changing an item's location with **Edit** moves both.
+- **Making sure the tech is in the right room:**
+  - A banner always shows "Scanning in AHSB · AV Storage Room P12-2008", with a countdown and a scan count.
+  - The room expires after **3 minutes** without a scan.
+  - **3 out-of-place items in a row** clears the room, and the tech has to scan the room code again.
+  - **Done with this room** ends the session.
+- **Items that belong here:** "Home ✓", and the item's *Last scanned* is updated with no history entry. An item that was out of place and is scanned at home is moved back automatically.
+- **Items that belong somewhere else:** the app stops and offers three choices:
+  - **Log it here:** last seen changes, and the item is flagged *Out of place*.
+  - **I'm taking it home:** nothing changes.
+  - **Make this its new home:** admin only. A tech instead gets **Ask to make this its home**, with a reason, which logs the item here and sends the request to an admin.
+- **Admins** see "N items out of place" under *Needs attention*. That screen lists each item's home, last seen, who scanned it, and any home request, with **Make that its home** or **Mark as back home**. Every move is in the item's history and the Activity log.
+- **Saving:** scans are saved in batches every couple of seconds, and when the room is finished or the screen is closed.
+- **No camera?** *Enter by hand* lets you pick the room and type tag numbers.
+
 ## Nearest to me
 
 The top of the Inventory *Filters* panel has a folding **Nearest to me** section (closed until you need it) with **I'm in** (building) and **Room**. While it's on, its title shows where you are, e.g. "Nearest to me · AHSB P12-2201". Room can be left as "Somewhere in AHSB". With a building set, the list stops folding and becomes one list, closest first. The results are grouped by location, and each group is labelled *Same room*, *Same floor*, *2 floors up/down*, *Same building*, or *Other building*. Combine it with Item type and Kind (e.g. T.V.) to find the nearest one.
@@ -143,3 +162,4 @@ Ideas parked for later, not built yet:
 - **Separate photo repo.** New photos go to their own private repo (e.g. *AV-Inventory-Photos*). When it nears 1 GB, an admin starts the next one from the Admin dashboard, and each photo remembers which repo it's in. The access token needs those repos added on GitHub.
 - **Yearly archive.** Once a year, an admin moves the weekly checks log and finished audits into a yearly archive repo (e.g. *AV-Inventory-Archive-2026*), so the live repo stays small and old records are kept.
 - **Compare table.** A *Compare* view with item types (and kinds) down the side, buildings across the top, and item counts in each cell. Optionally switch the columns to areas (room types) instead of buildings. It answers "what does ED2N have that NAC doesn't?" at a glance, helps with yearly reviews and planning moves, respects the current filters (e.g. only Needs attention), and exports to Excel. Chosen over multi-select building/area filters, which are clumsy on phones. If grouping buildings comes up (e.g. north vs south campus), tag each building with a zone once rather than ticking several buildings every time.
+- **Reservations (staging and loans).** A tech reserves gear for an event, with the event's **reservation #**, the event name, who it's for (a tech or a department for loans), pickup date and time, in-use dates, due-back date, and the staging spot (e.g. "AHSB 2008, shelf by the door"). Gear is added by scanning AV tags or picking from the list. Each reservation moves through Reserved, Picked up / in use, then Returned (scan items back in). Reserved gear shows "Reserved for … by JM, Dec 12–13". Move mode warns before it's taken, Nearest to me treats it as unavailable, and overlapping reservations get a warning. Overdue returns show in Needs attention. Next to build after Move mode.
