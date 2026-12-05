@@ -106,6 +106,8 @@ Under the search box is a folding **Filters** panel with **Building**, **Area** 
 
 The **Reservations** tab sets gear aside for an event or a loan, so nobody else takes it.
 
+Everyone can see and work on every reservation, so someone can cover a pickup or return. An **All / Mine** switch at the top filters the list. *Mine* shows reservations you made or picked up, plus any overdue ones. Each device remembers its choice.
+
 - **New reservation** asks for:
   - the **6-digit reservation #** (required, and unique among open reservations);
   - the event name;
