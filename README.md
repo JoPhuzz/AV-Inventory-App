@@ -108,6 +108,10 @@ Under the search box is a folding **Filters** panel with **Building**, **Area** 
 
 Current test features:
 - **Reservations:** the Reservations tab. Off by default until gear is tagged, and on for JM.
+- **Assignments:** on for JM.
+  - **The tile:** an *Assignments* tile in Team and access with two folding grids, techs across the top. *Weekly checks* lists check groups, and ▸ opens a group to assign single checks. *Areas* lists buildings, and ▸ opens a building to assign single rooms. Ticking a group or building covers everything in it, so the rows inside show as ticked and locked. Assignments stay until changed, and are stored in `data/roles.json` under `assign`.
+  - **Mine views:** an **All / Mine** switch on Weekly checks shows "Mine: 5 of 8 checked this week", plus how many checks aren't assigned to anyone. **My areas** in Inventory filters shows items in your assigned buildings or rooms.
+  - **Progress bars:** weekly groups show the share checked this week. Inventory buildings and rooms (By location) show the share of items scanned with *Scan a room* in the last 30 days, plus who's assigned. In Audit, your rooms are listed first with ★, and the room list shows a bar for each room.
 
 ## Reservations
 
