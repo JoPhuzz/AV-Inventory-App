@@ -300,6 +300,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
     <label class="f">Area<select class="t" id="fA"></select></label>
     <label class="f">Item type<select class="t" id="fT"></select></label>
     <label class="f" id="fKW" hidden>Kind<select class="t" id="fK"></select></label>
+    <label class="f">Condition<select class="t" id="fC"></select></label>
    </div>
    <div class="fchk"><label id="fMineW" hidden><input type="checkbox" id="fMine"> My areas <b id="fMinen"></b></label><label id="fNDW"><input type="checkbox" id="fND"> Needs details <b id="fNDn"></b></label><label id="fATW"><input type="checkbox" id="fAT"> Needs attention <b id="fATn"></b></label><label id="fRTW"><input type="checkbox" id="fRT"> Show retired <b id="fRTn"></b></label></div>
   </details>
@@ -400,7 +401,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261206.1628';
+const APP_VERSION='20261206.1638';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -572,7 +573,7 @@ function openOv(title,html){stopScan();stopCam();$('#ovTitle').textContent=title
 function closeOv(){try{if(MV.q.size){mvFlush().then(ok=>{if(ok)toast('Room scans saved')})}MV.b='';MV.r=''}catch(e){}stopScan();stopCam();$('#ov').hidden=true;document.body.style.overflow='';NAV.length=0;OVCUR=null;navBtn()}
 /* back navigation inside the overlay: tools opened from the dashboard (or from each other) stack, Back returns, × closes all */
 const NAV=[];let OVCUR=null,NAVBACK=false;
-const NAV_LBL={openCounts:'Counts',moveSome:'Move some',openItem:'Item',openAssign:'Assignments',openTests:'Test features',openRes:'Reservation',openOOP:'Out of place',openPins:'Map pins',openRooms:'Rooms',openAdmin:'Dashboard',openActivity:'Activity',openSubs:'Review',openSugs:'Suggestions',openAuditAdmin:'Audit',openTagSheets:'Tags',openImport:'Import',openStorage:'Storage',openTeam:'Team',openExport:'Export'};
+const NAV_LBL={openRepairs:'Repairs',openCounts:'Counts',moveSome:'Move some',openItem:'Item',openAssign:'Assignments',openTests:'Test features',openRes:'Reservation',openOOP:'Out of place',openPins:'Map pins',openRooms:'Rooms',openAdmin:'Dashboard',openActivity:'Activity',openSubs:'Review',openSugs:'Suggestions',openAuditAdmin:'Audit',openTagSheets:'Tags',openImport:'Import',openStorage:'Storage',openTeam:'Team',openExport:'Export'};
 function navBtn(){const bk=$('#ovBack');if(!bk)return;const p=NAV[NAV.length-1];bk.hidden=!p;if(p)bk.textContent='‹ '+(NAV_LBL[p.name]||'Back')}
 function navBack(){const p=NAV.pop();if(!p){closeOv();return}NAVBACK=true;try{p.fn()}finally{NAVBACK=false}}
 function navDone(){NAV.length?navBack():closeOv()}
@@ -748,7 +749,7 @@ window.checkUpdate=checkUpdate;setTimeout(checkUpdate,5000);setInterval(checkUpd
 const fBk=it=>it.building?okBld(it.building)||it.building:'';
 const fAk=it=>!it.room||unlisted(it)?'unlisted':roomTypeOf(it)||'other';
 function filtered(skip){const toks=norm(S.q).split(' ').filter(Boolean);
- return S.items.filter(it=>{if(!!it.retired!==!!S.ret)return false;if(skip!=='type'&&S.type&&it.type!==S.type)return false;if(skip!=='kind'&&S.kind&&(it.subtype||'__none')!==S.kind)return false;if(skip!=='bld'&&S.bld&&(fBk(it)||'__none')!==S.bld)return false;if(skip!=='area'&&S.area&&fAk(it)!==S.area)return false;if(skip!=='nd'&&!S.ret&&S.nd&&!it.needsDetails)return false;if(skip!=='mine'&&S.mine&&feat('assign')&&!myArea(it.building,it.room))return false;if(skip!=='attn'&&!S.ret&&S.attn&&!needsAttn(it))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue,it.createdBy,lenStr(it),rmL(it.building,it.room),bldFull(it.building),rtLabel(roomTypeOf(it)),it.powerFor,it.kitName,(kitOf(it)||{}).kitName,it.avTag,it.avTag?'AV'+it.avTag:'',it.noAvTag?'no tag':''].join(' '));return toks.every(t=>hay.includes(t))})}
+ return S.items.filter(it=>{if(!!it.retired!==!!S.ret)return false;if(skip!=='type'&&S.type&&it.type!==S.type)return false;if(skip!=='kind'&&S.kind&&(it.subtype||'__none')!==S.kind)return false;if(skip!=='bld'&&S.bld&&(fBk(it)||'__none')!==S.bld)return false;if(skip!=='area'&&S.area&&fAk(it)!==S.area)return false;if(skip!=='nd'&&!S.ret&&S.nd&&!it.needsDetails)return false;if(skip!=='cond'&&S.cond&&(condL(it.condition)||'__none')!==S.cond)return false;if(skip!=='mine'&&S.mine&&feat('assign')&&!myArea(it.building,it.room))return false;if(skip!=='attn'&&!S.ret&&S.attn&&!needsAttn(it))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue,it.createdBy,lenStr(it),rmL(it.building,it.room),bldFull(it.building),rtLabel(roomTypeOf(it)),it.powerFor,it.kitName,(kitOf(it)||{}).kitName,it.avTag,it.avTag?'AV'+it.avTag:'',it.noAvTag?'no tag':''].join(' '));return toks.every(t=>hay.includes(t))})}
 const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
 function itemRow(it){const n=SLOTS.filter(([k])=>it.photos&&it.photos[k]).length,k=kitOf(it),mem=it.type===KIT?S.items.filter(m=>m.kitId===it.id).length:0,cnt=it.type===KIT?(it.contents||[]).reduce((a,c)=>a+(+c.qty||0),0):0;
  const sub=it.type===KIT?[mem+' tracked item'+(mem===1?'':'s'),cnt?cnt+' counted':'',it.description].filter(Boolean).join(' · '):[(it.make||it.model)?it.subtype:'',it.powerFor?'For '+it.powerFor:'',k?'In '+(k.kitName||'kit'):'',it.description].filter(Boolean).join(' · ');
@@ -758,9 +759,9 @@ function grpRows(arr,rowFn){const by={};arr.forEach(it=>{const k=grpKey(it);if(k
  arr.forEach(it=>{const k=grpKey(it);if(k&&by[k].length>1){if(done.has(k))return;done.add(k);const g=by[k],tags=g.map(x=>x.avTag?'AV '+x.avTag:'').filter(Boolean),f=g[0];
    const head=rowFn(f).replace(/^<button class="item" data-id="[^"]*"/,'<summary class="item igs"').replace(/<\/button>$/,'</summary>').replace(/<span class="flag[^"]*">[^<]*<\/span>/g,'').replace(/(<span class="mm">)([^<]*)/,(m,a,b)=>{const nb=g.filter(x=>isBad(x.condition)).length,nd=g.filter(x=>x.needsDetails).length,np=g.filter(x=>x.pulled).length,nt=g.filter(x=>x.tagDamaged&&x.avTag).length;return a+b+' ×'+g.length+(nb?`<span class="flag">${nb} need${nb===1?'s':''} attention</span>`:'')+(np?`<span class="flag amb">${np} out of kit</span>`:'')+(nt?`<span class="flag amb">${nt} tag damaged</span>`:'')+(nd?`<span class="flag amb">${nd} need${nd===1?'s':''} details</span>`:'')}).replace(/<span class="sn">[\s\S]*?<\/span><span class="pc">[\s\S]*?<\/span>/,`<span class="sn">${tags.length?h(tags.slice(0,3).join(', '))+(tags.length>3?'…':''):g.some(x=>x.serial)?g.filter(x=>x.serial).length+' serial numbers':'No serial'}</span><span class="pc">${g.length} items · tap to show</span>`);
    o+=`<details class="igrp">${head}<div class="igl">${g.map(rowFn).join('')}</div></details>`}else o+=rowFn(it)});return o}
-const FKEYS=['bld','area','type','kind','nd','attn','ret','mine'];
+const FKEYS=['bld','area','type','kind','cond','nd','attn','ret','mine'];
 const NEAR_TTL=60*60e3;S.near=(()=>{const n=ls.get('avinv.near',null);return n&&n.b&&Date.now()-(n.at||0)<NEAR_TTL?n:null})();
-const filtOn=()=>!!((S.mine&&feat('assign'))||S.bld||S.area||S.type||S.kind||(!S.ret&&(S.nd||S.attn))||S.ret||(S.near&&S.near.b));
+const filtOn=()=>!!((S.mine&&feat('assign'))||S.cond||S.bld||S.area||S.type||S.kind||(!S.ret&&(S.nd||S.attn))||S.ret||(S.near&&S.near.b));
 /* Nearest to me: same room, same floor, nearest floor, then other buildings by their map pins (no distances shown). */
 const floorOf=r=>{const m=String(r||'').trim().match(/^(\d)\d{2,3}[a-z]?$/i);return m?+m[1]:null};
 const pinDist=(a,b)=>{const p=bldPin(a),q=bldPin(b);if(!p||!q)return null;const k=Math.cos(p.lat*Math.PI/180);return Math.hypot(p.lat-q.lat,(p.lng-q.lng)*k)};
@@ -786,6 +787,7 @@ function renderFilters(AC,nRet){if(!$('#fB'))return;if(!S.type)S.kind='';
  const cK=S.type?tally('kind',i=>i.subtype||'__none'):{},kk=Object.keys(cK).sort((a,b)=>(a==='__none')-(b==='__none')||cmp(a,b));
  $('#fKW').hidden=!S.type||!kk.some(k=>k!=='__none');$('#fK').innerHTML=opt('','All kinds',null,S.kind)+kk.map(k=>opt(k,k==='__none'?'No kind set':k,cK[k],S.kind)).join('');
  const nND=filtered('nd').filter(i=>i.needsDetails).length,nAT=filtered('attn').filter(needsAttn).length;
+ {const cC=tally('cond',i=>condL(i.condition)||'__none');$('#fC').innerHTML=opt('','Any condition',null,S.cond)+[...CONDS.map(c=>c[0]).slice().reverse(),'__none'].filter(k=>cC[k]||S.cond===k).map(k=>opt(k,k==='__none'?'Not set':k,cC[k]||0,S.cond)).join('')}
  $('#fMine').checked=!!S.mine;$('#fMinen').textContent=filtered('mine').filter(i=>myArea(i.building,i.room)).length;
  $('#fND').checked=!!S.nd;$('#fAT').checked=!!S.attn;$('#fRT').checked=!!S.ret;$('#fNDn').textContent=S.ret?'':nND;$('#fATn').textContent=S.ret?'':nAT;$('#fRTn').textContent=nRet;
  $('#fND').disabled=$('#fAT').disabled=!!S.ret;$('#fNDW').classList.toggle('off',!!S.ret);$('#fATW').classList.toggle('off',!!S.ret);$('#fRTW').hidden=!nRet&&!S.ret;$('#fNDW').hidden=!AC.some(i=>i.needsDetails);
@@ -793,7 +795,7 @@ function renderFilters(AC,nRet){if(!$('#fB'))return;if(!S.type)S.kind='';
   const rs=N.b?[...new Set([...(S.rooms||[]).filter(r=>norm(r.bld)===norm(N.b)).map(r=>r.num),...S.items.filter(i=>!i.retired&&i.room&&(okBld(i.building)||i.building)===N.b).map(i=>i.room)])].sort(cmp):[];
   nr.disabled=!N.b;nr.innerHTML=`<option value="">${N.b?'Somewhere in '+h(N.b):'Pick a building first'}</option>`+rs.map(r=>`<option value="${h(r)}" ${r===N.r?'selected':''}>${h(rmL(N.b,r))}</option>`).join('')}
  {const d=$('#nearD'),on=!!(S.near&&S.near.b);$('#nrSum').textContent=on?'Nearest to me · '+S.near.b+(S.near.r?' '+rmL(S.near.b,S.near.r).replace(/^.*?(\S+)$/,'$1'):''):'Nearest to me';d.classList.toggle('on',on);if(on&&!d.open)d.open=true}
- const n=[S.mine&&feat('assign'),S.bld,S.area,S.type,S.kind,!S.ret&&S.nd,!S.ret&&S.attn,S.ret,S.near&&S.near.b].filter(Boolean).length;$('#filtSum').textContent=n?`Filters · ${n} on`:'Filters';$('#filt').classList.toggle('on',!!n);
+ const n=[S.mine&&feat('assign'),S.cond,S.bld,S.area,S.type,S.kind,!S.ret&&S.nd,!S.ret&&S.attn,S.ret,S.near&&S.near.b].filter(Boolean).length;$('#filtSum').textContent=n?`Filters · ${n} on`:'Filters';$('#filt').classList.toggle('on',!!n);
  try{const o={};FKEYS.forEach(k=>o[k]=S[k]||'');ls.set('avinv.filt',o)}catch(e){}}
 function renderInv(){
  const counts={},AC=S.items.filter(i=>!i.retired),nRet=S.items.length-AC.length;if(!nRet)S.ret=false;(S.ret?S.items.filter(i=>i.retired):AC).forEach(i=>counts[i.type]=(counts[i.type]||0)+1);
@@ -832,7 +834,7 @@ function renderInv(){
  const setNear=(b,r)=>{S.near=b?{b,r:r||'',at:Date.now()}:null;ls.set('avinv.near',S.near);renderInv()};
  $('#nrB').onchange=e=>setNear(e.target.value,'');$('#nrR').onchange=e=>setNear(S.near&&S.near.b,e.target.value);
  setInterval(()=>{if(S.near&&Date.now()-S.near.at>NEAR_TTL){S.near=null;ls.set('avinv.near',null);try{renderInv()}catch(e){}}},60e3);
- $('#fMine').onchange=e=>{S.mine=e.target.checked;renderInv()};
+ $('#fMine').onchange=e=>{S.mine=e.target.checked;renderInv()};$('#fC').onchange=e=>{S.cond=e.target.value;renderInv()};
  $('#fND').onchange=e=>{S.nd=e.target.checked;renderInv()};$('#fAT').onchange=e=>{S.attn=e.target.checked;renderInv()};$('#fRT').onchange=e=>{S.ret=e.target.checked;renderInv()};
  $('#fShow').addEventListener('click',e=>{if(e.target.id!=='fClr')return;FKEYS.forEach(k=>S[k]=k==='nd'||k==='attn'||k==='ret'||k==='mine'?false:'');S.near=null;ls.set('avinv.near',null);S.q='';$('#q').value='';renderInv()})}
 $('#q').addEventListener('input',e=>{S.q=e.target.value;renderInv()});
@@ -1582,6 +1584,20 @@ function rolloutHTML(){const A=S.items.filter(i=>!i.retired&&!i.kitId),tg=A.filt
  const rows=[...byB.entries()].sort((a,b)=>{const x=ord.indexOf(a[0]),y=ord.indexOf(b[0]);return((x<0?999:x)-(y<0?999:y))||cmp(a[0],b[0])}).map(([B,[d,n]])=>`<div class="rorow"><span>${h(B)}</span>${pbar(d,n)}<small>${d} of ${n}</small></div>`).join('');
  return`<details class="rsub" id="rollD" ${st?'open':''} style="margin-bottom:12px"><summary>Tagging progress <span class="cntb" style="background:var(--line);color:inherit">${tg.length?Math.round(done.length/tg.length*100):0}%</span></summary>
   <p style="margin:6px 0"><b>${done.length} of ${tg.length}</b> taggable items have an AV tag ${pbar(done.length,tg.length)}</p><p class="note" style="margin:0 0 6px">${nd} still need details · ${cnt} untagged gear record${cnt===1?'':'s'} (lavs, cables…) counted instead of tagged</p>${rows}</details>`}
+/* Repairs: broken and needs-repair gear, worst first, with who reported it and how long it's been waiting. */
+function repInfo(it){const cur=condL(it.condition);for(let i=(it.history||[]).length-1;i>=0;i--){const e=it.history[i],c=(e.changes||[]).find(x=>/^condition$/i.test(x.f||'')&&condL(x.to)===cur);if(c)return{at:e.at,by:e.by,note:c.note||''};}const t=it.updatedAt||it.createdAt||0;return{at:t>1.5e12?t:0,by:it.updatedBy||it.createdBy||'',note:''}}
+function openRepairs(bsel){const B0=bsel||'',L=S.items.filter(i=>!i.retired&&isBad(i.condition)&&(!B0||(okBld(i.building)||i.building)===B0)).map(i=>({it:i,inf:repInfo(i)})),days=t=>t?Math.floor((Date.now()-t)/864e5):0;
+ const bs=[...new Set(S.items.filter(i=>!i.retired&&isBad(i.condition)).map(i=>okBld(i.building)||i.building||''))].filter(Boolean).sort(cmp);
+ const grp=c=>{const G=L.filter(x=>condL(x.it.condition)===c).sort((a,b)=>a.inf.at-b.inf.at);return G.length?`<h4 style="margin:16px 0 4px">${h(c)} <span class="cntb" ${c==='Out of service'?'':'style="background:var(--line);color:inherit"'}>${G.length}</span></h4>`+G.map(({it,inf})=>{const d=days(inf.at);return`<div class="ar" style="flex-wrap:wrap"><span class="grow" style="min-width:200px"><button type="button" class="link" data-open="${h(it.id)}"><b>${h(nm(it))}</b></button>${it.avTag?' <small style="display:inline">AV '+h(it.avTag)+'</small>':''}<small>${h(it.issue||inf.note||'No issue written down')}</small><small>${h(locL(it))} · reported ${inf.by?'by '+h(tWho(inf.by))+' ':''}${inf.at?h(fmtD(inf.at)):''} · ${inf.at?`<b style="${d>30?'color:var(--red)':''}">${d} day${d===1?'':'s'} waiting</b>`:'date unknown'}</small></span><span class="mb"><button type="button" class="mbt" data-fix="${h(it.id)}">Mark fixed</button><button type="button" class="mbt" data-open="${h(it.id)}">Retire…</button></span></div>`}).join(''):''};
+ const b=openOv('Repairs',`<p class="note" style="margin-top:0">Gear marked <b>Out of service</b> or <b>Usable, needs repair</b>, oldest first. More than 30 days waiting shows in red.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><label class="f" style="margin:0;flex:1;min-width:180px">Building<select class="t" id="rpB"><option value="">All buildings</option>${bs.map(x=>`<option ${x===B0?'selected':''}>${h(x)}</option>`).join('')}</select></label><button type="button" class="btn ghost" id="rpDl" ${L.length?'':'disabled'}>Download repair list</button></div>
+  ${L.length?grp('Out of service')+grp('Usable, needs repair'):'<p class="note" style="margin-top:14px">Nothing needs repair. 🎉</p>'}`);
+ $('#rpB',b).onchange=e=>{OVCUR={name:'openRepairs',fn:()=>openRepairs(e.target.value)};openRepairs(e.target.value)};
+ $$('[data-open]',b).forEach(x=>x.onclick=()=>openItem(x.dataset.open));
+ $$('[data-fix]',b).forEach(x=>x.onclick=async()=>{const it=S.items.find(i=>i.id===x.dataset.fix);if(!ME){signIn();return}if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Tap again: fixed';return}x.disabled=true;
+  if(await saveRecs([upd(it,{condition:'Good',issue:''},[{f:'Condition',from:condL(it.condition),to:'Good',note:'Marked fixed from Repairs'+(it.issue?' (was: '+it.issue+')':'')}])],'Fixed: '+nm(it))){toast(nm(it)+' marked fixed');openRepairs(B0)}else x.disabled=false});
+ $('#rpDl',b).onclick=async()=>{const rows=L.sort((a,b)=>(condL(a.it.condition)==='Out of service'?0:1)-(condL(b.it.condition)==='Out of service'?0:1)||a.inf.at-b.inf.at).map(({it,inf})=>({'Condition':condL(it.condition),'Item':nm(it),'Type':it.type,'Kind':it.subtype||'','Make':it.make||'','Model':it.model||'','Serial #':it.serialNA?'N/A':it.serial||'','AV tag':it.avTag||'','Issue':it.issue||inf.note||'','Building':okBld(it.building)||it.building||'','Room':it.room?rmL(it.building,it.room):'','Reported by':tWho(inf.by),'Reported':inf.at?new Date(inf.at).toLocaleDateString():'','Days waiting':inf.at?days(inf.at):''}));
+  try{await dlRows('AV-Repairs-'+new Date().toISOString().slice(0,10)+(B0?'-'+B0:''),rows,'Repairs');toast('Repair list downloaded')}catch(e){toast(errMsg(e))}}}
 function openTests(){const T=TEAM.slice(),F=ROLES.features||{};
  const b=openOv('Test features',`<p class="note" style="margin-top:0">Features we're still testing. Tick who can use each one. Everyone else won't see it. Changes apply on the next sign-in or refresh, or straight away on this phone.</p>
  ${T.length?`<details class="rsub" id="tfD" open><summary>Who can use what <span class="cntb" style="background:var(--line);color:inherit">${FEATURES.length}</span></summary>
@@ -2251,14 +2267,15 @@ const ADMIN_TOOLS=[
  ['team','Team','Initials techs sign in with'],
  ['tests','Test features','Turn features on for testers'],
  ['assign','Assignments','Who checks and inventories what'],
+ ['repairs','Repairs','Broken and needs-repair gear'],
  ['signin','Change sign-in on this device','Fix the initials on this device'],
  ['setupqr','Show token setup code','QR the team scans to connect'],
  ['password','Change admin password','Asks for the current one first']];
-const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Rooms and buildings',['rooms','pins','labels']],['Reports and audits',['export','audit','import','storage']],['AV tags',['tags']],['Team and access',['team','assign','tests','signin','setupqr','password']]];
+const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Rooms and buildings',['rooms','pins','labels']],['Reports and audits',['repairs','export','audit','import','storage']],['AV tags',['tags']],['Team and access',['team','assign','tests','signin','setupqr','password']]];
 function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nRev=reviewCount(),nAct=actNewCount(),nDmg=S.items.filter(i=>i.avTag&&i.tagDamaged&&!i.retired).length;
- const nUnl=unlistedPairs().length,nPB=pendBlds().length,nOOP=S.items.filter(outOfPlace).length,nCD=S.items.filter(i=>i.countDiff&&!i.retired).length,nLate=(S.res||[]).filter(resLate).length;const badge={subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl+nPB};
+ const nOOS=S.items.filter(i=>!i.retired&&condL(i.condition)==='Out of service').length,nUnl=unlistedPairs().length,nPB=pendBlds().length,nOOP=S.items.filter(outOfPlace).length,nCD=S.items.filter(i=>i.countDiff&&!i.retired).length,nLate=(S.res||[]).filter(resLate).length;const badge={subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl+nPB};
  const tile=k=>{const[,t,d]=T[k],n=badge[k]||0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`};
- const att=[nRev?['subs',`${nRev} Other item${nRev===1?'':'s'} to sort`]:null,nDmg?['tags',`${nDmg} damaged tag${nDmg===1?'':'s'} to reprint`]:null,nPB?['rooms',`${nPB} new building${nPB===1?'':'s'} to review`]:null,nUnl?['rooms',`${nUnl} unlisted room${nUnl===1?'':'s'} to add`]:null,nLate?['resv',`${nLate} reservation${nLate===1?'':'s'} overdue`]:null,nOOP?['oop',`${nOOP} item${nOOP===1?'':'s'} out of place`]:null,nCD?['counts',`${nCD} count${nCD===1?'':'s'} changed`]:null,nAct?['activity',`${nAct} new in Activity`]:null].filter(Boolean);
+ const att=[nRev?['subs',`${nRev} Other item${nRev===1?'':'s'} to sort`]:null,nDmg?['tags',`${nDmg} damaged tag${nDmg===1?'':'s'} to reprint`]:null,nPB?['rooms',`${nPB} new building${nPB===1?'':'s'} to review`]:null,nUnl?['rooms',`${nUnl} unlisted room${nUnl===1?'':'s'} to add`]:null,nOOS?['repairs',`${nOOS} item${nOOS===1?'':'s'} out of service`]:null,nLate?['resv',`${nLate} reservation${nLate===1?'':'s'} overdue`]:null,nOOP?['oop',`${nOOP} item${nOOP===1?'':'s'} out of place`]:null,nCD?['counts',`${nCD} count${nCD===1?'':'s'} changed`]:null,nAct?['activity',`${nAct} new in Activity`]:null].filter(Boolean);
  const b=openOv('Admin dashboard',`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><span class="note" style="margin:0">Unlocked for 15 minutes</span><button type="button" class="btn ghost" data-adm="lock" style="min-height:36px;padding:6px 12px">Lock now</button></div>
  ${rolloutHTML()}
  <div id="admAtt">${att.length?`<h4 class="admh">Needs attention</h4><div class="admatt">${att.map(([k,l])=>`<button type="button" class="attc" data-adm="${k}">${h(l)}</button>`).join('')}</div>`:''}</div>
@@ -2271,13 +2288,13 @@ function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nR
  $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
-  else if(k==='labels')openLabels();else if(k==='counts')openCounts();else if(k==='assign')openAssign();else if(k==='tests')openTests();else if(k==='resv'){closeOv();showTab('res');scrollTo(0,0)}else if(k==='oop')openOOP();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
+  else if(k==='labels')openLabels();else if(k==='repairs')openRepairs();else if(k==='counts')openCounts();else if(k==='assign')openAssign();else if(k==='tests')openTests();else if(k==='resv'){closeOv();showTab('res');scrollTo(0,0)}else if(k==='oop')openOOP();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',navDone),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}
 $('#adminBtn').onclick=()=>adminGate('Admin dashboard',openAdmin);
 
-openAdmin=wrapNav('openAdmin',openAdmin);openCounts=wrapNav('openCounts',openCounts);moveSome=wrapNav('moveSome',moveSome);openAssign=wrapNav('openAssign',openAssign);openTests=wrapNav('openTests',openTests);openRes=wrapNav('openRes',openRes);openOOP=wrapNav('openOOP',openOOP);openPins=wrapNav('openPins',openPins);openActivity=wrapNav('openActivity',openActivity);openSubs=wrapNav('openSubs',openSubs);openSugs=wrapNav('openSugs',openSugs);openAuditAdmin=wrapNav('openAuditAdmin',openAuditAdmin);openTagSheets=wrapNav('openTagSheets',openTagSheets);openImport=wrapNav('openImport',openImport);openStorage=wrapNav('openStorage',openStorage);openRooms=wrapNav('openRooms',openRooms);openTeam=wrapNav('openTeam',openTeam);openExport=wrapNav('openExport',openExport);openSetupQR=wrapNav('openSetupQR',openSetupQR);openLabels=wrapNav('openLabels',openLabels);openItem=wrapNav('openItem',openItem);
+openAdmin=wrapNav('openAdmin',openAdmin);openRepairs=wrapNav('openRepairs',openRepairs);openCounts=wrapNav('openCounts',openCounts);moveSome=wrapNav('moveSome',moveSome);openAssign=wrapNav('openAssign',openAssign);openTests=wrapNav('openTests',openTests);openRes=wrapNav('openRes',openRes);openOOP=wrapNav('openOOP',openOOP);openPins=wrapNav('openPins',openPins);openActivity=wrapNav('openActivity',openActivity);openSubs=wrapNav('openSubs',openSubs);openSugs=wrapNav('openSugs',openSugs);openAuditAdmin=wrapNav('openAuditAdmin',openAuditAdmin);openTagSheets=wrapNav('openTagSheets',openTagSheets);openImport=wrapNav('openImport',openImport);openStorage=wrapNav('openStorage',openStorage);openRooms=wrapNav('openRooms',openRooms);openTeam=wrapNav('openTeam',openTeam);openExport=wrapNav('openExport',openExport);openSetupQR=wrapNav('openSetupQR',openSetupQR);openLabels=wrapNav('openLabels',openLabels);openItem=wrapNav('openItem',openItem);
 /* ---------- start ---------- */
 function renderAll(){renderInv();renderChecks();fillBlds()}
 renderShots();renderAll();const pendM=location.hash.match(/^#item-([a-z0-9-]+)$/i),pendingScan=pendM&&CHECKS.some(a=>a.id===pendM[1])?pendM[1]:null;showTab('checks');

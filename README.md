@@ -106,6 +106,15 @@ Under the search box is a folding **Filters** panel with **Building**, **Area** 
 
 In Admin → **Team**, each set of initials has a **First name** box, and adding someone asks for initials plus first name. Removing someone takes two taps. Names are stored in `data/roles.json` under `names`. They show in small grey text under the initials in the Assignments and Test features grids and in the coordinator list. The reservation *Reserve for* list reads "CD — Casey", and reservations show "For JM (Joe) · by AB (Alex)".
 
+## Repairs
+
+**Repairs** (admin dashboard → Reports and audits) lists gear marked **Out of service** or **Usable, needs repair**, worst first and oldest first within each.
+- **Each item shows:** the issue, where it is, who reported it and when, and how many days it's been waiting. Over 30 days is red. The report date comes from the item's history, so weekly-check reports count too.
+- **Actions:** **Mark fixed** (two taps) sets it back to Good and clears the issue, with a history note. **Retire…** opens the item.
+- **Filter and download:** filter by building, and use **Download repair list** for an Excel file to send to a manager or vendor.
+- **Alert:** "N items out of service" shows under *Needs attention*.
+- **Inventory filter:** *Filters* has a **Condition** drop-down with counts, for techs too.
+
 ## Test features
 
 **Test features** is in the admin dashboard under Team and access. It's for features still being tried out. It shows a folding grid with the team's initials across the top and the test features down the left, each with *All* / *None*. Tick a box to turn that feature on for that person. Anyone who isn't ticked doesn't see the feature at all. The ticks are stored in `data/roles.json` under `features`.
