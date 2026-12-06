@@ -170,7 +170,7 @@ Everyone can see and work on every reservation, so someone can cover a pickup or
 
 ## Untagged gear (lavs, cables, clips)
 
-Untagged gear is tracked by **how many are where**, not which one. It's logged as a counted item with a quantity, like "Shure WL185 lav ×6 · Ellison storage".
+Untagged gear is tracked by **how many are where**, not which one. It's logged as a counted item with a quantity, like "Shure WL185 lav ×6 · Elliman storage".
 
 - **Move some** on a counted item's page: enter how many, then the building and room they're going to.
   - **Just borrowing** is ticked by default. The moved ones stay linked to where they came from and show as *Out of place* until they're moved back. Moving them back merges them into the original record.
@@ -179,7 +179,7 @@ Untagged gear is tracked by **how many are where**, not which one. It's logged a
 - **Count untagged gear** in *Scan a room*: once the room code is scanned, it lists the untagged gear expected in that room. For each item, use −/+, type a number, or tap ✓ for "matches". Matching counts update *Last scanned*. A different count updates the quantity, adds a history note, and flags the item *Count 12→10*.
 - **Admins** see "N counts changed" under *Needs attention*. **OK** keeps the new count, and **Undo** restores the old one.
 - **Tip:** for gear that travels together, put an AV tag on the pouch or bin and log it as a kit with counted contents. Scanning the bin then moves everything in it.
-- **Still to do:** adding quantities to Reservations ("3 × lav from Ellison"), with a returned count when it comes back.
+- **In reservations:** **Add untagged gear** on a reservation. Pick the counted item, then say how many (e.g. 3 × lav from Elliman). The count isn't split off. The item shows "3 reserved", and other reservations at the same time see how many are still free (with *Add anyway*). When the gear comes back, enter how many returned or tap *All 3*. Any missing ones are taken off the item's count and listed under the admin's *Count changes* as "reservation #777777: 1 not returned". If all of a counted item is reserved, *Nearest to me* treats it as unavailable.
 
 ## Nearest to me
 
