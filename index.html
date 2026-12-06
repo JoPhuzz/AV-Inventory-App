@@ -77,6 +77,7 @@ html,body{overflow-x:clip}.panel{min-width:0}
 .fchk{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 0 12px}.fchk label{display:flex;align-items:center;gap:6px;min-height:36px;font-size:15px}.fchk input{width:20px;height:20px}.fchk b{font-weight:500;color:var(--mute);font-size:13px}.fchk label.off{opacity:.45}
 .mvroom{background:var(--accent,#2563eb);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.3;margin-bottom:10px}.mvroom b{font-size:20px}.mvroom small{display:block;opacity:.85;margin-top:2px}.mvroom.none{background:#b45309}
 .mvmsg{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--line);font-size:15px}.mvmsg.ok{background:#dcfce7;color:#14532d}.mvmsg.warn{background:#fef3c7;color:#78350f}.mvact{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tfwrap{overflow-x:auto;margin:6px 0 8px;-webkit-overflow-scrolling:touch}.tfgrid{border-collapse:collapse;font-size:14px}.tfgrid th,.tfgrid td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:center;min-width:40px}.tfgrid thead th{font-weight:700;position:sticky;top:0;background:var(--card)}.tfgrid .tff{position:sticky;left:0;background:var(--card);text-align:left;min-width:150px;max-width:190px;z-index:1;padding-right:10px}.tfgrid .tff small{display:block;font-weight:400;color:var(--mute);font-size:12px;line-height:1.3}.tfgrid .tff span{display:block;font-weight:400;font-size:12px;margin-top:2px}.tfgrid input{width:22px;height:22px}
 .nearbox{padding:0 0 4px;border-bottom:1px solid var(--line);margin-bottom:10px}.nearbox>summary{list-style:none;cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px}.nearbox>summary::-webkit-details-marker{display:none}.nearbox>summary::before{content:'▸';width:12px;color:var(--mute)}.nearbox[open]>summary::before{content:'▾'}.nearbox[open]{padding-bottom:10px}.nearbox.on #nrSum{color:var(--accent,#2563eb)}.nearhd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:14px 0 4px;font-weight:700;font-size:15px}.nearhd small{font-weight:400;color:var(--mute)}.nearhd .nl{background:var(--accent,#2563eb);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}.nearhd .nl.far{background:var(--line);color:inherit}.nearhd .nl.no{background:#b91c1c}
 .fshow{margin:0;font-size:14px;color:var(--mute)}.fshow .link{margin-left:8px}
 .invtools{display:flex;gap:14px;justify-content:flex-end;margin:6px 0 2px;font-size:14px}
@@ -276,7 +277,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <button role="tab" data-tab="checks" aria-selected="true">Weekly checks</button>
   <button role="tab" data-tab="input" aria-selected="false">Input items</button>
   <button role="tab" data-tab="inventory" aria-selected="false">Inventory</button>
-  <button role="tab" data-tab="res" aria-selected="false">Reservations</button>
+  <button role="tab" data-tab="res" aria-selected="false" hidden>Reservations</button>
   <button role="tab" data-tab="audit" aria-selected="false" id="audTab" hidden>Audit</button>
  </nav>
 </div></header>
@@ -563,7 +564,7 @@ function openOv(title,html){stopScan();stopCam();$('#ovTitle').textContent=title
 function closeOv(){try{if(MV.q.size){mvFlush().then(ok=>{if(ok)toast('Room scans saved')})}MV.b='';MV.r=''}catch(e){}stopScan();stopCam();$('#ov').hidden=true;document.body.style.overflow='';NAV.length=0;OVCUR=null;navBtn()}
 /* back navigation inside the overlay: tools opened from the dashboard (or from each other) stack, Back returns, × closes all */
 const NAV=[];let OVCUR=null,NAVBACK=false;
-const NAV_LBL={openRes:'Reservation',openOOP:'Out of place',openPins:'Map pins',openRooms:'Rooms',openAdmin:'Dashboard',openActivity:'Activity',openSubs:'Review',openSugs:'Suggestions',openAuditAdmin:'Audit',openTagSheets:'Tags',openImport:'Import',openStorage:'Storage',openTeam:'Team',openExport:'Export'};
+const NAV_LBL={openTests:'Test features',openRes:'Reservation',openOOP:'Out of place',openPins:'Map pins',openRooms:'Rooms',openAdmin:'Dashboard',openActivity:'Activity',openSubs:'Review',openSugs:'Suggestions',openAuditAdmin:'Audit',openTagSheets:'Tags',openImport:'Import',openStorage:'Storage',openTeam:'Team',openExport:'Export'};
 function navBtn(){const bk=$('#ovBack');if(!bk)return;const p=NAV[NAV.length-1];bk.hidden=!p;if(p)bk.textContent='‹ '+(NAV_LBL[p.name]||'Back')}
 function navBack(){const p=NAV.pop();if(!p){closeOv();return}NAVBACK=true;try{p.fn()}finally{NAVBACK=false}}
 function navDone(){NAV.length?navBack():closeOv()}
@@ -575,7 +576,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)cl
 function setMode(txt,cls='ok'){$('#modeTxt').textContent=txt;$('#mode').className='mode '+cls}
 
 /* ---------- tabs ---------- */
-function showTab(t){if(!['inventory','input','checks','audit','res'].includes(t)||(t==='audit'&&!AUD.cur))t='checks';$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));updatePill();if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}
+function showTab(t){if(!['inventory','input','checks','audit','res'].includes(t)||(t==='audit'&&!AUD.cur)||(t==='res'&&!feat('reservations')))t='checks';$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));updatePill();if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}
 $$('.tabs button').forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);scrollTo(0,0)});
 addEventListener('hashchange',()=>{const m=location.hash.match(/^#item-([a-z0-9-]+)$/i);if(m){showTab('checks');openScanner(m[1]);return}showTab(location.hash.slice(1))});
 
@@ -1427,7 +1428,7 @@ function openLabels(){const L=roomCodeList(),bs=[...new Set(L.map(r=>r.bld))];
   try{await store().download('AV-Inventory-room-codes.html',new Blob([labelSheet(list)]));toast(`${list.length} room code${list.length===1?'':'s'} downloaded. Open the file and print at 100%.`)}catch(e){$('#lbMsg').textContent=errMsg(e)}}}
 /* ---------- team sign-in (initials only, no passwords) ---------- */
 let TEAM=[],ME=ls.get('avinv.me','');
-function showMe(){const b=$('#meBtn');b.hidden=!S.mode||!ME;b.textContent=ME?'Signed in: '+ME:'';try{renderRes()}catch(e){}}
+function showMe(){const b=$('#meBtn');b.hidden=!S.mode||!ME;b.textContent=ME?'Signed in: '+ME:'';try{applyFeatures();renderRes()}catch(e){}}
 function signIn(after){const pending=CHECKS.filter(a=>{const c=cs[a.id];return c.ini.trim()&&c.ini.trim()!==ME});
  const b=openOv('Who\'s checking?','');
  if(ME&&CHECKS.some(a=>{const c=cs[a.id];return c.ini.trim()||c.state||c.prob||c.fixed})){b.innerHTML=`<p style="margin-top:0">You have unsent checks under <b>${h(ME)}</b>. Send them with Checks complete, or clear them, before switching.</p><div class="actions"><button class="btn" id="siOk">OK</button></div>`;$('#siOk',b).onclick=closeOv;return}
@@ -1438,8 +1439,12 @@ function signIn(after){const pending=CHECKS.filter(a=>{const c=cs[a.id];return c
   if(TEAM.length&&!TEAM.includes(v)){$('#siMsg',b).textContent=v+' isn\'t on the team list. Check the letters, or ask your admin to add you.';return}
   setMe(v);closeOv();toast('Signed in as '+v);after&&after()}}
 function setMe(v){ME=v;ls.set('avinv.me',v);showMe()}
-let ROLES={coord:[]};const isCoord=()=>!!ME&&((ROLES.coord||[]).includes(ME)||adminOpen());
-async function loadTeam(){try{const r=await store().getRoles();ROLES={coord:[],...(r||{})}}catch(e){}try{renderRes()}catch(e){}try{const t=await store().getTeam();TEAM=Array.isArray(t)?t:[]}catch(e){TEAM=[]}showMe();if(S.ready&&!ME&&$('#ov').hidden&&!pendingScan)signIn()}
+/* Test features: admins turn features on per person (roles.json → features: {key:[initials]}). */
+const FEATURES=[['reservations','Reservations','The Reservations tab: set gear aside for events and loans']];
+const feat=k=>!!ME&&((ROLES.features||{})[k]||[]).includes(ME);
+function applyFeatures(){const on=feat('reservations'),tb=$('.tabs [data-tab=res]');if(tb)tb.hidden=!on;const v=$('#v-res');if(!on&&v&&v.classList.contains('on'))showTab('checks')}
+let ROLES={coord:[],features:{}};const isCoord=()=>!!ME&&((ROLES.coord||[]).includes(ME)||adminOpen());
+async function loadTeam(){try{const r=await store().getRoles();ROLES={coord:[],features:{},...(r||{})}}catch(e){}try{applyFeatures();renderRes()}catch(e){}try{const t=await store().getTeam();TEAM=Array.isArray(t)?t:[]}catch(e){TEAM=[]}showMe();if(S.ready&&!ME&&$('#ov').hidden&&!pendingScan)signIn()}
 function openTeam(){const b=openOv('Team','');const draw=()=>{b.innerHTML=`<p class="note" style="margin-top:0">Techs sign in by tapping their initials. Use first and last initial, no periods.</p>
  <div class="team">${TEAM.length?TEAM.map(t=>`<span>${h(t)}<button type="button" data-rm="${h(t)}" aria-label="Remove ${h(t)}">×</button></span>`).join(''):'<em class="note">No one yet</em>'}</div>
  <form class="gate" id="tmF"><label class="f">Add initials<input class="t" id="tmIni" maxlength="3" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"></label><button class="btn">Add</button><p class="msg" id="tmMsg" role="alert"></p></form>
@@ -1450,6 +1455,16 @@ function openTeam(){const b=openOv('Team','');const draw=()=>{b.innerHTML=`<p cl
  $('#tmF',b).onsubmit=e=>{e.preventDefault();const v=$('#tmIni',b).value.replace(/[^a-z]/gi,'').toUpperCase();if(v.length<2){$('#tmMsg',b).textContent='Use 2 or 3 letters.';return}if(TEAM.includes(v)){$('#tmMsg',b).textContent=v+' is already on the list.';return}save([...TEAM,v].sort())}};
  const save=async list=>{try{await store().setTeam(list);TEAM=list;draw()}catch(e){toast(errMsg(e))}};draw()}
 
+function openTests(){const T=TEAM.slice(),F=ROLES.features||{};
+ const b=openOv('Test features',`<p class="note" style="margin-top:0">Features we're still testing. Tick who can use each one. Everyone else won't see it. Changes apply on the next sign-in or refresh, or straight away on this phone.</p>
+ ${T.length?`<details class="rsub" id="tfD" open><summary>Who can use what <span class="cntb" style="background:var(--line);color:inherit">${FEATURES.length}</span></summary>
+ <div class="tfwrap"><table class="tfgrid"><thead><tr><th class="tff">Feature</th>${T.map(t=>`<th>${h(t)}</th>`).join('')}</tr></thead><tbody>
+ ${FEATURES.map(([k,l,d])=>`<tr><th class="tff"><b>${h(l)}</b><small>${h(d)}</small><span><button type="button" class="link" data-tfall="${k}">All</button> · <button type="button" class="link" data-tfnone="${k}">None</button></span></th>${T.map(t=>`<td><input type="checkbox" aria-label="${h(l)} for ${h(t)}" data-tf="${k}" data-tfi="${h(t)}" ${(F[k]||[]).includes(t)?'checked':''}></td>`).join('')}</tr>`).join('')}
+ </tbody></table></div></details>`:'<p class="note">Add the team\'s initials in Team first.</p>'}`);
+ const save=async(k,list)=>{const nr={...ROLES,features:{...(ROLES.features||{}),[k]:[...new Set(list)].sort()}};try{await store().setRoles(nr);ROLES=nr;applyFeatures();return true}catch(e){toast(errMsg(e));return false}};
+ const cur=k=>$$(`[data-tf="${k}"]`,b).filter(x=>x.checked).map(x=>x.dataset.tfi);
+ $$('[data-tf]',b).forEach(x=>x.onchange=async()=>{if(!(await save(x.dataset.tf,cur(x.dataset.tf))))x.checked=!x.checked;else toast((FEATURES.find(f=>f[0]===x.dataset.tf)||[])[1]+(x.checked?' on for ':' off for ')+x.dataset.tfi)});
+ $$('[data-tfall],[data-tfnone]',b).forEach(x=>x.onclick=async()=>{const k=x.dataset.tfall||x.dataset.tfnone,all=!!x.dataset.tfall;if(await save(k,all?T:[])){$$(`[data-tf="${k}"]`,b).forEach(c=>c.checked=all);toast(all?'On for everyone':'Off for everyone')}})}
 /* ---------- kits, counts and AV tags ---------- */
 function clearDamaged(it){if(!it||!it.tagDamaged||!ME||!canWrite())return;saveRecs([upd(it,{tagDamaged:null},[{f:'AV tag',note:'AV '+it.avTag+' replaced (new tag scanned)'}])],'Damaged tag replaced AV '+it.avTag).then(ok=>{if(ok)toast('New tag works. Damaged flag cleared')})}
 function upd(it,patch,changes){const now=Date.now();return{...it,...patch,updatedAt:now,updatedBy:ME,history:[...(it.history||[]),{at:now,by:ME,changes}].slice(-200)}}
@@ -2107,10 +2122,11 @@ const ADMIN_TOOLS=[
  ['tags','AV inventory tags','Print, reprint, damaged tags'],
  ['labels','Room QR codes','Pick rooms and print their codes'],
  ['team','Team','Initials techs sign in with'],
+ ['tests','Test features','Turn features on for testers'],
  ['signin','Change sign-in on this device','Fix the initials on this device'],
  ['setupqr','Show token setup code','QR the team scans to connect'],
  ['password','Change admin password','Asks for the current one first']];
-const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Rooms and buildings',['rooms','pins','labels']],['Reports and audits',['export','audit','import','storage']],['AV tags',['tags']],['Team and access',['team','signin','setupqr','password']]];
+const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Rooms and buildings',['rooms','pins','labels']],['Reports and audits',['export','audit','import','storage']],['AV tags',['tags']],['Team and access',['team','tests','signin','setupqr','password']]];
 function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nRev=reviewCount(),nAct=actNewCount(),nDmg=S.items.filter(i=>i.avTag&&i.tagDamaged&&!i.retired).length;
  const nUnl=unlistedPairs().length,nPB=pendBlds().length,nOOP=S.items.filter(outOfPlace).length,nLate=(S.res||[]).filter(resLate).length;const badge={subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl+nPB};
  const tile=k=>{const[,t,d]=T[k],n=badge[k]||0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`};
@@ -2126,13 +2142,13 @@ function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nR
  $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
-  else if(k==='labels')openLabels();else if(k==='resv'){closeOv();showTab('res');scrollTo(0,0)}else if(k==='oop')openOOP();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
+  else if(k==='labels')openLabels();else if(k==='tests')openTests();else if(k==='resv'){closeOv();showTab('res');scrollTo(0,0)}else if(k==='oop')openOOP();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',navDone),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}
 $('#adminBtn').onclick=()=>adminGate('Admin dashboard',openAdmin);
 
-openAdmin=wrapNav('openAdmin',openAdmin);openRes=wrapNav('openRes',openRes);openOOP=wrapNav('openOOP',openOOP);openPins=wrapNav('openPins',openPins);openActivity=wrapNav('openActivity',openActivity);openSubs=wrapNav('openSubs',openSubs);openSugs=wrapNav('openSugs',openSugs);openAuditAdmin=wrapNav('openAuditAdmin',openAuditAdmin);openTagSheets=wrapNav('openTagSheets',openTagSheets);openImport=wrapNav('openImport',openImport);openStorage=wrapNav('openStorage',openStorage);openRooms=wrapNav('openRooms',openRooms);openTeam=wrapNav('openTeam',openTeam);openExport=wrapNav('openExport',openExport);openSetupQR=wrapNav('openSetupQR',openSetupQR);openLabels=wrapNav('openLabels',openLabels);openItem=wrapNav('openItem',openItem);
+openAdmin=wrapNav('openAdmin',openAdmin);openTests=wrapNav('openTests',openTests);openRes=wrapNav('openRes',openRes);openOOP=wrapNav('openOOP',openOOP);openPins=wrapNav('openPins',openPins);openActivity=wrapNav('openActivity',openActivity);openSubs=wrapNav('openSubs',openSubs);openSugs=wrapNav('openSugs',openSugs);openAuditAdmin=wrapNav('openAuditAdmin',openAuditAdmin);openTagSheets=wrapNav('openTagSheets',openTagSheets);openImport=wrapNav('openImport',openImport);openStorage=wrapNav('openStorage',openStorage);openRooms=wrapNav('openRooms',openRooms);openTeam=wrapNav('openTeam',openTeam);openExport=wrapNav('openExport',openExport);openSetupQR=wrapNav('openSetupQR',openSetupQR);openLabels=wrapNav('openLabels',openLabels);openItem=wrapNav('openItem',openItem);
 /* ---------- start ---------- */
 function renderAll(){renderInv();renderChecks();fillBlds()}
 renderShots();renderAll();const pendM=location.hash.match(/^#item-([a-z0-9-]+)$/i),pendingScan=pendM&&CHECKS.some(a=>a.id===pendM[1])?pendM[1]:null;showTab('checks');

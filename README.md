@@ -102,9 +102,16 @@ Each day shows counts by person. Tap a person to see everything they did that da
 
 Under the search box is a folding **Filters** panel with **Building**, **Area** (room type, or *Not on the room list*), **Item type**, and **Kind** drop-downs, plus **Needs details**, **Needs attention**, and **Show retired** checkboxes. Kind only appears once an item type is picked and only lists that type's kinds. Every option shows how many items it would give with the other filters applied, and empty options are hidden. The panel title shows how many filters are on ("Filters · 2 on"), and a "Showing 12 of 157 items · Clear filters" line sits above the list. Filters are remembered on each device until cleared.
 
+## Test features
+
+**Test features** is in the admin dashboard under Team and access. It's for features still being tried out. It shows a folding grid with the team's initials across the top and the test features down the left, each with *All* / *None*. Tick a box to turn that feature on for that person. Anyone who isn't ticked doesn't see the feature at all. The ticks are stored in `data/roles.json` under `features`.
+
+Current test features:
+- **Reservations:** the Reservations tab. Off by default until gear is tagged, and on for JM.
+
 ## Reservations
 
-The **Reservations** tab sets gear aside for an event or a loan, so nobody else takes it.
+The **Reservations** tab (a *test feature*, so only people ticked in Test features see it) sets gear aside for an event or a loan, so nobody else takes it.
 
 Everyone can see and work on every reservation, so someone can cover a pickup or return. An **All / Mine** switch at the top filters the list. *Mine* shows reservations you made or picked up, plus any overdue ones. Each device remembers its choice.
 
