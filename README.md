@@ -102,6 +102,10 @@ Each day shows counts by person. Tap a person to see everything they did that da
 
 Under the search box is a folding **Filters** panel with **Building**, **Area** (room type, or *Not on the room list*), **Item type**, and **Kind** drop-downs, plus **Needs details**, **Needs attention**, and **Show retired** checkboxes. Kind only appears once an item type is picked and only lists that type's kinds. Every option shows how many items it would give with the other filters applied, and empty options are hidden. The panel title shows how many filters are on ("Filters · 2 on"), and a "Showing 12 of 157 items · Clear filters" line sits above the list. Filters are remembered on each device until cleared.
 
+## Team names
+
+In Admin → **Team**, each set of initials has a **First name** box, and adding someone asks for initials plus first name. Removing someone takes two taps. Names are stored in `data/roles.json` under `names`. They show in small grey text under the initials in the Assignments and Test features grids and in the coordinator list. The reservation *Reserve for* list reads "JM — Joe", and reservations show "For JM (Joe) · by KL (Kim)".
+
 ## Test features
 
 **Test features** is in the admin dashboard under Team and access. It's for features still being tried out. It shows a folding grid with the team's initials across the top and the test features down the left, each with *All* / *None*. Tick a box to turn that feature on for that person. Anyone who isn't ticked doesn't see the feature at all. The ticks are stored in `data/roles.json` under `features`.
