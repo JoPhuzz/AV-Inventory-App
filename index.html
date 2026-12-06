@@ -2103,7 +2103,7 @@ const ADMIN_TOOLS=[
  ['import','Import from Excel','Bring in old-system gear'],
  ['export','Export to Excel','Download the inventory'],
  ['audit','Yearly audit','Start, finish, finance export'],
- ['rooms','Rooms and buildings','Room names, types, new buildings'],
+ ['rooms','Rooms and buildings list','Add and edit rooms and buildings'],
  ['pins','Building map pins','Mark where each building is'],
  ['storage','Storage','How full the data repo is'],
  ['tags','AV inventory tags','Print, reprint, damaged tags'],
@@ -2112,7 +2112,7 @@ const ADMIN_TOOLS=[
  ['signin','Change sign-in on this device','Fix the initials on this device'],
  ['setupqr','Show token setup code','QR the team scans to connect'],
  ['password','Change admin password','Asks for the current one first']];
-const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Inventory',['rooms','pins','import','export','audit','storage']],['Tags and labels',['tags','labels']],['Team and access',['team','signin','setupqr','password']]];
+const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Rooms and buildings',['rooms','pins','labels']],['Reports and audits',['export','audit','import','storage']],['AV tags',['tags']],['Team and access',['team','signin','setupqr','password']]];
 function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nRev=reviewCount(),nAct=actNewCount(),nDmg=S.items.filter(i=>i.avTag&&i.tagDamaged&&!i.retired).length;
  const nUnl=unlistedPairs().length,nPB=pendBlds().length,nOOP=S.items.filter(outOfPlace).length,nLate=(S.res||[]).filter(resLate).length;const badge={subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl+nPB};
  const tile=k=>{const[,t,d]=T[k],n=badge[k]||0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`};
