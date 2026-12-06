@@ -104,18 +104,18 @@ Under the search box is a folding **Filters** panel with **Building**, **Area** 
 
 ## Team names
 
-In Admin → **Team**, each set of initials has a **First name** box, and adding someone asks for initials plus first name. Removing someone takes two taps. Names are stored in `data/roles.json` under `names`. They show in small grey text under the initials in the Assignments and Test features grids and in the coordinator list. The reservation *Reserve for* list reads "JM — Joe", and reservations show "For JM (Joe) · by KL (Kim)".
+In Admin → **Team**, each set of initials has a **First name** box, and adding someone asks for initials plus first name. Removing someone takes two taps. Names are stored in `data/roles.json` under `names`. They show in small grey text under the initials in the Assignments and Test features grids and in the coordinator list. The reservation *Reserve for* list reads "CD — Casey", and reservations show "For JM (Joe) · by AB (Alex)".
 
 ## Test features
 
 **Test features** is in the admin dashboard under Team and access. It's for features still being tried out. It shows a folding grid with the team's initials across the top and the test features down the left, each with *All* / *None*. Tick a box to turn that feature on for that person. Anyone who isn't ticked doesn't see the feature at all. The ticks are stored in `data/roles.json` under `features`.
 
 Current test features:
-- **Scan a room:** the *Scan a room* button on Inventory, including the count and add features for untagged gear. On for JM.
-- **Scan tag:** the *Scan tag* button on Inventory. On for JM. (Weekly checks' own *Scan items* isn't affected.)
-- **Move some:** the *Move some* button on untagged gear. On for JM.
+- **Scan a room:** the *Scan a room* button on Inventory, including the count and add features for untagged gear.
+- **Scan tag:** the *Scan tag* button on Inventory. (Weekly checks' own *Scan items* isn't affected.)
+- **Move some:** the *Move some* button on untagged gear.
 - **Reservations:** the Reservations tab. Off by default until gear is tagged.
-- **Assignments:** on for JM.
+- **Assignments:**
   - **The tile:** an *Assignments* tile in Team and access with two folding grids, techs across the top. *Weekly checks* lists check groups, and ▸ opens a group to assign single checks. *Areas* lists buildings, and ▸ opens a building to assign single rooms. Ticking a group or building covers everything in it, so the rows inside show as ticked and locked. Assignments stay until changed, and are stored in `data/roles.json` under `assign`.
   - **Mine views:** an **All / Mine** switch on Weekly checks shows "Mine: 5 of 8 checked this week", plus how many checks aren't assigned to anyone. **My areas** in Inventory filters shows items in your assigned buildings or rooms.
   - **Progress bars:** weekly groups show the share checked this week. Inventory buildings and rooms (By location) show the share of items scanned with *Scan a room* in the last 30 days, plus who's assigned. In Audit, your rooms are listed first with ★, and the room list shows a bar for each room.
@@ -126,7 +126,7 @@ The **Reservations** tab (a *test feature*, so only people ticked in Test featur
 
 Everyone can see and work on every reservation, so someone can cover a pickup or return. An **All / Mine** switch at the top filters the list. *Mine* shows reservations you made or picked up, plus any overdue ones. Each device remembers its choice.
 
-**Event coordinators.** In Admin → Team, tick **Event coordinators**; it's stored in `data/roles.json`. When a coordinator is signed in, or the admin tools are unlocked on that phone, the reservation form adds **Reserve for** with the team's initials, so they can build a reservation for a tech. The tech sees it under *Mine* with a **For you** flag, a "KL reserved this gear for you" note on the reservation, and a count on the Reservations tab. Everyone else sees "For JM · by KL". Weekly checks and item flags name the assigned tech. Sign-in is initials only, so this keeps the field out of everyone else's way rather than locking it.
+**Event coordinators.** In Admin → Team, tick **Event coordinators**; it's stored in `data/roles.json`. When a coordinator is signed in, or the admin tools are unlocked on that phone, the reservation form adds **Reserve for** with the team's initials, so they can build a reservation for a tech. The tech sees it under *Mine* with a **For you** flag, a "AB reserved this gear for you" note on the reservation, and a count on the Reservations tab. Everyone else sees "For CD · by AB". Weekly checks and item flags name the assigned tech. Sign-in is initials only, so this keeps the field out of everyone else's way rather than locking it.
 
 - **New reservation** asks for:
   - the **6-digit reservation #** (required, and unique among open reservations);
@@ -144,7 +144,7 @@ Everyone can see and work on every reservation, so someone can cover a pickup or
   - Items show *Reserved #123456*, *Out #123456* or *Overdue #123456*, plus a *Reservation* row on their page.
   - *Nearest to me* treats reserved gear as unavailable.
   - *Scan a room* adds a "don't use it for anything else" note when reserved gear is scanned.
-- **Weekly checks:** a weekly item on an open reservation shows "Reserved for #123456 · Grand Rounds · JM · due …" on its row, in red when overdue. **Mark out on this reservation** fills in Not home in one tap:
+- **Weekly checks:** a weekly item on an open reservation shows "Reserved for #123456 · Grand Rounds · CD · due …" on its row, in red when overdue. **Mark out on this reservation** fills in Not home in one tap:
   - *Staged for an event*, with the staging spot, while reserved;
   - *Currently in use*, with the event location, once picked up;
   - *Rented to client* for loans.
@@ -173,7 +173,7 @@ Everyone can see and work on every reservation, so someone can cover a pickup or
 
 ## Untagged gear (lavs, cables, clips)
 
-Untagged gear is tracked by **how many are where**, not which one. It's logged as a counted item with a quantity, like "Shure WL185 lav ×6 · Elliman storage".
+Untagged gear is tracked by **how many are where**, not which one. It's logged as a counted item with a quantity, like "Shure WL185 lav ×6 · the storage room".
 
 - **Move some** on a counted item's page: enter how many, then the building and room they're going to.
   - **Just borrowing** is ticked by default. The moved ones stay linked to where they came from and show as *Out of place* until they're moved back. Moving them back merges them into the original record.
@@ -183,7 +183,7 @@ Untagged gear is tracked by **how many are where**, not which one. It's logged a
 - **Add untagged gear here** in *Scan a room*: once the room code is scanned, search (e.g. "lav"), tap the item and enter how many are here. It does the same as *Move some*, but from the room's side. Gear whose home is this room is listed first ("belongs here") and merges back in. Gear from anywhere else gets the *Just borrowing* box, ticked by default. New untagged gear is still logged on the Input tab, with Serial # N/A and Can't be tagged ticked, plus a quantity.
 - **Admins** see "N counts changed" under *Needs attention*. **OK** keeps the new count, and **Undo** restores the old one.
 - **Tip:** for gear that travels together, put an AV tag on the pouch or bin and log it as a kit with counted contents. Scanning the bin then moves everything in it.
-- **In reservations:** **Add untagged gear** on a reservation. Pick the counted item, then say how many (e.g. 3 × lav from Elliman). The count isn't split off. The item shows "3 reserved", and other reservations at the same time see how many are still free (with *Add anyway*). When the gear comes back, enter how many returned or tap *All 3*. Any missing ones are taken off the item's count and listed under the admin's *Count changes* as "reservation #777777: 1 not returned". If all of a counted item is reserved, *Nearest to me* treats it as unavailable.
+- **In reservations:** **Add untagged gear** on a reservation. Pick the counted item, then say how many (e.g. 3 × lav from storage). The count isn't split off. The item shows "3 reserved", and other reservations at the same time see how many are still free (with *Add anyway*). When the gear comes back, enter how many returned or tap *All 3*. Any missing ones are taken off the item's count and listed under the admin's *Count changes* as "reservation #777777: 1 not returned". If all of a counted item is reserved, *Nearest to me* treats it as unavailable.
 
 ## Nearest to me
 
@@ -226,3 +226,10 @@ Ideas parked for later, not built yet:
 - **Separate photo repo.** New photos go to their own private repo (e.g. *AV-Inventory-Photos*). When it nears 1 GB, an admin starts the next one from the Admin dashboard, and each photo remembers which repo it's in. The access token needs those repos added on GitHub.
 - **Yearly archive.** Once a year, an admin moves the weekly checks log and finished audits into a yearly archive repo (e.g. *AV-Inventory-Archive-2026*), so the live repo stays small and old records are kept.
 - **Compare table.** A *Compare* view with item types (and kinds) down the side, buildings across the top, and item counts in each cell. Optionally switch the columns to areas (room types) instead of buildings. It answers "what does ED2N have that NAC doesn't?" at a glance, helps with yearly reviews and planning moves, respects the current filters (e.g. only Needs attention), and exports to Excel. Chosen over multi-select building/area filters, which are clumsy on phones. If grouping buildings comes up (e.g. north vs south campus), tag each building with a zone once rather than ticking several buildings every time.
+
+## Development
+
+- **Version:** `APP_VERSION` near the top of the script in `index.html`. Change it on every release (we use `YYYYMMDD.HHMM`). Phones on an older version show **"A newer version of the app is ready · Update now"**. They check when the app opens, when it comes back to the front, and every 30 minutes. Unsent weekly checks are kept on the phone through an update.
+- **Tests:** `tests/` holds automated checks that load `index.html` in jsdom and click through the app. Run them with `cd tests && npm install && npm test`, or `node run.js wk res` to run only some. All data in the tests is made up, and nothing in them talks to GitHub.
+- **What's public:** this repo holds only the app code, icons, this README and the tests. All inventory data, photos, the team list, the admin password hash and the access token live in the private data repo, or only on each phone.
+

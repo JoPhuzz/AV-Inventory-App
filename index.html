@@ -78,6 +78,8 @@ html,body{overflow-x:clip}.panel{min-width:0}
 .mvroom{background:var(--accent,#2563eb);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.3;margin-bottom:10px}.mvroom b{font-size:20px}.mvroom small{display:block;opacity:.85;margin-top:2px}.mvroom.none{background:#b45309}
 .mvmsg{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--line);font-size:15px}.mvmsg.ok{background:#dcfce7;color:#14532d}.mvmsg.warn{background:#fef3c7;color:#78350f}.mvact{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .thn{display:block;font-size:11px;font-weight:400;color:var(--mute);line-height:1.2}.tmlist{display:grid;gap:6px;margin:8px 0}.tmrow{display:flex;gap:8px;align-items:center}.tmrow b{width:40px;flex:none}.tmrow .t{flex:1;min-width:0;min-height:38px}
+.rorow{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:14px}.rorow span{width:110px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rorow small{color:var(--mute)}
+.updbar{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#111827;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px #0006;font-size:15px}.updbar span{flex:1;min-width:160px}.updbar .link{color:#cbd5e1}
 .pbar{display:inline-block;vertical-align:middle;width:56px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:0 4px 0 6px}.pbar i{display:block;height:100%;background:#16a34a}.pbt{font-size:12px;color:var(--mute);font-weight:500}.asg-g th.tff b{font-size:14px}
 .tfwrap{overflow-x:auto;margin:6px 0 8px;-webkit-overflow-scrolling:touch}.tfgrid{border-collapse:collapse;font-size:14px}.tfgrid th,.tfgrid td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:center;min-width:40px}.tfgrid thead th{font-weight:700;position:sticky;top:0;background:var(--card)}.tfgrid .tff{position:sticky;left:0;background:var(--card);text-align:left;min-width:150px;max-width:190px;z-index:1;padding-right:10px}.tfgrid .tff small{display:block;font-weight:400;color:var(--mute);font-size:12px;line-height:1.3}.tfgrid .tff span{display:block;font-weight:400;font-size:12px;margin-top:2px}.tfgrid input{width:22px;height:22px}
 .nearbox{padding:0 0 4px;border-bottom:1px solid var(--line);margin-bottom:10px}.nearbox>summary{list-style:none;cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px}.nearbox>summary::-webkit-details-marker{display:none}.nearbox>summary::before{content:'▸';width:12px;color:var(--mute)}.nearbox[open]>summary::before{content:'▾'}.nearbox[open]{padding-bottom:10px}.nearbox.on #nrSum{color:var(--accent,#2563eb)}.nearhd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:14px 0 4px;font-weight:700;font-size:15px}.nearhd small{font-weight:400;color:var(--mute)}.nearhd .nl{background:var(--accent,#2563eb);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}.nearhd .nl.far{background:var(--line);color:inherit}.nearhd .nl.no{background:#b91c1c}
@@ -397,6 +399,8 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
+/* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
+const APP_VERSION='20261206.1628';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -731,6 +735,14 @@ function openSetupQR(){const b=openOv('Show token setup code',`<p class="note" s
   let left=120;const tick=()=>{const el=$('#sqLeft');if(!el)return;el.textContent=`Hides itself in ${left}s`;if(left--<=0){closeOv();toast('Setup code hidden');return}CAM.t2=setTimeout(tick,1000)};tick();
   $('#sqHide',b).onclick=()=>{clearTimeout(CAM.t2);closeOv()}}}
 $('#ghBtn').onclick=openSettings;$('#refreshBtn').onclick=loadGitHub;
+/* Update banner: checks the published page for a newer APP_VERSION (on load, when the app comes back to the front, and every 30 minutes). */
+let UPD_SEEN='';async function checkUpdate(){if(!/^https?:/.test(location.protocol)||/claude\.ai|claudeusercontent/.test(location.host))return;try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VERSION='([^']+)'/);if(!m||m[1]===APP_VERSION||m[1]===UPD_SEEN)return;UPD_SEEN=m[1];
+ let b=$('#updBar');if(!b){b=document.createElement('div');b.id='updBar';b.className='updbar';b.setAttribute('role','status');document.body.appendChild(b)}
+ b.innerHTML=`<span>A newer version of the app is ready.</span><button type="button" class="btn" id="updGo">Update now</button><button type="button" class="link" id="updNo" aria-label="Later">Later</button>`;
+ $('#updGo').onclick=()=>{const pending=CHECKS.some(a=>cs[a.id]&&cs[a.id].ini&&cs[a.id].state);if(pending&&!$('#updGo').dataset.sure){$('#updGo').dataset.sure=1;$('#updGo').textContent='Update anyway';b.querySelector('span').textContent='Your unsent weekly checks are saved on this phone and will still be here after updating.';return}location.replace(location.pathname+'?u='+Date.now()+location.hash)};
+ $('#updNo').onclick=()=>b.remove()}catch(e){}}
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='rollD')ls.set('avinv.rollOpen',e.target.open)},true);
+window.checkUpdate=checkUpdate;setTimeout(checkUpdate,5000);setInterval(checkUpdate,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 
 /* ---------- inventory log ---------- */
 const fBk=it=>it.building?okBld(it.building)||it.building:'';
@@ -1564,6 +1576,12 @@ function openAssign(){const T=TEAM.slice(),A=ASG(),hd=`<thead><tr><th class="tff
  $$('[data-as]',b).forEach(x=>x.onchange=async()=>{const sec=x.dataset.as,k=x.dataset.ak,t=x.dataset.ai,cur=new Set((ASG()[sec][k]||[]));x.checked?cur.add(t):cur.delete(t);
   const na={...ASG(),[sec]:{...ASG()[sec],[k]:[...cur].sort()}};if(!na[sec][k].length)delete na[sec][k];const nr={...ROLES,assign:na};
   try{await store().setRoles(nr);ROLES=nr;toast(`${t} ${x.checked?'assigned to':'taken off'} ${k.replace(/^[a-z]:/,'').replace('|',' ')}`);applyFeatures();openAssign()}catch(e){toast(errMsg(e));x.checked=!x.checked}})}
+/* Tagging progress: how much of the inventory is tagged and filled in, overall and by building. */
+function rolloutHTML(){const A=S.items.filter(i=>!i.retired&&!i.kitId),tg=A.filter(i=>!isCounted(i)&&!i.noAvTag),done=tg.filter(i=>i.avTag),nd=A.filter(i=>i.needsDetails).length,cnt=A.filter(isCounted).length,st=ls.get('avinv.rollOpen',true);
+ if(!A.length)return'';const byB=new Map();tg.forEach(i=>{const B=okBld(i.building)||i.building||'No building';if(!byB.has(B))byB.set(B,[0,0]);const x=byB.get(B);x[1]++;if(i.avTag)x[0]++});const ord=okBlds();
+ const rows=[...byB.entries()].sort((a,b)=>{const x=ord.indexOf(a[0]),y=ord.indexOf(b[0]);return((x<0?999:x)-(y<0?999:y))||cmp(a[0],b[0])}).map(([B,[d,n]])=>`<div class="rorow"><span>${h(B)}</span>${pbar(d,n)}<small>${d} of ${n}</small></div>`).join('');
+ return`<details class="rsub" id="rollD" ${st?'open':''} style="margin-bottom:12px"><summary>Tagging progress <span class="cntb" style="background:var(--line);color:inherit">${tg.length?Math.round(done.length/tg.length*100):0}%</span></summary>
+  <p style="margin:6px 0"><b>${done.length} of ${tg.length}</b> taggable items have an AV tag ${pbar(done.length,tg.length)}</p><p class="note" style="margin:0 0 6px">${nd} still need details · ${cnt} untagged gear record${cnt===1?'':'s'} (lavs, cables…) counted instead of tagged</p>${rows}</details>`}
 function openTests(){const T=TEAM.slice(),F=ROLES.features||{};
  const b=openOv('Test features',`<p class="note" style="margin-top:0">Features we're still testing. Tick who can use each one. Everyone else won't see it. Changes apply on the next sign-in or refresh, or straight away on this phone.</p>
  ${T.length?`<details class="rsub" id="tfD" open><summary>Who can use what <span class="cntb" style="background:var(--line);color:inherit">${FEATURES.length}</span></summary>
@@ -2242,6 +2260,7 @@ function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nR
  const tile=k=>{const[,t,d]=T[k],n=badge[k]||0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`};
  const att=[nRev?['subs',`${nRev} Other item${nRev===1?'':'s'} to sort`]:null,nDmg?['tags',`${nDmg} damaged tag${nDmg===1?'':'s'} to reprint`]:null,nPB?['rooms',`${nPB} new building${nPB===1?'':'s'} to review`]:null,nUnl?['rooms',`${nUnl} unlisted room${nUnl===1?'':'s'} to add`]:null,nLate?['resv',`${nLate} reservation${nLate===1?'':'s'} overdue`]:null,nOOP?['oop',`${nOOP} item${nOOP===1?'':'s'} out of place`]:null,nCD?['counts',`${nCD} count${nCD===1?'':'s'} changed`]:null,nAct?['activity',`${nAct} new in Activity`]:null].filter(Boolean);
  const b=openOv('Admin dashboard',`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><span class="note" style="margin:0">Unlocked for 15 minutes</span><button type="button" class="btn ghost" data-adm="lock" style="min-height:36px;padding:6px 12px">Lock now</button></div>
+ ${rolloutHTML()}
  <div id="admAtt">${att.length?`<h4 class="admh">Needs attention</h4><div class="admatt">${att.map(([k,l])=>`<button type="button" class="attc" data-adm="${k}">${h(l)}</button>`).join('')}</div>`:''}</div>
  ${ADMIN_GROUPS.map(([g,ks])=>`<h4 class="admh">${g}</h4><div class="adm">${ks.filter(k=>k!=="assign"||feat("assign")).map(tile).join("")}</div>`).join("")}
  <p class="note" style="margin-top:14px">Deleting an item is on that item's page, after retiring it. Every edit shows in the item's history.</p>`);
