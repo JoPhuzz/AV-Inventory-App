@@ -168,6 +168,19 @@ Everyone can see and work on every reservation, so someone can cover a pickup or
 - **Saving:** scans are saved in batches every couple of seconds, and when the room is finished or the screen is closed.
 - **No camera?** *Enter by hand* lets you pick the room and type tag numbers.
 
+## Untagged gear (lavs, cables, clips)
+
+Untagged gear is tracked by **how many are where**, not which one. It's logged as a counted item with a quantity, like "Shure WL185 lav ×6 · Ellison storage".
+
+- **Move some** on a counted item's page: enter how many, then the building and room they're going to.
+  - **Just borrowing** is ticked by default. The moved ones stay linked to where they came from and show as *Out of place* until they're moved back. Moving them back merges them into the original record.
+  - Untick it if they live in the new place now.
+  - A matching record already in that room (same type, kind, make, model, length and home) gets the quantity added to it. Otherwise the record splits in two. Both sides get a history note. A record that's fully merged away is retired as *Merged*.
+- **Count untagged gear** in *Scan a room*: once the room code is scanned, it lists the untagged gear expected in that room. For each item, use −/+, type a number, or tap ✓ for "matches". Matching counts update *Last scanned*. A different count updates the quantity, adds a history note, and flags the item *Count 12→10*.
+- **Admins** see "N counts changed" under *Needs attention*. **OK** keeps the new count, and **Undo** restores the old one.
+- **Tip:** for gear that travels together, put an AV tag on the pouch or bin and log it as a kit with counted contents. Scanning the bin then moves everything in it.
+- **Still to do:** adding quantities to Reservations ("3 × lav from Ellison"), with a returned count when it comes back.
+
 ## Nearest to me
 
 The top of the Inventory *Filters* panel has a folding **Nearest to me** section (closed until you need it) with **I'm in** (building) and **Room**. While it's on, its title shows where you are, e.g. "Nearest to me · AHSB P12-2201". Room can be left as "Somewhere in AHSB". With a building set, the list stops folding and becomes one list, closest first. The results are grouped by location, and each group is labelled *Same room*, *Same floor*, *2 floors up/down*, *Same building*, or *Other building*. Combine it with Item type and Kind (e.g. T.V.) to find the nearest one.
