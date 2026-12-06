@@ -1380,6 +1380,22 @@ function mvCount(){if(!MV.b){mvSay('Scan the room code first.','warn');return}co
  const go=$('#mvCntGo',e);if(go)go.onclick=()=>{let same=0,diff=0;$$('[data-cn]',e).forEach(i=>{if(i.value==='')return;const it=S.items.find(z=>z.id===i.dataset.cn),f=Math.max(0,Math.floor(+i.value)),x=+it.qty||1;
    if(f===x){mvQueue(mvSeen(it,{},[]));same++}else{mvQueue(mvSeen(it,{qty:f,countDiff:{at:Date.now(),by:ME,exp:x,found:f,b:MV.b,r:MV.r}},[{f:'Quantity',from:String(x),to:String(f),note:'Counted in room scan: expected '+x+', found '+f}]));diff++}});
   MV.until=Date.now()+MV_TTL;e.hidden=true;mvSay(`Counts saved: ${same} matched${diff?`, <b>${diff} different</b> (sent to an admin)`:''}.`,diff?'warn':'ok');mvBar()}}
+/* Scan a room: bring untagged gear that turned up here onto this room (Move some, from the room's side). */
+function mvAdd(){if(!MV.b||Date.now()>MV.until){mvBar();mvSay('Scan the room code first.','warn');return}const e=$('#mvCnt');if(!e)return;e.hidden=false;MV.until=Date.now()+MV_TTL;
+ e.innerHTML=`<b>Add untagged gear to ${h(rmL(MV.b,MV.r))}</b><p class="note" style="margin:2px 0 8px">Search for what you've got, e.g. “lav” or “XLR 25”.</p><input class="t" id="mvAQ" type="search" placeholder="Search untagged gear" autocomplete="off"><div id="mvAL" style="margin-top:6px"></div>`;
+ const list=()=>{const toks=norm($('#mvAQ').value).split(' ').filter(Boolean),L=S.items.filter(i=>!i.retired&&isCounted(i)&&!i.kitId&&!sameLoc(i.building,i.room,MV.b,MV.r)).filter(i=>{const hay=norm([i.type,i.subtype,i.make,i.model,lenStr(i),i.description,locL(i)].join(' '));return toks.every(t=>hay.includes(t))}).sort((a,b)=>(sameLoc(homeB(b),homeR(b),MV.b,MV.r)-sameLoc(homeB(a),homeR(a),MV.b,MV.r))||cmp(nm(a),nm(b))).slice(0,12);
+  $('#mvAL').innerHTML=L.length?L.map(i=>`<button type="button" class="item" data-mva="${h(i.id)}" style="width:100%"><span class="mm">${h(nm(i))}${lenStr(i)?' · '+h(lenStr(i)):''}<small>${+i.qty||1} in ${h(locL(i))}${sameLoc(homeB(i),homeR(i),MV.b,MV.r)?' · belongs here':''}</small></span></button>`).join(''):`<p class="note">${toks.length?'Nothing matches.':'No untagged gear outside this room.'} New untagged gear is logged on the Input tab.</p>`;
+  $$('[data-mva]',e).forEach(x=>x.onclick=()=>pick(S.items.find(i=>i.id===x.dataset.mva)))};
+ const pick=it=>{const q=+it.qty||1,home=sameLoc(homeB(it),homeR(it),MV.b,MV.r);MV.until=Date.now()+MV_TTL;
+  e.innerHTML=`<b>${h(nm(it))}</b><p class="note" style="margin:2px 0 8px">${q} logged in ${h(locL(it))}${home?'. This room is their home, so they will merge back in.':''}</p>
+   <label class="f">How many are here<input class="t" id="mvAN" type="number" inputmode="numeric" min="1" max="${q}" value="${q===1?1:''}" placeholder="1 to ${q}"></label>
+   ${home?'':`<label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="mvAK" checked style="width:22px;height:22px;flex:none"> <span>Just borrowing. They still belong in <b>${h(homeL(it))}</b> and show as <i>Out of place</i>.</span></label>`}
+   <p class="note" id="mvAM" role="alert" style="color:var(--red);font-weight:600"></p><div class="actions"><button type="button" class="btn ghost" id="mvANo">Back</button><button type="button" class="btn" id="mvAGo">Add here</button></div>`;
+  $('#mvAN').focus();$('#mvANo').onclick=()=>mvAdd();
+  $('#mvAGo').onclick=()=>{const n=Math.floor(+$('#mvAN').value);if(!(n>=1&&n<=q)){$('#mvAM').textContent=`Enter 1 to ${q}.`;return}
+   const R2=findRoom(MV.b,MV.r);splitMove(it,n,MV.b,R2?R2.num:MV.r,home?false:!!($('#mvAK')&&$('#mvAK').checked),'room scan').forEach(mvQueue);MV.n+=n;MV.miss=0;MV.until=Date.now()+MV_TTL;buzz();
+   e.hidden=true;mvSay(`Added <b>${n} × ${h(nm(it))}</b> to this room.`,'ok');mvBar()}};
+ $('#mvAQ').addEventListener('input',list);list();setTimeout(()=>{try{$('#mvAQ').focus()}catch(x){}},0)}
 function openCounts(){const L=S.items.filter(i=>i.countDiff&&!i.retired).sort((a,b)=>b.countDiff.at-a.countDiff.at);
  const b=openOv('Count changes',`<p class="note" style="margin-top:0">Counts of untagged gear that didn't match during a room scan. The new count is already saved. <b>OK</b> clears it from this list. <b>Undo</b> puts the old count back.</p>${L.length?L.map(it=>{const c=it.countDiff;return`<div class="ar" style="flex-wrap:wrap"><span class="grow" style="min-width:200px"><button type="button" class="link" data-open="${h(it.id)}"><b>${h(nm(it))}</b></button><small>${h(locL(it))} · ${c.res?'reservation #'+h(c.res)+': '+(c.exp-c.found)+' not returned':'expected '+c.exp+', found <b>'+c.found+'</b>'} · ${h(tWho(c.by))} · ${h(fmtDT(c.at))}</small></span><span class="mb"><button type="button" class="mbt" data-cack="${h(it.id)}">OK</button><button type="button" class="mbt" data-cun="${h(it.id)}">Undo</button></span></div>`}).join(''):'<p class="note">No count changes to review.</p>'}`);
  $$('[data-open]',b).forEach(x=>x.onclick=()=>openItem(x.dataset.open));
@@ -1390,7 +1406,7 @@ function openCounts(){const L=S.items.filter(i=>i.countDiff&&!i.retired).sort((a
 const MV_TTL=3*60e3,MV={b:'',r:'',until:0,miss:0,busy:false,q:new Map(),t:0,n:0};
 const roomFromKey=k=>{const R=(S.rooms||[]).find(r=>slug((okBld(r.bld)||r.bld)+' '+r.num)===k);return R?{b:okBld(R.bld)||R.bld,r:R.num}:null};
 const mvHere=()=>MV.b?MV.b+' · '+rmL(MV.b,MV.r):'';
-function mvQueue(rec){MV.q.set(rec.id,rec);const i=S.items.findIndex(x=>x.id===rec.id);if(i>=0)S.items[i]=rec;clearTimeout(MV.t);MV.t=setTimeout(mvFlush,1500)}
+function mvQueue(rec){MV.q.set(rec.id,rec);const i=S.items.findIndex(x=>x.id===rec.id);if(i>=0)S.items[i]=rec;else S.items.push(rec);clearTimeout(MV.t);MV.t=setTimeout(mvFlush,1500)}
 async function mvFlush(){clearTimeout(MV.t);if(!MV.q.size)return true;const recs=[...MV.q.values()];MV.q.clear();const ok=await saveRecs(recs,`Room scan ${mvHere()||''}: ${recs.length} item${recs.length===1?'':'s'}`);if(!ok)recs.forEach(r=>MV.q.set(r.id,r));return ok}
 function mvSay(html,cls){const e=$('#mvMsg');if(e){e.className='mvmsg '+(cls||'');e.innerHTML=html}}
 function mvBar(){const e=$('#mvRoom');if(!e)return;const left=MV.until-Date.now();
@@ -1421,8 +1437,8 @@ async function openMove(){if(S.mode==='github'&&!G.cfg){toast('Enter the access 
   <div class="mvmsg" id="mvMsg" role="status">Scan the room code inside the door, then scan the AV tag on each item.</div>
   <details class="rsub" style="margin-top:10px"><summary>No camera? Enter by hand</summary><div class="grid" style="margin-top:6px"><label class="f">Room<select class="t" id="mvRm"><option value="">Pick the room you're in…</option>${rooms.map(r=>`<option value="${h(r.key)}">${h(r.bld)} · ${h(r.name)}</option>`).join('')}</select></label><form id="mvTF" class="f"><label class="f">AV tag number<input class="t" id="mvTN" inputmode="numeric" autocomplete="off" placeholder="e.g. 000123"></label></form></div></details>
   <div class="kitbox" id="mvCnt" hidden></div>
-  <div class="actions"><button type="button" class="btn ghost" id="mvCntB">Count untagged gear</button><button type="button" class="btn" id="mvDone">Done with this room</button></div>`);
- $('#mvCntB',b).onclick=()=>mvCount();
+  <div class="actions"><button type="button" class="btn ghost" id="mvAddB">Add untagged gear here</button><button type="button" class="btn ghost" id="mvCntB">Count untagged gear</button><button type="button" class="btn" id="mvDone">Done with this room</button></div>`);
+ $('#mvCntB',b).onclick=()=>mvCount();$('#mvAddB',b).onclick=()=>mvAdd();
  const tick=setInterval(()=>{if(!$('#mvRoom')){clearInterval(tick);return}mvBar()},1000);
  const done=async()=>{clearInterval(tick);stopScan();const n=MV.n,ok=await mvFlush();if(ok&&n)toast(`${n} item${n===1?'':'s'} scanned in ${mvHere()||'the room'}`);MV.b='';MV.r=''};
  $('#mvDone',b).onclick=async()=>{await done();closeOv()};
