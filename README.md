@@ -111,6 +111,9 @@ In Admin → **Team**, each set of initials has a **First name** box, and adding
 **Test features** is in the admin dashboard under Team and access. It's for features still being tried out. It shows a folding grid with the team's initials across the top and the test features down the left, each with *All* / *None*. Tick a box to turn that feature on for that person. Anyone who isn't ticked doesn't see the feature at all. The ticks are stored in `data/roles.json` under `features`.
 
 Current test features:
+- **Scan a room:** the *Scan a room* button on Inventory, including the count and add features for untagged gear. On for JM.
+- **Scan tag:** the *Scan tag* button on Inventory. On for JM. (Weekly checks' own *Scan items* isn't affected.)
+- **Move some:** the *Move some* button on untagged gear. On for JM.
 - **Reservations:** the Reservations tab. Off by default until gear is tagged.
 - **Assignments:** on for JM.
   - **The tile:** an *Assignments* tile in Team and access with two folding grids, techs across the top. *Weekly checks* lists check groups, and ▸ opens a group to assign single checks. *Areas* lists buildings, and ▸ opens a building to assign single rooms. Ticking a group or building covers everything in it, so the rows inside show as ticked and locked. Assignments stay until changed, and are stored in `data/roles.json` under `assign`.
