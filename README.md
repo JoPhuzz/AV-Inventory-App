@@ -107,7 +107,7 @@ Under the search box is a folding **Filters** panel with **Building**, **Area** 
 **Test features** is in the admin dashboard under Team and access. It's for features still being tried out. It shows a folding grid with the team's initials across the top and the test features down the left, each with *All* / *None*. Tick a box to turn that feature on for that person. Anyone who isn't ticked doesn't see the feature at all. The ticks are stored in `data/roles.json` under `features`.
 
 Current test features:
-- **Reservations:** the Reservations tab. Off by default until gear is tagged, and on for JM.
+- **Reservations:** the Reservations tab. Off by default until gear is tagged.
 - **Assignments:** on for JM.
   - **The tile:** an *Assignments* tile in Team and access with two folding grids, techs across the top. *Weekly checks* lists check groups, and ▸ opens a group to assign single checks. *Areas* lists buildings, and ▸ opens a building to assign single rooms. Ticking a group or building covers everything in it, so the rows inside show as ticked and locked. Assignments stay until changed, and are stored in `data/roles.json` under `assign`.
   - **Mine views:** an **All / Mine** switch on Weekly checks shows "Mine: 5 of 8 checked this week", plus how many checks aren't assigned to anyone. **My areas** in Inventory filters shows items in your assigned buildings or rooms.
