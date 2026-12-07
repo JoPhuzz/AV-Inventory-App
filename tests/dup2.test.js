@@ -27,7 +27,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  await logRemote();T('asks',$('#ovTitle').textContent==='Already logged here?'&&/logged by JM/.test($('#ovBody').textContent));
  $('#dsSame').click();await wait(500);T('same -> seen, no new',inv().filter(i=>i.model==='R1').length===1&&g('RM').seen&&/No duplicate/.test($('#toast').textContent));
  await logRemote();$('#dsCount').click();await wait(500);T('count -> 2',inv().filter(i=>i.model==='R1').length===1&&g('RM').qty===2);
- await logRemote();T('asks again',!!$('#dsSep'));$('#dsSep').click();await wait(900);T('separate -> new',inv().filter(i=>i.model==='R1'&&!i.retired).length===2);
+ await logRemote();T('counted -> count screen',$('#ovTitle').textContent==='Already counted here'&&!!$('#dcAdd'));$('#dcAdd').click();await wait(900);T('add -> 3, still one line',inv().filter(i=>i.model==='R1'&&!i.retired).length===1&&g('RM').qty===3);
  // counted: lav qty 6 in 2008
  $('[data-tab=input]').click();await wait(10);set('#fType','Microphone','change');await wait(10);set('#fSub','Lav - 4 pin (TA4F)','change');set('#fMake','Shure');set('#fModel','WL185');const na=$('#fNA');if(!na.checked)na.click();const nt=$('#fNoAV');if(nt&&!nt.checked)nt.click();set('#fBld','AHSB','change');set('#fRoom','2008');set('#fQty','4');set('#fCond',$('#fCond').options[1].value,'change');pic('front');pic('back');sub('#itemForm');await wait(100);
  T('count screen',$('#ovTitle').textContent==='Already counted here');$('#dcAdd').click();await wait(500);T('add -> 10',g('LV').qty===10);process.exit(0)})();
