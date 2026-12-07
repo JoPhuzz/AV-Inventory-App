@@ -28,12 +28,12 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  $('[data-tab=input]').click();await wait(10);
  $('#tyQ').value='dongle';$('#tyQ').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(50);T('search finds Adapter',/Adapter/.test($('#tyR').textContent.slice(0,40)));
  sel('#fType','Adapter');await wait(10);T('widget shown, kind hidden',!$('#adWrap').hidden&&$('#subWrap').hidden);
- sel('#adFrom','USB-C / Thunderbolt');sel('#adTo','HDMI');T('name',/USB-C to HDMI adapter/.test($('#adName').textContent));
+ sel('#adFrom','USB-C / Thunderbolt');sel('#adTo','HDMI');T('name',/USB-C M to HDMI F adapter/.test($('#adName').textContent));
  if(!$('#fMakeNA').checked)$('#fMakeNA').click();if(!$('#fModelNA').checked)$('#fModelNA').click();if(!$('#fNA').checked)$('#fNA').click();
  if(!$('#fNoAV').checked)$('#fNoAV').click();set('#fNoAVWhy','Too small');await wait(10);set('#fQty','5');
  set('#fBld','AHSB','change');set('#fRoom','2008');sel('#fCond','Good');await wait(20);
  for(const k of $$('#shots input[data-slot]').map(i=>i.dataset.slot)){pic(k);await wait(30)}
- sub('#itemForm');await wait(1200);let a=inv().find(i=>i.type==='Adapter');T('saved',a&&a.subtype==='USB-C to HDMI'&&a.qty===5&&a.adFrom==='USB-C / Thunderbolt');if(!a)console.log($('#toast').textContent);
+ sub('#itemForm');await wait(1200);let a=inv().find(i=>i.type==='Adapter');T('saved',a&&a.subtype==='USB-C M to HDMI F'&&a.qty===5&&a.adFrom==='USB-C / Thunderbolt');if(!a)console.log($('#toast').textContent);
  // hub
  sel('#fType','Adapter');await wait(10);sel('#adFrom','USB-C / Thunderbolt');sel('#adTo','Multiport hub');T('outs shown',!$('#adOutW').hidden);
  const o=(k,v)=>{const i=$(`#adOuts [data-out="${k}"]`);i.value=v;i.dispatchEvent(new w.Event('input',{bubbles:true}))};o('HDMI','1');o('USB-A','2');o('Ethernet','1');
@@ -41,5 +41,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  // same 5 again -> flag
  sel('#fType','Adapter');await wait(10);sel('#adTo','HDMI');set('#fBld','AHSB','change');set('#fRoom','2008');await wait(400);T('dup flag',!$('#dupMsg').hidden);
  // edit restores
- $('[data-tab=inventory]').click();await wait(20);const b=$(`.item[data-id=${a.id}]`);T('list name',/USB-C to HDMI adapter/.test(b.textContent));b.click();await wait(20);$('#itEdit').click();await wait(50);T('edit fills ends',$('#adFrom').value==='USB-C / Thunderbolt'&&$('#adTo').value==='HDMI');
+ $('[data-tab=inventory]').click();await wait(20);const b=$(`.item[data-id=${a.id}]`);T('list name',/USB-C M to HDMI F adapter/.test(b.textContent));b.click();await wait(20);$('#itEdit').click();await wait(50);T('edit fills ends',$('#adFrom').value==='USB-C / Thunderbolt'&&$('#adTo').value==='HDMI');
+ $('#cancelEdit').click();await wait(10);sel('#fType','Adapter');await wait(10);sel('#adFrom','XLR');sel('#adFromG','F');sel('#adTo','XLR');sel('#adToG','F');T('coupler name',/XLR F to XLR F adapter/.test($('#adName').textContent));
+ sel('#fType','Audio Accessory');await wait(10);T('old list gone',![...$('#fSub').options].some(o=>/XLR Adapter/.test(o.value)));
  process.exit(0)})();
