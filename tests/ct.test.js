@@ -37,7 +37,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  open(s1.id);$('#itDup').click();T('copied form',$('#fModel').value==='C1'&&$('#fAV').value===''&&$('#saveBtn').textContent==='Save item');pic('front');pic('back');pic('itemtag');set('#fAV','32');sub('#itemForm');await wait(600);
  T('second identical saved',files['data/inventory.json'].filter(i=>i.model==='C1').length===2);
  $('[data-tab=input]').click();$('#clearForm').click();set('#fType','Speaker','change');set('#fMake','JBL');set('#fModel','C1');$('#fNA').checked=true;$('#fNA').dispatchEvent(new w.Event('change'));set('#fCond',$('#fCond').options[1].value,'change');set('#fBld','AHSB');set('#fRoom','2008');pic('front');pic('back');pic('itemtag');
- sub('#itemForm');await wait(400);T('soft warning first',/tap Save again/.test($('#toast').textContent)&&files['data/inventory.json'].filter(i=>i.model==='C1').length===2);sub('#itemForm');await wait(600);T('second tap saves',files['data/inventory.json'].filter(i=>i.model==='C1').length===3);
+ sub('#itemForm');await wait(400);T('asks first',$('#ovTitle').textContent==='Already logged here?'&&files['data/inventory.json'].filter(i=>i.model==='C1').length===2);$('#dsSep').click();await wait(600);T('second tap saves',files['data/inventory.json'].filter(i=>i.model==='C1').length===3);
  d.querySelector('#ov').hidden=true;$('[data-tab=inventory]').click();const g=$('details.igrp');T('grouped row',!!g&&/×3/.test(g.querySelector('summary').textContent)&&g.querySelectorAll('.igl .item').length===3);console.log(g&&g.querySelector('summary').textContent.replace(/\s+/g,' '));
  g.querySelector('.igl .item').click();T('member opens',/JBL C1/.test($('#ovTitle').textContent));
  process.exit(0)})();

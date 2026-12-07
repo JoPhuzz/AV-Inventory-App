@@ -190,6 +190,17 @@ Everyone can see and work on every reservation, so someone can cover a pickup or
 - **Saving:** scans are saved in batches every couple of seconds, and when the room is finished or the screen is closed.
 - **No camera?** *Enter by hand* lets you pick the room and type tag numbers.
 
+## Logging something that's already logged
+
+When a tech logs gear with no serial number in a room that already has the same item (same type, kind, make, model and room), the app asks before making a second record. It asks as soon as the type and room are filled in, before photos.
+- **Single items, e.g. a remote:** "Already logged here?" shows the existing one: who logged it, when, and when it was last seen. The choices:
+  - **Yes, it's the same one.** No new record. The existing one is marked seen, and gets the AV tag if the tech scanned one.
+  - **No, there's another one: count them.** It becomes "Remote × 2". Offered only when neither has an AV tag.
+  - **No, log it as a separate item.** For gear that will get its own tags.
+- **Counted gear, e.g. lavs:** "Already counted here" offers **There are N here now** (set the count) or **I'm adding N more** (add to the count), with a history note either way.
+
+Gear with serial numbers is still matched by serial, and duplicate AV tags are still blocked.
+
 ## Untagged gear (lavs, cables, clips)
 
 Untagged gear is tracked by **how many are where**, not which one. It's logged as a counted item with a quantity, like "Shure WL185 lav ×6 · the storage room".
