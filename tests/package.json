@@ -2,6 +2,13 @@
   "name": "av-inventory-tests",
   "private": true,
   "description": "Automated checks for index.html. All data in these tests is made up.",
-  "scripts": { "test": "node run.js" },
-  "devDependencies": { "jsdom": "24.1.3", "leaflet": "1.9.4", "xlsx": "0.18.5" }
+  "scripts": {
+    "test": "node run.js"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3",
+    "leaflet": "1.9.4",
+    "xlsx": "0.18.5",
+    "fake-indexeddb": "6.2.9"
+  }
 }

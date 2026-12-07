@@ -247,6 +247,15 @@ Ideas parked for later, not built yet:
   - **Not seen in 90 days:** a flag, dashboard card and Inventory filter for items with no scan, weekly check, audit or edit in 90 days. The list is sorted oldest first, with where each item should be, so someone can walk the room and scan it or report it missing. This needs *Scan a room* in everyday use first, otherwise almost everything is flagged. Make it a test feature and start the clock at the rollout date, not at when items were logged.
   - Both thresholds (30 and 90 days) would be admin settings.
 
+## Saving without signal
+
+In the GitHub version, saves made without signal go into an **outbox** on the phone. It's kept in the browser's IndexedDB, so it survives closing the app or restarting the phone. Photos are included.
+- **What the tech sees:** "Saved on this phone · will upload when you have signal". The item gets a *Waiting to upload* tag, and a bar shows "N saves waiting to upload · Send now".
+- **Sending:** the outbox sends by itself, oldest first, as soon as signal returns, every 30 seconds while saves are waiting, and the next time the app is opened on that phone. Photos go first, then the item.
+- **History:** each uploaded item gets a note, "saved offline at 2:14 PM, uploaded at 3:02 PM". If someone else changed the same item in the meantime, a second note says whose change it replaced. Both versions stay in history.
+- **What it covers:** logging and editing items, Scan a room, Move some and counts. Weekly checks already stay on the phone until *Checks complete* goes through. Admin screens need signal.
+- **Limits:** the outbox only exists on that phone. A lost or wiped phone, or cleared website data, loses unsent saves. iPhones can clear storage for websites not opened in about a week, but apps added to the home screen are kept.
+
 ## Development
 
 - **Version:** `APP_VERSION` near the top of the script in `index.html`. Change it on every release (we use `YYYYMMDD.HHMM`). Phones on an older version show **"A newer version of the app is ready · Update now"**. They check when the app opens, when it comes back to the front, and every 30 minutes. Unsent weekly checks are kept on the phone through an update.

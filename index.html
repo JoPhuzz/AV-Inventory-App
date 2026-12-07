@@ -79,6 +79,7 @@ html,body{overflow-x:clip}.panel{min-width:0}
 .mvmsg{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--line);font-size:15px}.mvmsg.ok{background:#dcfce7;color:#14532d}.mvmsg.warn{background:#fef3c7;color:#78350f}.mvact{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .thn{display:block;font-size:11px;font-weight:400;color:var(--mute);line-height:1.2}.tmlist{display:grid;gap:6px;margin:8px 0}.tmrow{display:flex;gap:8px;align-items:center}.tmrow b{width:40px;flex:none}.tmrow .t{flex:1;min-width:0;min-height:38px}
 .rorow{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:14px}.rorow span{width:110px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rorow small{color:var(--mute)}
+.obbar{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:61;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#78350f;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px #0006;font-size:15px}.obbar span{flex:1;min-width:160px}
 .updbar{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#111827;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px #0006;font-size:15px}.updbar span{flex:1;min-width:160px}.updbar .link{color:#cbd5e1}
 .wkt{font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;vertical-align:middle;white-space:nowrap}.wkt.ok{background:#dcfce7;color:#14532d}.wkt.todo{background:#fef3c7;color:#78350f}.ck-row.wkdone .nm{opacity:.75}
 .pbar{display:inline-block;vertical-align:middle;width:56px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:0 4px 0 6px}.pbar i{display:block;height:100%;background:#16a34a}.pbt{font-size:12px;color:var(--mute);font-weight:500}.asg-g th.tff b{font-size:14px}
@@ -403,7 +404,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261206.1912';
+const APP_VERSION='20261207.1057';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -641,10 +642,11 @@ const ST={
   async reserveTags(n,by){const d=await db.doc('config/tags').get(),c=d.exists?d.data():{next:1,sheets:[]},start=c.next||1;await db.doc('config/tags').set({next:start+n,sheets:[...(c.sheets||[]),{from:start,to:start+n-1,at:Date.now(),by}].slice(-200)});return start}
  },
  github:{
-  async saveItem(rec){S.items=await G.mutate(P.items,[],a=>{const i=a.findIndex(x=>x.id===rec.id);i>=0?a[i]=rec:a.push(rec);return a},`${S.editing?'Update':'Add'} ${rec.type}: ${rec.make} ${rec.model}`.trim());renderInv()},
+  async saveItem(rec){const msg=`${S.editing?'Update':'Add'} ${rec.type}: ${rec.make} ${rec.model}`.trim(),ph=(rec.photos&&Object.values(rec.photos).some(p=>p&&p.ob))?OB_PH.splice(0):[];if(OB.q.length||!navigator.onLine||ph.length)return obQueue([rec],msg,ph);try{S.items=await G.mutate(P.items,[],a=>{const i=a.findIndex(x=>x.id===rec.id);i>=0?a[i]=rec:a.push(rec);return a},msg);renderInv()}catch(e){if(netErr(e))return obQueue([rec],msg,[]);throw e}},
   async deleteItem(id){S.items=await G.mutate(P.items,[],a=>a.filter(x=>x.id!==id),'Remove inventory item');renderInv()},
   async deleteItems(ids,msg){const k=new Set(ids);S.items=await G.mutate(P.items,[],a=>a.filter(x=>!k.has(x.id)),msg||'Remove items');renderInv()},
-  async uploadPhoto(itemId,slot,blob){const path=`photos/${itemId}-${slot}.jpg`;let sha=null;const ex=await G.get(path);if(ex.ok)sha=(await ex.json()).sha;
+  async uploadPhoto(itemId,slot,blob){const path=`photos/${itemId}-${slot}.jpg`;if(!navigator.onLine||OB.q.length)return obPhoto(itemId,slot,blob,path);try{return await this._uploadPhoto(itemId,slot,blob)}catch(e){if(netErr(e))return obPhoto(itemId,slot,blob,path);throw e}},
+  async _uploadPhoto(itemId,slot,blob){const path=`photos/${itemId}-${slot}.jpg`;let sha=null;const ex=await G.get(path);if(ex.ok)sha=(await ex.json()).sha;
    const r=await G.put(path,await blobB64(blob),sha,`Photo (${slot}) for item ${itemId}`);if(!r.ok)throw new Error('GitHub '+r.status+' uploading photo');return{path}},
   async submit(log,statuses){S.logs=await G.mutate(P.logs,[],a=>{a.unshift(log);return a},`Weekly checks: ${log.entries.length} item(s)`);S.status=await G.mutate(P.status,{},m=>Object.assign(m,statuses),'Update check status');renderChecks(false)},
   async download(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)},
@@ -654,7 +656,7 @@ const ST={
   async setTeam(l){await G.mutate('data/team.json',[],()=>l,'Update team list')},
   async getRoles(){return(await G.read('data/roles.json',{})).data||{}},
   async setRoles(r){await G.mutate('data/roles.json',{},()=>r,'Update team roles')},
-  async saveItems(recs,msg){S.items=await G.mutate(P.items,[],a=>{recs.forEach(rec=>{const i=a.findIndex(x=>x.id===rec.id);i>=0?a[i]=rec:a.push(rec)});return a},msg||'Update items');renderInv()},
+  async saveItems(recs,msg){if(OB.q.length||!navigator.onLine)return obQueue(recs,msg||'Update items');try{S.items=await G.mutate(P.items,[],a=>{recs.forEach(rec=>{const i=a.findIndex(x=>x.id===rec.id);i>=0?a[i]=rec:a.push(rec)});return a},msg||'Update items');renderInv()}catch(e){if(netErr(e))return obQueue(recs,msg||'Update items');throw e}},
   async getTags(){return(await G.read('data/tags.json',{next:1})).data},
   async getAudits(){return(await G.read('data/audits.json',[])).data},
   async getRooms(){return(await G.read('data/rooms.json',[])).data},
@@ -670,6 +672,36 @@ const ST={
  }
 };
 const store=()=>ST[S.mode];
+/* ---------- Offline outbox (GitHub mode): saves made without signal wait on this phone (IndexedDB, survives closing the app)
+   and upload in order when signal is back: on reconnect, every 30 s while waiting, and when the app opens. ---------- */
+const OB_PH=[];function obPhoto(itemId,slot,blob,path){OB_PH.push({itemId,slot,blob,path});try{PH.set(path,URL.createObjectURL(blob))}catch(e){}return{path,ob:1}}
+const OB={q:[],busy:false,ready:false,
+ db(){return new Promise((ok,no)=>{if(!window.indexedDB){no(new Error('no idb'));return}const r=indexedDB.open('avinv-outbox',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
+ async get(){try{const d=await this.db();return await new Promise(ok=>{const t=d.transaction('kv').objectStore('kv').get('q');t.onsuccess=()=>ok(t.result||[]);t.onerror=()=>ok([])})}catch(e){return ls.get('avinv.outbox',[])}},
+ async put(){try{const d=await this.db();await new Promise((ok,no)=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(this.q,'q');tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})}catch(e){try{ls.set('avinv.outbox',this.q.map(o=>({...o,photos:[]})))}catch(x){}}}};
+const netErr=e=>!navigator.onLine||!!(e&&/failed to fetch|networkerror|network error|load failed|offline|timed? ?out|internet connection/i.test(e.message||''));
+const blobBuf=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsArrayBuffer(b)});
+const obPending=id=>OB.q.some(o=>(o.recs||[]).some(r=>r.id===id));
+function obApplyLocal(){OB.q.forEach(o=>(o.recs||[]).forEach(r=>{const i=S.items.findIndex(x=>x.id===r.id);i>=0?S.items[i]=r:S.items.push(r)}));OB.q.forEach(o=>(o.photos||[]).forEach(p=>{try{if(!PH.has(p.path)&&p.buf)PH.set(p.path,URL.createObjectURL(new Blob([p.buf],{type:p.type})))}catch(e){}}))}
+function obBar(){let b=$('#obBar');const n=OB.q.length;if(!n){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='obBar';b.className='obbar';b.setAttribute('role','status');document.body.appendChild(b)}
+ b.innerHTML=`<span><b>${n} save${n===1?'':'s'} waiting to upload.</b> ${navigator.onLine?'Sending…':'No signal. They\'re kept on this phone and send by themselves.'}</span><button type="button" class="btn" id="obGo" ${OB.busy?'disabled':''}>${OB.busy?'Sending…':'Send now'}</button>`;$('#obGo').onclick=()=>obFlush(true)}
+async function obQueue(recs,msg,photos){const at=Date.now(),ph=[];for(const p of (photos||[]))ph.push({itemId:p.itemId,slot:p.slot,path:p.path,type:p.blob.type||'image/jpeg',buf:await blobBuf(p.blob)});OB.q.push({id:uid(),at,by:ME,msg,recs:JSON.parse(JSON.stringify(recs)),photos:ph});await OB.put();(recs||[]).forEach(r=>{const i=S.items.findIndex(x=>x.id===r.id);i>=0?S.items[i]=r:S.items.push(r)});try{renderInv()}catch(e){}obBar();return{queued:true}}
+async function obFlush(manual){if(OB.busy||!OB.q.length||S.mode!=='github'||!G.cfg)return;OB.busy=true;obBar();let sent=0;
+ try{while(OB.q.length){const o=OB.q[0];
+   for(const p of (o.photos||[])){if(p.done)continue;await ST.github._uploadPhoto(p.itemId,p.slot,new Blob([p.buf],{type:p.type}));p.done=true;await OB.put()}
+   o.recs.forEach(r=>{if(r.photos)Object.keys(r.photos).forEach(k=>{if(r.photos[k]&&r.photos[k].ob)r.photos[k]={path:r.photos[k].path}})});
+   const up=Date.now(),note=`saved offline at ${fmtDT(o.at)}, uploaded at ${fmtDT(up)}`;
+   S.items=await G.mutate(P.items,[],a=>{o.recs.forEach(rec=>{const r=JSON.parse(JSON.stringify(rec)),i=a.findIndex(x=>x.id===r.id),cur=i>=0?a[i]:null,base=(o.base||{})[r.id]||0,h=r.history||[];
+     const clash=cur&&(cur.updatedAt||0)>base&&(cur.updatedAt||0)>(o.at-1)&&cur.updatedBy!==r.updatedBy;
+     if(h.length&&h[h.length-1].at>=o.at-5000&&!(h[h.length-1].changes||[]).some(c=>c.f==='Offline save'))h[h.length-1]={...h[h.length-1],changes:[...(h[h.length-1].changes||[]),{f:'Offline save',note}]};else if(!h.some(e=>(e.changes||[]).some(c=>c.f==='Offline save'&&c.note===note)))h.push({at:o.at,by:o.by,changes:[{f:'Offline save',note}]});
+     if(clash)h.push({at:up,by:o.by,changes:[{f:'Offline save',note:`replaced a change ${cur.updatedBy||'someone'} made at ${fmtDT(cur.updatedAt)} while this phone had no signal`}]});
+     r.history=h.slice(-200);i>=0?a[i]=r:a.push(r)});return a},(o.msg||'Update items')+' (saved offline)');
+   OB.q.shift();await OB.put();sent++;obBar()}
+  if(sent)toast(`All uploaded: ${sent} offline save${sent===1?'':'s'} sent`)}
+ catch(e){if(manual)toast(netErr(e)?'Still no signal. They\'ll send by themselves.':errMsg(e))}
+ finally{OB.busy=false;try{obApplyLocal();renderInv()}catch(e){}obBar()}}
+async function obInit(){OB.q=await OB.get();OB.ready=true;obApplyLocal();obBar();if(OB.q.length&&navigator.onLine)obFlush()}
+window.addEventListener('online',()=>obFlush());window.addEventListener('offline',()=>obBar());obInit();setInterval(()=>{if(OB.q.length&&navigator.onLine)obFlush()},30e3);window.obFlush=obFlush;window.obInit=obInit;
 const canWrite=()=>S.ready&&(S.mode==='claude'?!!db:!!G.cfg);
 
 function photoLink(p){if(!p)return'';if(p.path&&G.cfg)return G.fileURL(p.path);const u=p.url||(p.id?'/_blob/'+p.id:'');if(/^https:\/\//.test(u))return u;if(u.startsWith('/_blob/'))return new URL(u,location.href).href;return''}
@@ -697,7 +729,7 @@ async function initGitHub(){
 async function loadGitHub(){
  setMode('Loading from GitHub…','');
  try{const[a,b,c]=await Promise.all([G.read(P.items,[]),G.read(P.logs,[]),G.read(P.status,{})]);
-  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;setMode('Connected');renderAll();loadTeam();loadAudits();loadRooms();loadRes()}
+  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;if(OB.ready)obApplyLocal();setMode('Connected');renderAll();if(OB.ready&&OB.q.length)obFlush();loadTeam();loadAudits();loadRooms();loadRes()}
  catch(e){const bad=/ 40[13] /.test(e.message);setMode(bad?'Access token not working':'Can\'t reach GitHub','warn');toast(bad?'The access token is wrong or has expired. Tap Access token at the bottom of Weekly checks to enter a new one.':'Couldn\'t load the inventory. Check the connection, then tap Refresh.');S.ready=false;renderAll()}
 }
 function openSettings(paste){
@@ -755,7 +787,7 @@ function filtered(skip){const toks=norm(S.q).split(' ').filter(Boolean);
 const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
 function itemRow(it){const n=SLOTS.filter(([k])=>it.photos&&it.photos[k]).length,k=kitOf(it),mem=it.type===KIT?S.items.filter(m=>m.kitId===it.id).length:0,cnt=it.type===KIT?(it.contents||[]).reduce((a,c)=>a+(+c.qty||0),0):0;
  const sub=it.type===KIT?[mem+' tracked item'+(mem===1?'':'s'),cnt?cnt+' counted':'',it.description].filter(Boolean).join(' · '):[(it.make||it.model)?it.subtype:'',it.powerFor?'For '+it.powerFor:'',k?'In '+(k.kitName||'kit'):'',it.description].filter(Boolean).join(' · ');
- return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h(nm(it))}${isCounted(it)&&(it.qty||1)>1?' ×'+h(it.qty):''}${isBad(it.condition)?`<span class="flag">${h(condL(it.condition))}</span>`:''}${it.needsDetails?'<span class="flag amb">Needs details</span>':''}${it.tagDamaged&&it.avTag?'<span class="flag amb">Tag damaged</span>':''}${it.pulled?`<span class="flag amb">Out of kit${pullDays(it)?' '+pullDays(it)+'d':''}</span>`:''}${it.countDiff?`<span class="flag amb">Count ${it.countDiff.exp}→${it.countDiff.found}</span>`:''}${outOfPlace(it)?'<span class="flag amb">Out of place</span>':''}${isCounted(it)&&resQty(it.id)?`<span class="flag amb">${resQty(it.id)} reserved</span>`:''}${(()=>{const r=resFor(it.id);return r?`<span class="flag ${resLate(r)?'':'amb'}">${resLate(r)?'Overdue':r.status==='out'?'Out':'Reserved'} #${h(r.no)}</span>`:''})()}<small>${h(sub)}</small></span><span class="sn">${it.avTag?'AV '+h(it.avTag)+(it.type===KIT&&!it.assetTag?'':' · '):''}${it.type===KIT?'':it.serialNA||!it.serial?'No serial':'SN '+h(it.serial)}${it.assetTag?' · CU '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
+ return `<button class="item" data-id="${h(it.id)}"><span class="tb">${h(it.type)}</span><span class="mm">${h(nm(it))}${isCounted(it)&&(it.qty||1)>1?' ×'+h(it.qty):''}${isBad(it.condition)?`<span class="flag">${h(condL(it.condition))}</span>`:''}${it.needsDetails?'<span class="flag amb">Needs details</span>':''}${it.tagDamaged&&it.avTag?'<span class="flag amb">Tag damaged</span>':''}${it.pulled?`<span class="flag amb">Out of kit${pullDays(it)?' '+pullDays(it)+'d':''}</span>`:''}${it.countDiff?`<span class="flag amb">Count ${it.countDiff.exp}→${it.countDiff.found}</span>`:''}${obPending(it.id)?'<span class="flag amb">Waiting to upload</span>':''}${outOfPlace(it)?'<span class="flag amb">Out of place</span>':''}${isCounted(it)&&resQty(it.id)?`<span class="flag amb">${resQty(it.id)} reserved</span>`:''}${(()=>{const r=resFor(it.id);return r?`<span class="flag ${resLate(r)?'':'amb'}">${resLate(r)?'Overdue':r.status==='out'?'Out':'Reserved'} #${h(r.no)}</span>`:''})()}<small>${h(sub)}</small></span><span class="sn">${it.avTag?'AV '+h(it.avTag)+(it.type===KIT&&!it.assetTag?'':' · '):''}${it.type===KIT?'':it.serialNA||!it.serial?'No serial':'SN '+h(it.serial)}${it.assetTag?' · CU '+h(it.assetTag):''}</span><span class="pc">${n?n+' photo'+(n>1?'s':''):'No photos'}</span></button>`}
 const grpKey=it=>!isCounted(it)&&it.type!==KIT?['type','subtype','make','model','building','room','kitId'].map(k=>norm(it[k])).join('|'):'';
 function grpRows(arr,rowFn){const by={};arr.forEach(it=>{const k=grpKey(it);if(k)(by[k]=by[k]||[]).push(it)});const done=new Set();let o='';
  arr.forEach(it=>{const k=grpKey(it);if(k&&by[k].length>1){if(done.has(k))return;done.add(k);const g=by[k],tags=g.map(x=>x.avTag?'AV '+x.avTag:'').filter(Boolean),f=g[0];
@@ -1070,9 +1102,9 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
   const rec={...clean,id,photos,createdAt:prev?.createdAt||now,createdBy:prev?prev.createdBy||'':ME,updatedAt:now,updatedBy:ME,history:(prev&&prev.history)||[]};
   if(prev){const ch=diffItem(prev,rec);todo.forEach(([k,l])=>ch.push({f:l+' photo',note:prev.photos&&prev.photos[k]?'replaced':'added'}));if(ch.length)rec.history=[...rec.history,{at:now,by:ME,changes:ch}].slice(-200)}
   if(prev){if(prev.imported)rec.imported=prev.imported;if(prev.weekly)rec.weekly=prev.weekly;if(prev.seen)rec.seen=prev.seen;if(prev.home&&sameLoc(rec.building,rec.room,prev.building,prev.room)){rec.home=prev.home;if(prev.homeReq)rec.homeReq=prev.homeReq}if(prev.needsDetails)rec.history=[...rec.history,{at:now,by:ME,changes:[{f:'Details filled in',note:'(imported item)'}]}].slice(-200);if(prev.contents)rec.contents=prev.contents;if(prev.retired)rec.retired=prev.retired;if(prev.pulled&&rec.kitId===prev.kitId)rec.pulled=prev.pulled}
-  await store().saveItem(rec);
+  const svr=await store().saveItem(rec);
   if(rec.type===KIT&&prev){const mem=S.items.filter(m=>m.kitId===rec.id&&(norm(m.building)!==norm(rec.building)||norm(m.room)!==norm(rec.room)));if(mem.length)await store().saveItems(mem.map(m=>upd(m,{building:rec.building,room:rec.room},[{f:'Location',note:'moved with '+(rec.kitName||'the kit')+': '+locL(rec)}])),'Move kit contents with '+rec.kitName)}
-  toast(prev?'Changes saved':rec.type===KIT?'Kit saved. Now add what\'s inside':'Item logged');resetForm();fillBlds();if(rec.type===KIT&&!prev){if(!S.items.some(x=>x.id===rec.id))S.items.push(rec);openItem(rec.id)}}
+  toast(svr&&svr.queued?'Saved on this phone · will upload when you have signal':prev?'Changes saved':rec.type===KIT?'Kit saved. Now add what\'s inside':'Item logged');resetForm();fillBlds();if(rec.type===KIT&&!prev){if(!S.items.some(x=>x.id===rec.id))S.items.push(rec);openItem(rec.id)}}
  catch(err){toast(errMsg(err))}finally{btn.disabled=false;btn.textContent=S.editing?'Save changes':'Save item'}});
 
 /* ---------- weekly checks ---------- */
@@ -1205,7 +1237,7 @@ $('#completeBtn').onclick=async()=>{
  const log={id:uid(),at:now,week:weekKey(now),entries},statuses={};entries.forEach(e=>{const prev=S.status[e.assetId]&&S.status[e.assetId].problem;statuses[e.assetId]={...e,loggedAt:now,problem:e.problem?{...e.problem,by:e.initials,at:now}:e.fixed?null:(prev||null)}});
  const btn=$('#completeBtn');btn.disabled=true;btn.textContent='Saving…';
  try{await store().submit(log,statuses);marked.forEach(a=>cs[a.id]=blank());saveDraft();renderChecks();try{await feedChecks(entries)}catch(e){}toast(`Logged ${entries.length} item${entries.length===1?'':'s'} to the ${weekLabel(log.week).replace('Week','week')}`)}
- catch(err){toast(errMsg(err))}finally{btn.disabled=false;btn.textContent='Checks complete'}};
+ catch(err){toast(netErr(err)?'No signal. Your checks are kept on this phone. Tap Checks complete again when you have signal.':errMsg(err))}finally{btn.disabled=false;btn.textContent='Checks complete'}};
 
 function openLog(){const by={};S.logs.forEach(l=>(by[l.week]=by[l.week]||[]).push(l));const ks=Object.keys(by).sort().reverse();
  openOv('Weekly checks log',ks.length?ks.map(k=>{const n=new Set(by[k].flatMap(l=>l.entries.map(e=>e.assetId))).size,nt=by[k].filter(l=>l.entries.some(e=>e.state==='out'&&e.reason==='unfound')).length;
@@ -1646,7 +1678,7 @@ function editWeekly(id){const it=S.items.find(x=>x.id===id);if(!it)return;const 
   const ch=[{f:'Weekly checks',from:on?(w.name+' ('+w.cat+')'):'Not on',to:nw?(nw.name+' ('+nw.cat+')'):'Not on'}];
   if(await saveRecs([upd(it,{weekly:nw},ch)],nw?(on?'Change':'Add')+' weekly check '+nw.name:'Remove weekly check '+w.name)){toast(nw?(on?'Weekly check saved':nw.name+' is on the weekly checks'):'Taken off the weekly checks');rebuildChecks();try{renderChecks()}catch(e){}NAV.pop();OVCUR={name:'openItem',fn:()=>openItem(id)};openItem(id)}else $('#wkGo',c).disabled=false};
  setTimeout(()=>{try{$('#wkN',c).focus()}catch(e){}},0)}
-async function saveRecs(recs,msg){try{await store().saveItems(recs,msg);return true}catch(e){toast(errMsg(e));return false}}
+async function saveRecs(recs,msg){try{const r=await store().saveItems(recs,msg);if(r&&r.queued)toast('Saved on this phone · will upload when you have signal');return true}catch(e){toast(errMsg(e));return false}}
 function ready(){if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'The shared database isn\'t available.');return false}if(!ME){signIn();return false}return true}
 function extraHTML(it){const k=kitOf(it);let o='';
  if(it.type!=='Cable')o+=`<div class="kitbox"><h4>AV inventory tag</h4><p style="margin:0">${it.avTag?`<span class="tagpill">AV ${h(it.avTag)}</span>${it.tagDamaged?` <span class="warnt">Damaged, flagged by ${h(it.tagDamaged.by||'?')} ${h(fmtDT(it.tagDamaged.at))}. Waiting for a reprint.</span>`:''}`:it.noAvTag?`Can't be tagged: ${h(it.noAvTagReason||'')}`:'No tag linked yet.'}</p>${it.noAvTag?'':`<div class="actions" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn ghost" id="xTag">${it.avTag?'Change tag (admin)':'Link AV tag'}</button>${it.avTag?(it.tagDamaged?'<button type="button" class="btn ghost" id="xRepl">Tag replaced</button>':'<button type="button" class="btn ghost" id="xDmg">Tag damaged</button>')+'<button type="button" class="link" id="xUntag">Remove tag (admin)</button>':''}</div>`}</div>`;
