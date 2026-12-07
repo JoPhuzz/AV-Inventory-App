@@ -21,6 +21,13 @@ There are no separate weekly-check stickers any more: any item with an AV tag ca
 
 **Room QR codes** (admin dashboard) prints room codes only. Pick rooms by building, or use *Select weekly-check homes*. The list includes every room on the Rooms list, plus weekly-check homes with no room number, like laptop lockers.
 
+## What's left this week
+
+The Weekly checks tab shows **"12 of 18 checked this week"** with a bar. "This week" means since Monday morning, and it counts both sent checks and ones tapped on this phone but not yet sent.
+- **To do (6)** and **Done (12)** chips filter the list.
+- Each row is tagged **✓ This week** (slightly faded) or **Not yet**.
+- With Assignments on, *Mine* + *To do* shows only your own unfinished checks.
+
 ## Which items are on the weekly checks
 
 The weekly-check items are ordinary inventory items that an admin has put on the weekly checks. Open the item (Inventory tab, or scan its tag). The **Weekly checks** box sits right under the item's details, above the photos. Tap *Put on the weekly checks (admin)* to set:
