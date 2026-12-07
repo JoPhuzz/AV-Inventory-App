@@ -29,6 +29,7 @@
 :root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.sugg:empty{display:none}.sugg button{min-height:34px;padding:4px 10px;border:1px solid var(--line,#ccc);border-radius:16px;background:#fff;font:inherit;font-size:14px;cursor:pointer}.sugg button small{opacity:.6;margin-left:4px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
 h1,h2,h3,h4{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -330,9 +331,9 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
    <label class="f full" id="pwrWrap" hidden>For what? <em>What does this power supply go to? e.g. Shure ULXD4 receiver, Crestron touch panel</em><input class="t" id="fPwr" autocomplete="off" list="pwrList" placeholder="e.g. Shure ULXD4 receiver"><datalist id="pwrList"></datalist></label>
    <label class="f full" id="clipWrap" hidden>Which mic clip is on it? <em>Complete stands come with a pole, base and clip attached</em><select class="t" id="fClip"><option value="">Pick one…</option><option>Wired</option><option>Wireless</option></select></label>
    <div id="makeW"><label class="f" for="fMake">Make <em>Who made it</em></label>
-    <div class="srow" style="margin-top:6px"><input class="t" id="fMake" autocomplete="off" placeholder="e.g. Shure"><label class="na" id="makeNAw" hidden><input type="checkbox" id="fMakeNA"> N/A</label></div></div>
+    <div class="srow" style="margin-top:6px"><input class="t" id="fMake" autocomplete="off" placeholder="e.g. Shure"><label class="na" id="makeNAw" hidden><input type="checkbox" id="fMakeNA"> N/A</label></div><div class="sugg" id="mkS"></div></div>
    <div id="modelW"><label class="f" for="fModel">Model <em>Model name or number</em></label>
-    <div class="srow" style="margin-top:6px"><input class="t" id="fModel" autocomplete="off" placeholder="e.g. ULXD2/SM58"><label class="na"><input type="checkbox" id="fModelNA"> N/A</label></div></div>
+    <div class="srow" style="margin-top:6px"><input class="t" id="fModel" autocomplete="off" placeholder="e.g. ULXD2/SM58"><label class="na"><input type="checkbox" id="fModelNA"> N/A</label></div><div class="sugg" id="mdS"></div></div>
    <div class="full" id="serialW"><label class="f" for="fSerial">Serial number</label>
     <div class="srow" style="margin-top:6px"><input class="t" id="fSerial" autocomplete="off" autocapitalize="characters" placeholder="Serial number">
      <label class="na"><input type="checkbox" id="fNA"> N/A</label></div></div>
@@ -405,7 +406,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261207.1502';
+const APP_VERSION='20261207.1515';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1084,6 +1085,30 @@ const tyLbl=b=>b.s?`${b.s} (${b.t}${b.g&&b.g!=='Other'?' › '+b.g:''})`:`${b.t}
 function subHint(){const el=$('#subDup');if(!el)return;const t=$('#fType').value,v=$('#fSub').value==='__new'?$('#fSubNew').value.trim():'';const b=v&&!subOptions(t).some(o=>norm(o)===norm(v))?tyBest(v,t):null;
  el.hidden=!b;if(!b)return;el.innerHTML=`Already exists: <b>${h(tyLbl(b))}</b> <button type="button" class="link" id="subUse">Use that</button>`;$('#subUse').onclick=()=>pickTy(b.t,b.s)}
 $('#fSubNew').addEventListener('input',subHint);$('#fSub').addEventListener('change',subHint);$('#fType').addEventListener('change',subHint);
+/* Make / model suggestions from what's already logged, so every tech spells gear the same way. */
+const ckey=v=>norm(v||'').replace(/[\s\-_\/.,]/g,'');
+function suggPool(){const t=$('#fType').value,su=subValue(t),L=S.items.filter(i=>!i.retired&&i.type!==KIT&&i.id!==S.editing);const a=L.filter(i=>i.type===t&&su&&norm(i.subtype)===norm(su)),b=L.filter(i=>i.type===t);return a.length?a:b.length?b:L}
+function spellings(L,f){const m={};L.forEach(i=>{const v=String(i[f]||'').trim();if(!v)return;const k=ckey(v);m[k]=m[k]||{n:0,sp:{}};const c=+i.qty>1?+i.qty:1;m[k].n+=c;m[k].sp[v]=(m[k].sp[v]||0)+c});return Object.entries(m).map(([k,o])=>({k,n:o.n,v:Object.entries(o.sp).sort((a,b)=>b[1]-a[1])[0][0]}))}
+function suggDraw(f){const box=$(f==='make'?'#mkS':'#mdS'),inp=$(f==='make'?'#fMake':'#fModel');if(inp.disabled||!$('#fType').value){box.innerHTML='';return}
+ let L=suggPool();const mk=$('#fMake').value.trim();if(f==='model'&&mk){const L2=L.filter(i=>ckey(i.make)===ckey(mk));L=L2}
+ const q=ckey(inp.value),all=spellings(L,f).sort((a,b)=>b.n-a.n);if(all.some(x=>x.v===inp.value.trim())){box.innerHTML='';return}
+ const hit=all.filter(x=>!q||x.k.includes(q)).slice(0,6);box.innerHTML=hit.map(x=>`<button type="button" data-sg="${h(x.v)}" data-f="${f}">${h(x.v)}<small>${x.n}</small></button>`).join('')}
+['mkS','mdS'].forEach(id=>$('#'+id).addEventListener('pointerdown',e=>{if(e.target.closest('[data-sg]'))e.preventDefault()}));
+['mkS','mdS'].forEach(id=>$('#'+id).addEventListener('click',e=>{const b=e.target.closest('[data-sg]');if(!b)return;const f=b.dataset.f,v=b.dataset.sg;
+ if(f==='model'&&!$('#fMake').value.trim()&&!$('#fMakeNA').checked){const it=suggPool().find(i=>i.model===v&&i.make);if(it)$('#fMake').value=it.make}
+ const inp=$(f==='make'?'#fMake':'#fModel');inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));$('#mkS').innerHTML=$('#mdS').innerHTML='';if(f==='make')$('#fModel').focus()}));
+$('#fMake').addEventListener('input',()=>{suggDraw('make');$('#mdS').innerHTML=''});$('#fMake').addEventListener('focus',()=>suggDraw('make'));
+$('#fModel').addEventListener('input',()=>suggDraw('model'));$('#fModel').addEventListener('focus',()=>suggDraw('model'));
+$('#itemForm').addEventListener('focusin',e=>{if(e.target.id!=='fMake')$('#mkS').innerHTML='';if(e.target.id!=='fModel')$('#mdS').innerHTML=''});
+/* On Save: "UA8 470-542" when "UA8-470-542" is already logged → ask before it splits a count. */
+function nearFix(r){const L=S.items.filter(i=>!i.retired&&i.type!==KIT&&i.id!==S.editing),out={};
+ if(r.make){const m=spellings(L,'make').find(x=>x.k===ckey(r.make));if(m&&m.v!==r.make)out.make=m.v}
+ if(r.model){const mk=out.make||r.make,L2=L.filter(i=>!mk||ckey(i.make)===ckey(mk)),m=spellings(L2,'model').find(x=>x.k===ckey(r.model));if(m&&m.v!==r.model)out.model=m.v}
+ return Object.keys(out).length?out:null}
+function nearAsk(fx,r){const row=(f,l)=>fx[f]?`<p style="margin:4px 0">${l}: you typed <b>${h(r[f])}</b>. Already logged as <b>${h(fx[f])}</b>.</p>`:'';
+ const c=openOv('Did you mean '+[fx.make||r.make,fx.model||r.model].filter(Boolean).join(' ')+'?',`${row('make','Make')}${row('model','Model')}<p class="note">Using the same spelling keeps counts, searches and duplicate checks together.</p><div class="actions"><button type="button" class="btn ghost" id="nfKeep">Keep mine</button><button type="button" class="btn" id="nfUse">Use that</button></div>`);
+ $('#nfUse',c).onclick=()=>{if(fx.make)$('#fMake').value=fx.make;if(fx.model)$('#fModel').value=fx.model;S.nearOk=true;closeOv();checkDup();reSubmit()};
+ $('#nfKeep',c).onclick=()=>{S.nearOk=true;closeOv();reSubmit()}}
 let dupT;function checkDup(){clearTimeout(dupT);dupT=setTimeout(()=>{const r=formRec();showDup(dupFor(r),r)},250)}
 $('#fCUTag').addEventListener('input',syncShots);
 ['fSub','fLenU','fKit'].forEach(id=>$('#'+id).addEventListener('change',checkDup));
@@ -1119,7 +1144,7 @@ const descHint=()=>{$('#descHint').textContent=$('#fModelNA').checked?'Required 
 $('#fModelNA').onchange=()=>{const on=$('#fModelNA').checked;$('#fModel').disabled=on;if(on)$('#fModel').value='';descHint();checkDup()};
 $('#fMakeNA').onchange=()=>{const on=$('#fMakeNA').checked;$('#fMake').disabled=on;if(on)$('#fMake').value='';checkDup()};
 $('#fNA').onchange=()=>{$('#fSerial').disabled=$('#fNA').checked;if($('#fNA').checked)$('#fSerial').value='';checkDup()};
-function resetForm(){$('#itemForm').reset();$('#fMake').disabled=false;syncSub('');$('#fSerial').disabled=false;$('#fModel').disabled=false;descHint();syncCond();$('#cuWrap').hidden=true;Object.values(S.photos).forEach(p=>URL.revokeObjectURL(p.url));S.photos={};S.keep={};S.editing=null;$('#formTitle').textContent='Input items';$('#cancelEdit').hidden=true;$('#saveBtn').textContent='Save item';$('#dupMsg').hidden=true;$('#tyR').innerHTML='';S.subOk='';S.dupOk=false;$('#roomHint')&&($('#roomHint').textContent='');$('#clipWrap').hidden=true;$('#pwrWrap').hidden=true;$('#subDup').hidden=true;$('#fAV').disabled=false;$('#fAVScan').disabled=false;$('#noAVWrap').hidden=true;$('#fQty').value='1';fillKits('');syncKitUI();renderShots();bldRender($('#fBldW'),'','id="fBld"')}
+function resetForm(){$('#itemForm').reset();$('#fMake').disabled=false;syncSub('');$('#fSerial').disabled=false;$('#fModel').disabled=false;descHint();syncCond();$('#cuWrap').hidden=true;Object.values(S.photos).forEach(p=>URL.revokeObjectURL(p.url));S.photos={};S.keep={};S.editing=null;$('#formTitle').textContent='Input items';$('#cancelEdit').hidden=true;$('#saveBtn').textContent='Save item';$('#dupMsg').hidden=true;$('#tyR').innerHTML='';S.subOk='';S.dupOk=false;S.nearOk=false;$('#mkS').innerHTML=$('#mdS').innerHTML='';$('#roomHint')&&($('#roomHint').textContent='');$('#clipWrap').hidden=true;$('#pwrWrap').hidden=true;$('#subDup').hidden=true;$('#fAV').disabled=false;$('#fAVScan').disabled=false;$('#noAVWrap').hidden=true;$('#fQty').value='1';fillKits('');syncKitUI();renderShots();bldRender($('#fBldW'),'','id="fBld"')}
 function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};$('#fType').value=it.type||'';$('#fMake').value=it.make||'';$('#fMakeNA').checked=!!it.makeNA;$('#fMake').disabled=!!it.makeNA;$('#fModel').value=it.model||'';$('#fModelNA').checked=!!it.modelNA;$('#fModel').disabled=!!it.modelNA;descHint();$('#fNA').checked=!!it.serialNA;$('#fSerial').value=it.serialNA?'':it.serial||'';$('#fSerial').disabled=!!it.serialNA;$('#fDesc').value=it.description||'';$('#fLen').value=it.length||'';$('#fLenU').value=it.lengthUnit||'ft';$('#fExt').checked=!!it.ext;$('#fCond').value=condL(it.condition);syncCond();$('#fIssue').value=it.issue||'';bldRender($('#fBldW'),it.building||'','id="fBld"');$('#fRoom').value=it.room||'';setTimeout(()=>{fillRooms();roomHint()});
  $('#fNoTag').checked=!!it.noItemTag;$('#fCU').checked=!!it.cuTag;$('#fCUTag').value=it.assetTag||'';$('#cuWrap').hidden=!it.cuTag;$('#formTitle').textContent='Edit item';$('#cancelEdit').hidden=false;$('#saveBtn').textContent='Save changes';syncSub(it.subtype||'');$('#fKitName').value=it.kitName||'';$('#fQty').value=it.qty||1;$('#fNoAV').checked=!!it.noAvTag;$('#fAV').value=it.avTag||'';$('#fAV').disabled=$('#fAVScan').disabled=!!it.noAvTag;$('#fNoAVWhy').value=it.noAvTagReason||'';$('#fSerDiff').checked=!!it.serialSeparate;$('#fClip').value=it.clip||'';$('#fPwr').value=it.powerFor||'';setTimeout(syncPwr);setTimeout(()=>{$('#clipWrap').hidden=!isComplete(it.subtype)});$('#noAVWrap').hidden=!it.noAvTag;fillKits(it.kitId||'');syncKitUI();renderShots();showTab('input');scrollTo(0,0)}
 $('#cancelEdit').onclick=resetForm;$('#clearForm').onclick=resetForm;
@@ -1129,6 +1154,7 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
  const r=formRec(),miss=[];if(!r.type||!r.typeOk)miss.push('item type');if(r.type===KIT&&!r.kitName)miss.push('kit / case name');if(r.type==='Power Supply'&&!r.powerFor)miss.push('what the power supply is for');if(r.type==='Microphone Accessory'&&isComplete(r.subtype)&&!r.clip)miss.push('which mic clip is on it');if(isCounted(r)&&!r.qty)miss.push('how many');if(r.avBad)miss.push('a valid AV tag number (up to 6 digits)');if(r.noAvTag&&!r.noAvTagReason)miss.push("why it can't be tagged");
  if(subLabel(r.type)&&!r.subtype)miss.push(r.type==='Other'?'what it is':subLabel(r.type).replace(/\?$/,'').toLowerCase());const isCable=r.type==='Cable';if(isCable&&!r.make&&!r.makeNA)miss.push('make (or tick N/A)');if(MNA_TYPES.includes(r.type)){if(!r.make&&!r.makeNA)miss.push('make (or tick N/A)');if(!r.model&&!r.modelNA)miss.push('model (or tick N/A)')}if(!isCable&&r.type!==KIT&&!MNA_TYPES.includes(r.type)&&!r.make&&!r.model)miss.push(r.modelNA?'make':'make or model');if(r.modelNA&&!r.description)miss.push('description (required when Model is N/A)');if(!r.condition)miss.push('condition');else if(BADC.includes(r.condition)&&!r.issue)miss.push("what's wrong with it");if(r.cuTag&&!r.assetTag)miss.push('CU asset tag number');if(!isCable&&r.type!==KIT&&!r.serial&&!r.serialNA)miss.push('serial number (or tick N/A)');if(isCable&&!r.serial)r.serialNA=true;if(isCable&&!(+r.length>0))miss.push('cable length');if(!r.building)miss.push('building');if(!r.room)miss.push('storage / room #');
  const noPic=activeSlots().filter(([k])=>!S.photos[k]&&!S.keep[k]).map(([,l])=>(l.startsWith('CU')?l:l.toLowerCase())+' photo');miss.push(...noPic);
+ if(!S.nearOk&&r.typeOk){const fx=nearFix(r);if(fx){nearAsk(fx,r);return}}
  if(!S.editing&&r.type&&r.typeOk&&r.building&&r.room){const d0=dupFor(r);if(d0&&!(r.avTag&&d0.avTag===r.avTag)){if((isCounted(d0)||isCounted(r))&&cntLike(d0)&&cntLike(r)){countChoice(d0,r);return}if(!S.dupOk&&noSer(r)&&noSer(d0)&&!isCounted(r)&&!(r.assetTag&&norm(d0.assetTag)===norm(r.assetTag))){sameChoice(d0,r);return}}}
  if(miss.length){toast('Still needed: '+miss.join(', ')+'.');return}
  {const sv=$('#fSub').value==='__new'?$('#fSubNew').value.trim():'';if(sv&&S.subOk!==norm(sv)&&!subOptions(r.type).some(o=>norm(o)===norm(sv))){const bb=tyBest(sv,r.type);if(bb){const ov=openOv('Already exists?',`<p style="margin-top:0">“${h(sv)}” looks like <b>${h(tyLbl(bb))}</b>, which is already in the list.</p><p class="note">Using the existing one keeps the same kind of gear together. Save it as new only if it's really something different.</p><div class="actions"><button type="button" class="btn ghost" id="soNew">Save as a new one</button><button type="button" class="btn" id="soUse">Use ${h(bb.s||bb.t)}</button></div>`);

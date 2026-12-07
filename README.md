@@ -190,6 +190,10 @@ Everyone can see and work on every reservation, so someone can cover a pickup or
 - **Saving:** scans are saved in batches every couple of seconds, and when the room is finished or the screen is closed.
 - **No camera?** *Enter by hand* lets you pick the room and type tag numbers.
 
+## Make and model suggestions
+
+Typing in **Make** or **Model** shows chips with what's already logged for that type and kind, most-used first, with how many. Tap one to use the exact same spelling. Picking a model also fills in its make. On **Save**, a make or model that's only different by spaces, dashes or capitals ("ua8 470542" vs "UA8-470-542") asks *Did you mean…?* with **Use that** or **Keep mine**, so counts and duplicate checks don't split.
+
 ## Logging something that's already logged
 
 When a tech logs gear with no serial number in a room that already has the same item (same type, kind, make, model and room), the app asks before making a second record. It asks as soon as the type and room are filled in, before photos.
