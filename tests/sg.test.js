@@ -33,4 +33,6 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  $('#nfUse').click();await wait(100);T('fixed + then dup',$('#fModel').value==='UA8-470-542'&&$('#ovTitle').textContent==='Already logged here?');
  $('#ovClose')&&$('#ovClose').click();$('#clearForm').click();await wait(10);set('#fType','Speaker','change');await wait(10);$('#fMake').dispatchEvent(new w.Event('focus'));set('#fMake','sh');await wait(10);T('other type: no Shure',!/Shure/.test($('#mkS').textContent));
  set('#fType','Remote','change');await wait(10);T('vc remote kind',[...$('#fSub').options].some(o=>o.value==='Video Conferencing Remote'));
+ set('#fType','Wireless','change');await wait(10);set('#fSub','Antenna - Paddle / Directional','change');$('#fMake').dispatchEvent(new w.Event('focus'));set('#fMake','sh');await wait(10);T('other kind: no Shure',!/Shure/.test($('#mkS').textContent));
+ set('#fSub','Antenna - Whip','change');$('#fMake').dispatchEvent(new w.Event('focus'));set('#fMake','sh');await wait(10);T('same kind: Shure',/Shure/.test($('#mkS').textContent));
  process.exit(0)})();

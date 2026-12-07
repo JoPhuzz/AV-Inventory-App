@@ -409,7 +409,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261207.1638';
+const APP_VERSION='20261207.1640';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1104,7 +1104,7 @@ function subHint(){const el=$('#subDup');if(!el)return;const t=$('#fType').value
 $('#fSubNew').addEventListener('input',subHint);$('#fSub').addEventListener('change',subHint);$('#fType').addEventListener('change',subHint);
 /* Make / model suggestions from what's already logged, so every tech spells gear the same way. */
 const ckey=v=>norm(v||'').replace(/[\s\-_\/.,]/g,'');
-function suggPool(){const t=$('#fType').value,su=subValue(t),L=S.items.filter(i=>!i.retired&&i.type!==KIT&&i.id!==S.editing);const a=L.filter(i=>i.type===t&&su&&norm(i.subtype)===norm(su)),b=L.filter(i=>i.type===t);return a.length?a:b}
+function suggPool(){const t=$('#fType').value,su=subValue(t),L=S.items.filter(i=>!i.retired&&i.type!==KIT&&i.id!==S.editing);const a=L.filter(i=>i.type===t&&su&&norm(i.subtype)===norm(su)),b=L.filter(i=>i.type===t);return su?a:b}
 function spellings(L,f){const m={};L.forEach(i=>{const v=String(i[f]||'').trim();if(!v)return;const k=ckey(v);m[k]=m[k]||{n:0,sp:{}};const c=+i.qty>1?+i.qty:1;m[k].n+=c;m[k].sp[v]=(m[k].sp[v]||0)+c});return Object.entries(m).map(([k,o])=>({k,n:o.n,v:Object.entries(o.sp).sort((a,b)=>b[1]-a[1])[0][0]}))}
 function suggDraw(f){const box=$(f==='make'?'#mkS':'#mdS'),inp=$(f==='make'?'#fMake':'#fModel');if(inp.disabled||!$('#fType').value){box.innerHTML='';return}
  let L=suggPool();const mk=$('#fMake').value.trim();if(f==='model'&&mk){const L2=L.filter(i=>ckey(i.make)===ckey(mk));L=L2}
@@ -1118,7 +1118,7 @@ $('#fMake').addEventListener('input',()=>{suggDraw('make');$('#mdS').innerHTML='
 $('#fModel').addEventListener('input',()=>suggDraw('model'));$('#fModel').addEventListener('focus',()=>suggDraw('model'));
 $('#itemForm').addEventListener('focusin',e=>{if(e.target.id!=='fMake')$('#mkS').innerHTML='';if(e.target.id!=='fModel')$('#mdS').innerHTML=''});
 /* On Save: "UA8 470-542" when "UA8-470-542" is already logged → ask before it splits a count. */
-function nearFix(r){const L=S.items.filter(i=>!i.retired&&i.type!==KIT&&i.id!==S.editing&&i.type===r.type),out={};
+function nearFix(r){const L=S.items.filter(i=>!i.retired&&i.type!==KIT&&i.id!==S.editing&&i.type===r.type&&(!r.subtype||norm(i.subtype)===norm(r.subtype))),out={};
  if(r.make){const m=spellings(L,'make').find(x=>x.k===ckey(r.make));if(m&&m.v!==r.make)out.make=m.v}
  if(r.model){const mk=out.make||r.make,L2=L.filter(i=>!mk||ckey(i.make)===ckey(mk)),m=spellings(L2,'model').find(x=>x.k===ckey(r.model));if(m&&m.v!==r.model)out.model=m.v}
  return Object.keys(out).length?out:null}
@@ -1142,7 +1142,7 @@ function countDefaults(){const t=$('#fType').value,v=subValue(t),m=COUNT_DEFAULT
  let ch=false;if(!$('#fNA').checked&&!$('#fSerial').value.trim()){$('#fNA').checked=true;$('#fNA').dispatchEvent(new Event('change',{bubbles:true}));ch=true}
  if(!$('#fNoAV').checked&&!$('#fAV').value.trim()){$('#fNoAV').checked=true;$('#fNoAVWhy').value=m[2];$('#fNoAV').dispatchEvent(new Event('change',{bubbles:true}));if($('#fNoAVWhy').value!==m[2])$('#fNoAVWhy').value=m[2];ch=true}
  if(ch){setTimeout(()=>{syncQty();syncShots()},0);toast('Set to No serial and Can\'t be tagged, so these are counted. Fill in How many at the bottom.')}}
-$('#fSub').addEventListener('change',()=>setTimeout(countDefaults));['adFrom','adTo'].forEach(id=>$('#'+id).addEventListener('change',()=>{if(!S.editing)setTimeout(countDefaults)}));
+$('#fSub').addEventListener('change',()=>setTimeout(countDefaults));$('#fSub').addEventListener('change',()=>{$('#mkS').innerHTML=$('#mdS').innerHTML=''});['adFrom','adTo'].forEach(id=>$('#'+id).addEventListener('change',()=>{if(!S.editing)setTimeout(countDefaults)}));
 function syncKitUI(){const t=$('#fType').value,isK=t===KIT,cab=t==='Cable';$('#kitNameWrap').hidden=!isK;['makeW','modelW','serialW'].forEach(i=>$('#'+i).hidden=isK);$('#fNoTag').closest('label').style.display=isK?'none':'inline-flex';if(typeof syncSerUI==='function')syncSerUI();if(typeof syncShots==='function')syncShots();syncQty();$('#avWrap').hidden=cab;
  const ks=!!kitsAll().length&&!isK&&!cab;$('#kitSelWrap').hidden=!ks;if(!ks)$('#fKit').value='';const k=S.items.find(i=>i.id===$('#fKit').value);$('#locGrid').hidden=!!k;$('#kitLocNote').hidden=!k;
  if(k)$('#kitLocNote').textContent=`Location follows the kit: ${locL(k)||'not set yet'}. Change the kit's location to move everything in it.`}

@@ -192,7 +192,7 @@ Everyone can see and work on every reservation, so someone can cover a pickup or
 
 ## Make and model suggestions
 
-Typing in **Make** or **Model** shows chips with what's already logged for that same item type (and kind, when it has one), most-used first, with how many. Tap one to use the exact same spelling. Picking a model also fills in its make. On **Save**, a make or model that's only different by spaces, dashes or capitals ("ua8 470542" vs "UA8-470-542") asks *Did you mean…?* with **Use that** or **Keep mine**, so counts and duplicate checks don't split.
+Typing in **Make** or **Model** shows chips with what's already logged for that same item type and kind (once a kind is picked, only that kind), most-used first, with how many. Tap one to use the exact same spelling. Picking a model also fills in its make. On **Save**, a make or model that's only different by spaces, dashes or capitals ("ua8 470542" vs "UA8-470-542") asks *Did you mean…?* with **Use that** or **Keep mine**, so counts and duplicate checks don't split.
 
 ## Logging something that's already logged
 
