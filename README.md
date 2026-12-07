@@ -98,7 +98,7 @@ The item types and their follow-up lists are fixed. Techs pick from them (the ty
 
 **Touch screens** are sorted by what they do. Room control panels are **Touch Panel** (Wall-mounted, Tabletop, or Room Scheduling / Door Panel), and touch monitors are **Computer Monitor → Touchscreen**. Searching "touch screen", "touch pad", "TSW" or "Tap" finds the right one.
 
-**Charging docks** have their own type (Infrastructure → *Charging Dock*), with the question "What does it charge?": Microphones, Batteries, Cameras, Listening Assist Devices, Tools, Laptops and Tablets, or Radios and Intercoms. Searching "charger", "camera charger" or "dock" finds it. Rechargeable battery packs stay under Microphone Accessory.
+**Charging docks** have their own type (Infrastructure → *Charging Dock*), with the question "What does it charge?": Microphones, Batteries, Cameras, Listening Assist Devices, Tools, Laptops and Tablets, or Radios and Intercoms. Searching "charger", "camera charger" or "dock" finds it. **Rechargeable batteries** are their own type too (Infrastructure → *Rechargeable Battery*), with "What is it for?": Microphones, Cameras, Listening Assist Devices, Tools, Laptops and Tablets, or Radios and Intercoms. Searching "battery", "camera battery" or "SB900" finds it.
 
 ## Activity
 

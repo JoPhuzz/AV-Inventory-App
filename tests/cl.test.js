@@ -23,7 +23,7 @@ const item=id=>files['data/inventory.json'].find(x=>x.id===id);const open=id=>{$
 const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);f.readAsText(b)});
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1800);$('[data-tab=input]').click();
- set('#fType','Microphone Accessory','change');T('groups',$$('#fSub optgroup').map(g=>g.label).join('|')==='Complete stands (pole, base and clip)|Stand parts|Mic clips|Power');
+ set('#fType','Microphone Accessory','change');T('groups',$$('#fSub optgroup').map(g=>g.label).join('|')==='Complete stands (pole, base and clip)|Stand parts|Mic clips');
  set('#fSub','Complete Stand - Tripod','change');await wait(10);T('clip field shows',!$('#clipWrap').hidden);
  set('#fClip','Wireless','change');await wait(10);T('notes autofilled',$('#fDesc').value==='Complete stand: pole, base and wireless mic clip attached.');
  set('#fClip','Wired','change');await wait(10);T('notes switch',$('#fDesc').value==='Complete stand: pole, base and wired mic clip attached.');
