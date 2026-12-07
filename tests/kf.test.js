@@ -26,7 +26,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  $('[data-tab=input]').click();set('#fType','Kit / Road Case','change');
  T('make/model/serial hidden',$('#makeW').hidden&&$('#modelW').hidden&&$('#serialW').hidden&&$('#fNoTag').closest('label').style.display==='none');
  T('no item tag photo',!$('#shots [data-slot=itemtag]')&&!!$('#shots input[data-slot=front]'));
- set('#fKitName','Anchor Kit 2');set('#fCond',$('#fCond').options[1].value,'change');set('#fBld','AHSB');set('#fRoom','2008');pic('front');pic('back');
+ set('#fKitName','Anchor Kit 2');set('#fCond',$('#fCond').options[1].value,'change');set('#fBld','AHSB');set('#fRoom','2008');pic('front');pic('back');pic('inside');
  sub('#itemForm');await wait(600);console.log($('#toast').textContent);const k=files['data/inventory.json'].find(x=>x.kitName==='Anchor Kit 2');
  T('kit saved clean',k&&!k.make&&!k.serial&&k.photos.front&&!k.photos.itemtag);T('kit page opened',$('#ovTitle').textContent==='Anchor Kit 2'&&!!$('#kAdd'));
  T('no make/serial rows',!/Serial number|Manufacturer tag/.test($('dl.kv').textContent)&&!/No photo/.test($('.pics').textContent));

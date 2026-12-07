@@ -33,7 +33,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  $('[data-tab=input]').click();$('#clearForm').click();set('#fType','Speaker','change');$('#fNoTag').checked=true;$('#fNoTag').dispatchEvent(new w.Event('change'));
  T('no tag, no serial yet',slots()==='front,back'&&$('#serDiffW').style.display==='none');set('#fSerial','ABC');T('no tag + serial => serial box',slots()==='front,back,serialpic');
  $('#fNA').checked=true;$('#fNA').dispatchEvent(new w.Event('change'));T('serial N/A => no box',slots()==='front,back');
- set('#fType','Kit / Road Case','change');T('kit none',slots()==='front,back');
+ set('#fType','Kit / Road Case','change');T('kit none',slots()==='front,back,inside');
  open('m1');T('old item no serial box shown',!$('.pics').textContent.includes('Serial #'));
  d.querySelector('#ov').hidden=true;$('[data-tab=input]').click();$('#clearForm').click();set('#fType','Speaker','change');T('one-shot label',$('#shots').textContent.includes('Item tag + serial #'));
  $('#fSerDiff').checked=true;$('#fSerDiff').dispatchEvent(new w.Event('change'));T('split label',!$('#shots').textContent.includes('Item tag + serial #')&&/\+ Item tag/.test($('#shots').textContent)&&$('#shots').textContent.includes("The manufacturer's label"));
