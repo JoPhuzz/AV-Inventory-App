@@ -242,6 +242,10 @@ Ideas parked for later, not built yet:
 - **Separate photo repo.** New photos go to their own private repo (e.g. *AV-Inventory-Photos*). When it nears 1 GB, an admin starts the next one from the Admin dashboard, and each photo remembers which repo it's in. The access token needs those repos added on GitHub.
 - **Yearly archive.** Once a year, an admin moves the weekly checks log and finished audits into a yearly archive repo (e.g. *AV-Inventory-Archive-2026*), so the live repo stays small and old records are kept.
 - **Compare table.** A *Compare* view with item types (and kinds) down the side, buildings across the top, and item counts in each cell. Optionally switch the columns to areas (room types) instead of buildings. It answers "what does ED2N have that NAC doesn't?" at a glance, helps with yearly reviews and planning moves, respects the current filters (e.g. only Needs attention), and exports to Excel. Chosen over multi-select building/area filters, which are clumsy on phones. If grouping buildings comes up (e.g. north vs south campus), tag each building with a zone once rather than ticking several buildings every time.
+- **Stale and wandering gear (maybe later).** Two flags to catch gear that slowly disappears:
+  - **Days out of place:** the *Out of place* flag shows how long, e.g. "Out of place · 34 days". It turns red after 30 days, the dashboard card splits out "2 for 30+ days", and the Out of place screen lists the longest-out first. The admin then makes it the new home or sends someone to bring it back. Uses data that already exists, so it could be on for admins right away.
+  - **Not seen in 90 days:** a flag, dashboard card and Inventory filter for items with no scan, weekly check, audit or edit in 90 days. The list is sorted oldest first, with where each item should be, so someone can walk the room and scan it or report it missing. This needs *Scan a room* in everyday use first, otherwise almost everything is flagged. Make it a test feature and start the clock at the rollout date, not at when items were logged.
+  - Both thresholds (30 and 90 days) would be admin settings.
 
 ## Development
 
