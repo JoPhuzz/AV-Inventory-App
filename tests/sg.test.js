@@ -31,4 +31,6 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  set('#fModel','ua8 470542');if(!$('#fNA').checked)$('#fNA').click();set('#fBld','AHSB','change');set('#fRoom','2008');await wait(300);
  sub('#itemForm');await wait(50);T('near ask',/Did you mean/.test($('#ovTitle').textContent)&&/UA8-470-542/.test($('#ovBody').textContent));
  $('#nfUse').click();await wait(100);T('fixed + then dup',$('#fModel').value==='UA8-470-542'&&$('#ovTitle').textContent==='Already logged here?');
+ $('#ovClose')&&$('#ovClose').click();$('#clearForm').click();await wait(10);set('#fType','Speaker','change');await wait(10);$('#fMake').dispatchEvent(new w.Event('focus'));set('#fMake','sh');await wait(10);T('other type: no Shure',!/Shure/.test($('#mkS').textContent));
+ set('#fType','Remote','change');await wait(10);T('vc remote kind',[...$('#fSub').options].some(o=>o.value==='Video Conferencing Remote'));
  process.exit(0)})();
