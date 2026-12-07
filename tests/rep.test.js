@@ -23,7 +23,7 @@ const item=id=>files['data/inventory.json'].find(x=>x.id===id);const open=id=>{$
 const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);f.readAsText(b)});
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1900);
- $('[data-tab=inventory]').click();await wait(20);console.log([...$('#fC').options].map(o=>o.textContent).join(' | '));T('condition filter',[...$('#fC').options].some(o=>o.textContent==='Out of service (1)'));
+ $('[data-tab=inventory]').click();await wait(20);console.log([...$('#fC').options].map(o=>o.textContent).join(' | '));T('condition filter',[...$('#fC').options].some(o=>o.textContent==='Out of service (1)'));T('groups',[...$('#fC').options].some(o=>/^Ready to use .*\(6\)$/.test(o.textContent))&&[...$('#fC').options].some(o=>/^Needs work .*\(2\)$/.test(o.textContent)));set('#fC','g:work','change');await wait(20);T('group filters',$$('#invList .item').map(x=>x.dataset.id).sort().join()==='B1,B2');set('#fC','','change');
  set('#fC','Out of service','change');await wait(20);T('filters',$$('#invList .item').map(x=>x.dataset.id).join()==='B1');$('#fClr').click();
  $('#adminBtn').click();await wait(50);set('#agPw','password1');sub('#agF');await wait(900);T('card',/1 item out of service/.test($('#admAtt').textContent));
  $$('#admAtt button').find(b=>/out of service/.test(b.textContent)).click();await wait(30);const t=$('#ovBody').textContent;console.log(t.replace(/\s+/g,' ').slice(0,400));

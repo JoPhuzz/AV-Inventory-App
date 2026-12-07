@@ -113,7 +113,7 @@ In Admin → **Team**, each set of initials has a **First name** box, and adding
 - **Actions:** **Mark fixed** (two taps) sets it back to Good and clears the issue, with a history note. **Retire…** opens the item.
 - **Filter and download:** filter by building, and use **Download repair list** for an Excel file to send to a manager or vendor.
 - **Alert:** "N items out of service" shows under *Needs attention*.
-- **Inventory filter:** *Filters* has a **Condition** drop-down with counts, for techs too.
+- **Inventory filter:** *Filters* has a **Condition** drop-down with counts, for techs too. Besides single conditions it has groups: **Ready to use** (New, Good, Fair), **Usable** (anything but Out of service) and **Needs work** (needs repair + out of service).
 
 ## Test features
 
