@@ -404,7 +404,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261207.1331';
+const APP_VERSION='20261207.1347';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -904,7 +904,16 @@ function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
   $('#rtNo',b).onclick=()=>openItem(id);$('#rtF',b).onsubmit=async e=>{e.preventDefault();const r=$('#rtR',b).value,n=$('#rtN',b).value.trim();if(!r){toast('Pick a reason');return}if(!ME){signIn();return}$('#rtGo',b).disabled=true;
    if(await saveRecs([upd(it,{retired:{at:Date.now(),by:ME,reason:r,note:n},pulled:null},[{f:'Retired',note:': '+r+(n?' · '+n:'')}])],'Retire '+nm(it))){closeOv();toast('Item retired')}else $('#rtGo',b).disabled=false}});
  if($('#itBack',b))$('#itBack',b).onclick=()=>gate('bring it back',async()=>{if(!ME){signIn();return}if(await saveRecs([upd(it,{retired:null},[{f:'Brought back into inventory',note:''}])],'Un-retire '+nm(it))){toast('Back in the inventory');openItem(id)}});
- if($('#itDup',b))$('#itDup',b).onclick=()=>{if(!ME){signIn();return}closeOv();startEdit(it);S.editing=null;S.keep={};S.photos={};$('#fAV').value='';$('#fSerial').value='';$('#fCUTag').value='';$('#fCU').checked=false;$('#cuWrap').hidden=true;$('#fAV').disabled=$('#fAVScan').disabled=!!it.noAvTag;S.dupOk=!!it.serialNA;$('#cancelEdit').hidden=true;$('#formTitle').textContent='Input items';$('#saveBtn').textContent='Save item';syncShots();renderShots();toast('Copied. Add the photos'+(it.noAvTag?'':', the AV tag')+(it.serialNA?'':' and serial number')+', then Save')};
+ if($('#itDup',b))$('#itDup',b).onclick=()=>{if(!ME){signIn();return}if(it.serialNA&&!it.avTag&&!it.kitId&&it.type!=='Cable'){dupAsk(it);return}logLike(it)};
+ function logLike(it){closeOv();startEdit(it);S.editing=null;S.keep={};S.photos={};$('#fAV').value='';$('#fSerial').value='';$('#fCUTag').value='';$('#fCU').checked=false;$('#cuWrap').hidden=true;$('#fAV').disabled=$('#fAVScan').disabled=!!it.noAvTag;S.dupOk=!!it.serialNA;$('#cancelEdit').hidden=true;$('#formTitle').textContent='Input items';$('#saveBtn').textContent='Save item';syncShots();renderShots();toast('Copied. Add the photos'+(it.noAvTag?'':', the AV tag')+(it.serialNA?'':' and serial number')+', then Save')}
+ function dupAsk(it){const q=+it.qty||1;const c=openOv('Another one of these?',`<p style="margin-top:0"><b>${h(nm(it))}</b> has no serial number, so a second one in ${h(locL(it))} can either be counted with it or logged as its own item.</p>
+  <div class="actions" style="flex-direction:column;align-items:stretch;gap:8px">
+   <button type="button" class="btn" id="daCount">Count them (${q+1} here)</button>
+   <button type="button" class="btn ghost" id="daSep">Log it as a separate item</button>
+   <button type="button" class="link" id="daNo">Cancel</button></div>
+  <p class="note" style="margin-top:8px">Counting keeps identical untagged gear as one line, like “Battery × 6”. Log it separately only if each one will get its own AV tag.</p>`);
+  $('#daNo',c).onclick=()=>closeOv();$('#daSep',c).onclick=()=>{closeOv();logLike(it)};
+  $('#daCount',c).onclick=async()=>{if(!ME){signIn();return}$('#daCount',c).disabled=true;if(await saveRecs([upd(it,{qty:q+1,serialNA:true,noAvTag:true,noAvTagReason:it.noAvTagReason||'Identical untagged items counted together',seen:{at:Date.now(),by:ME,b:it.building,r:it.room}},[{f:'Quantity',from:String(q),to:String(q+1),note:'Another identical one logged by '+ME}])],'Count '+nm(it))){closeOv();toast(`Now ${q+1} × ${nm(it)} in this room.`)}else $('#daCount',c).disabled=false}}
  $('#itEdit',b)&&($('#itEdit',b).onclick=()=>{if(!ME){signIn(()=>{closeOv();startEdit(it)});return}closeOv();startEdit(it)});
  if($('#itDel',b))$('#itDel',b).onclick=()=>gate('delete',()=>{$('#itAct',b).innerHTML=`<span style="margin-right:auto;font-weight:600">Delete this item for everyone?</span><button class="btn ghost" id="dNo">Keep it</button><button class="btn red" id="dYes">Delete</button>`;
   $('#dNo',b).onclick=()=>openItem(id);
@@ -1043,7 +1052,7 @@ function countChoice(d,r){const q=+d.qty||1,n=+r.qty||1;
  const go=async(v,why)=>{if(!ME){signIn();return}if(v===q){if(await saveRecs([upd(d,{seen:{at:Date.now(),by:ME,b:d.building,r:d.room}},[])],'Confirm count '+nm(d))){closeOv();resetForm();toast(`Count confirmed: ${q}.`)}return}
   if(await saveRecs([upd(d,{qty:v,seen:{at:Date.now(),by:ME,b:d.building,r:d.room}},[{f:'Quantity',from:String(q),to:String(v),note:why}])],'Count '+nm(d))){closeOv();resetForm();toast(`Now ${v} × ${nm(d)} in this room.`)}};
  $('#dcSet',c).onclick=()=>go(n,'Recounted by '+ME+' while logging');$('#dcAdd',c).onclick=()=>go(q+n,n+' more logged by '+ME)}
-function showDup(d,r){$('#dupMsg').hidden=!d;if(!d)return;$('#dupWhat').textContent=r&&r.avTag&&d.avTag===r.avTag?`— AV ${d.avTag} is already on ${nm(d)}`:isCounted(d)&&r&&isCounted(r)&&!r.serial?`— ${d.qty||1} of these are logged in ${d.room||'this room'}. Open it and update the count instead`:`— ${nm(d)}, ${[d.building,d.room].filter(Boolean).join(' ')}`;$('#dupView').onclick=()=>openItem(d.id)}
+function showDup(d,r){$('#dupMsg').hidden=!d;if(!d)return;$('#dupWhat').textContent=r&&r.avTag&&d.avTag===r.avTag?`— AV ${d.avTag} is already on ${nm(d)}`:isCounted(d)&&r&&isCounted(r)&&!r.serial?`— ${d.qty||1} of these are logged in ${d.room||'this room'}. Open it and update the count instead`:`— ${nm(d)}, ${[d.building,d.room].filter(Boolean).join(' ')}`+(r&&noSer(d)&&noSer(r)&&!isCounted(r)&&!(r.avTag&&d.avTag===r.avTag)?'. Tap Save to choose: same one, count them, or a separate item':'');$('#dupView').onclick=()=>openItem(d.id)}
 const sameUnit=(a,b)=>!!a.serial&&!!b.serial&&['serial','type','make','model'].every(k=>norm(a[k])===norm(b[k]));
 function findDup(r,ignore){return S.items.find(it=>it.id!==ignore&&(
  (r.assetTag&&it.assetTag&&norm(it.assetTag)===norm(r.assetTag))||
