@@ -203,7 +203,8 @@ Typing in **Make** or **Model** shows chips with what's already logged for that 
 ## Gear without AV tags
 
 - **Find it:** Inventory → Filters → **No AV tag**. A row of reasons appears above the list (e.g. *Tag later · 1 line · 5 units*, *Too small*); tap one to show only those.
-- **Tag later:** when logging gear that should get tags eventually (like cord reels), tick *Can't be tagged* and tap **Tag later** next to the reason. The admin dashboard shows *N items waiting for AV tags* until they're done.
+- **Reasons are a dropdown:** *Too small*, *Interchangeable*, *Mounted / hard to reach*, *Tag later*, or *Other…* to type one (typed reasons show in Review "Other" items so an admin can sort them into the list).
+- **Tag later:** for gear that should get tags eventually (like cord reels), pick **Tag later**. The admin dashboard shows *N items waiting for AV tags* until they're done.
 - **Tag them one by one:** open a counted line and tap **Tag them**. Stick a tag on one, scan or type it (and its serial if it has one), Save. That unit becomes its own tagged item with the same details, location and photos, and the count drops by one. The screen stays open for the next. When the last one is tagged, the counted line closes out (retired as *All tagged*).
 
 ## Logging something that's already logged

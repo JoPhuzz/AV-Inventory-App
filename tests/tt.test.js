@@ -37,5 +37,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  set('#ttAV','000502');sub('#ttF');await wait(700);set('#ttAV','000503');sub('#ttF');await wait(700);
  T('all tagged',g('CR').retired&&g('CR').retired.reason==='All tagged'&&inv().filter(i=>/^00050/.test(i.avTag||'')).length===3&&/All tagged/.test($('#ttDone').textContent));
  // form tag later button
- $('[data-tab=input]').click();await wait(10);if(!$('#fNoAV').checked)$('#fNoAV').click();$('#fTagLater').click();T('tag later btn',$('#fNoAVWhy').value==='Tag later');
+ $('[data-tab=input]').click();await wait(10);if(!$('#fNoAV').checked)$('#fNoAV').click();const sl=$('#fNoAVSel');sl.value='Tag later';sl.dispatchEvent(new w.Event('change',{bubbles:true}));T('dropdown sets reason',$('#fNoAVWhy').value==='Tag later'&&$('#fNoAVWhy').hidden);
+ sl.value='__other';sl.dispatchEvent(new w.Event('change',{bubbles:true}));T('other shows box',!$('#fNoAVWhy').hidden);
+ $('[data-tab=inventory]').click();await wait(10);if($('#fNT').checked)$('#fNT').click();await wait(30);open('LV');await wait(30);$('#itEdit').click();await wait(60);T('edit syncs dropdown',$('#fNoAVSel').value==='Too small');
  process.exit(0)})();
