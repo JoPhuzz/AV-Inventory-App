@@ -200,6 +200,12 @@ Search understands common shorthand both ways: **mic / microphone**, **lav / lav
 
 Typing in **Make** or **Model** shows chips with what's already logged for that same item type and kind (once a kind is picked, only that kind), most-used first, with how many. Tap one to use the exact same spelling. Picking a model also fills in its make. On **Save**, a make or model that's only different by spaces, dashes or capitals ("ua8 470542" vs "UA8-470-542") asks *Did you mean…?* with **Use that** or **Keep mine**, so counts and duplicate checks don't split.
 
+## Gear without AV tags
+
+- **Find it:** Inventory → Filters → **No AV tag**. A row of reasons appears above the list (e.g. *Tag later · 1 line · 5 units*, *Too small*); tap one to show only those.
+- **Tag later:** when logging gear that should get tags eventually (like cord reels), tick *Can't be tagged* and tap **Tag later** next to the reason. The admin dashboard shows *N items waiting for AV tags* until they're done.
+- **Tag them one by one:** open a counted line and tap **Tag them**. Stick a tag on one, scan or type it (and its serial if it has one), Save. That unit becomes its own tagged item with the same details, location and photos, and the count drops by one. The screen stays open for the next. When the last one is tagged, the counted line closes out (retired as *All tagged*).
+
 ## Logging something that's already logged
 
 When a tech logs gear with no serial number in a room that already has the same item (same type, kind, make, model and room), the app asks before making a second record. It asks as soon as the type and room are filled in, before photos.

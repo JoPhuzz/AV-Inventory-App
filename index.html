@@ -305,7 +305,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
     <label class="f" id="fKW" hidden>Kind<select class="t" id="fK"></select></label>
     <label class="f">Condition<select class="t" id="fC"></select></label>
    </div>
-   <div class="fchk"><label id="fMineW" hidden><input type="checkbox" id="fMine"> My areas <b id="fMinen"></b></label><label id="fNDW"><input type="checkbox" id="fND"> Needs details <b id="fNDn"></b></label><label id="fATW"><input type="checkbox" id="fAT"> Needs attention <b id="fATn"></b></label><label id="fRTW"><input type="checkbox" id="fRT"> Show retired <b id="fRTn"></b></label></div>
+   <div class="fchk"><label id="fMineW" hidden><input type="checkbox" id="fMine"> My areas <b id="fMinen"></b></label><label id="fNDW"><input type="checkbox" id="fND"> Needs details <b id="fNDn"></b></label><label id="fATW"><input type="checkbox" id="fAT"> Needs attention <b id="fATn"></b></label><label id="fNTW"><input type="checkbox" id="fNT"> No AV tag <b id="fNTn"></b></label><label id="fRTW"><input type="checkbox" id="fRT"> Show retired <b id="fRTn"></b></label></div>
   </details>
   <div class="bar"><p class="fshow" id="fShow"></p>
    <div class="seg" role="group" aria-label="Group by"><button data-g="loc" class="on">By location</button><button data-g="type">By item type</button></div></div>
@@ -364,7 +364,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
    <div class="full" id="avWrap"><label class="f" for="fAV">AV inventory tag <em>Optional for now. Scan the QR tag you stuck on it, or type its number</em></label>
     <div class="srow" style="margin-top:6px"><input class="t" id="fAV" inputmode="numeric" autocomplete="off" placeholder="e.g. 000123" style="flex:1;min-width:0"><button type="button" class="btn ghost" id="fAVScan" style="flex:none;white-space:nowrap">Scan tag</button></div>
     <label class="na" style="display:inline-flex;margin-top:10px"><input type="checkbox" id="fNoAV"> Can't be tagged</label>
-    <label class="f" id="noAVWrap" hidden style="margin-top:10px">Why can't it be tagged?<input class="t" id="fNoAVWhy" autocomplete="off" placeholder="e.g. Too small, ceiling mounted"></label></div>
+    <label class="f" id="noAVWrap" hidden style="margin-top:10px">Why can't it be tagged?<span class="srow"><input class="t" id="fNoAVWhy" autocomplete="off" placeholder="e.g. Too small, ceiling mounted" style="flex:1;min-width:0"><button type="button" class="btn ghost" id="fTagLater" style="flex:none;white-space:nowrap">Tag later</button></span></label></div>
    <label class="f full" id="qtyWrap" hidden>How many are there? <em id="qtyLbl">Identical cables in the same spot are logged once, with a count</em><input class="t" id="fQty" inputmode="numeric" autocomplete="off" value="1" style="max-width:120px"></label>
   </div>
   <div class="actions"><button type="button" class="btn ghost" id="cancelEdit" hidden>Cancel edit</button><button type="button" class="btn ghost" id="clearForm">Clear</button><button class="btn" id="saveBtn">Save item</button></div>
@@ -417,7 +417,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261208.1500';
+const APP_VERSION='20261208.1527';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -802,7 +802,7 @@ window.checkUpdate=checkUpdate;setTimeout(checkUpdate,5000);setInterval(checkUpd
 const fBk=it=>it.building?okBld(it.building)||it.building:'';
 const fAk=it=>!it.room||unlisted(it)?'unlisted':roomTypeOf(it)||'other';
 function filtered(skip){const toks=norm(S.q).split(' ').filter(Boolean);
- return S.items.filter(it=>{if(!!it.retired!==!!S.ret)return false;if(skip!=='type'&&S.type&&it.type!==S.type)return false;if(skip!=='kind'&&S.kind&&(it.subtype||'__none')!==S.kind)return false;if(skip!=='bld'&&S.bld&&(fBk(it)||'__none')!==S.bld)return false;if(skip!=='area'&&S.area&&fAk(it)!==S.area)return false;if(skip!=='nd'&&!S.ret&&S.nd&&!it.needsDetails)return false;if(skip!=='cond'&&S.cond&&!condOk(it,S.cond))return false;if(skip!=='mine'&&S.mine&&feat('assign')&&!myArea(it.building,it.room))return false;if(skip!=='attn'&&!S.ret&&S.attn&&!needsAttn(it))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue,it.createdBy,lenStr(it),it.ext?'extension':'',rmL(it.building,it.room),bldFull(it.building),rtLabel(roomTypeOf(it)),it.powerFor,it.kitName,(kitOf(it)||{}).kitName,it.avTag,it.avTag?'AV'+it.avTag:'',it.noAvTag?'no tag':''].join(' '));return toks.every(t=>hasTok(hay,t))})}
+ return S.items.filter(it=>{if(!!it.retired!==!!S.ret)return false;if(skip!=='type'&&S.type&&it.type!==S.type)return false;if(skip!=='kind'&&S.kind&&(it.subtype||'__none')!==S.kind)return false;if(skip!=='bld'&&S.bld&&(fBk(it)||'__none')!==S.bld)return false;if(skip!=='area'&&S.area&&fAk(it)!==S.area)return false;if(skip!=='nd'&&!S.ret&&S.nd&&!it.needsDetails)return false;if(skip!=='cond'&&S.cond&&!condOk(it,S.cond))return false;if(skip!=='mine'&&S.mine&&feat('assign')&&!myArea(it.building,it.room))return false;if(skip!=='attn'&&!S.ret&&S.attn&&!needsAttn(it))return false;if(skip!=='nt'&&!S.ret&&S.nt&&(!it.noAvTag||(S.ntWhy&&whyKey(it)!==S.ntWhy)))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue,it.createdBy,lenStr(it),it.ext?'extension':'',rmL(it.building,it.room),bldFull(it.building),rtLabel(roomTypeOf(it)),it.powerFor,it.kitName,(kitOf(it)||{}).kitName,it.avTag,it.avTag?'AV'+it.avTag:'',it.noAvTag?'no tag':''].join(' '));return toks.every(t=>hasTok(hay,t))})}
 const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
 function itemRow(it){const n=SLOTS.filter(([k])=>it.photos&&it.photos[k]).length,k=kitOf(it),mem=it.type===KIT?S.items.filter(m=>m.kitId===it.id).length:0,cnt=it.type===KIT?(it.contents||[]).reduce((a,c)=>a+(+c.qty||0),0):0;
  const sub=it.type===KIT?[mem+' tracked item'+(mem===1?'':'s'),cnt?cnt+' counted':'',it.description].filter(Boolean).join(' · '):[(it.make||it.model)?it.subtype:'',it.powerFor?'For '+it.powerFor:'',k?'In '+(k.kitName||'kit'):'',it.description].filter(Boolean).join(' · ');
@@ -814,9 +814,9 @@ function grpRows(arr,rowFn){const by={};arr.forEach(it=>{const k=grpKey(it);if(k
    o+=`<details class="igrp">${head}<div class="igl">${g.map(rowFn).join('')}</div></details>`}else o+=rowFn(it)});return o}
 const CGROUPS={'g:ready':['Ready to use',['New','Good','Fair']],'g:usable':['Usable',['New','Good','Fair','Usable, needs repair']],'g:work':['Needs work',['Usable, needs repair','Out of service']]};
 const condOk=(it,k)=>{const c=condL(it.condition)||'__none';return CGROUPS[k]?CGROUPS[k][1].includes(c):c===k};
-const FKEYS=['bld','area','type','kind','cond','nd','attn','ret','mine'];
+const FKEYS=['bld','area','type','kind','cond','nd','attn','ret','mine','nt','ntWhy'];
 const NEAR_TTL=60*60e3;S.near=(()=>{const n=ls.get('avinv.near',null);return n&&n.b&&Date.now()-(n.at||0)<NEAR_TTL?n:null})();
-const filtOn=()=>!!((S.mine&&feat('assign'))||S.cond||S.bld||S.area||S.type||S.kind||(!S.ret&&(S.nd||S.attn))||S.ret||(S.near&&S.near.b));
+const filtOn=()=>!!((S.mine&&feat('assign'))||S.cond||S.bld||S.area||S.type||S.kind||(!S.ret&&(S.nd||S.attn||S.nt))||S.ret||(S.near&&S.near.b));
 /* Nearest to me: same room, same floor, nearest floor, then other buildings by their map pins (no distances shown). */
 const floorOf=r=>{const m=String(r||'').trim().match(/^(\d)\d{2,3}[a-z]?$/i);return m?+m[1]:null};
 const pinDist=(a,b)=>{const p=bldPin(a),q=bldPin(b);if(!p||!q)return null;const k=Math.cos(p.lat*Math.PI/180);return Math.hypot(p.lat-q.lat,(p.lng-q.lng)*k)};
@@ -845,14 +845,46 @@ function renderFilters(AC,nRet){if(!$('#fB'))return;if(!S.type)S.kind='';
  {const base=filtered('cond'),cC={};base.forEach(i=>{const k=condL(i.condition)||'__none';cC[k]=(cC[k]||0)+1});const gc=k=>base.filter(i=>condOk(i,k)).length;
   $('#fC').innerHTML=opt('','Any condition',null,S.cond)+`<optgroup label="Groups">${Object.entries(CGROUPS).map(([k,[l,L]])=>opt(k,l+' ('+L.map(x=>x==='Usable, needs repair'?'needs repair':x).join(', ')+')',gc(k),S.cond)).join('')}</optgroup><optgroup label="One condition">${[...CONDS.map(c=>c[0]).slice().reverse(),'__none'].filter(k=>cC[k]||S.cond===k).map(k=>opt(k,k==='__none'?'Not set':k,cC[k]||0,S.cond)).join('')}</optgroup>`}
  $('#fMine').checked=!!S.mine;$('#fMinen').textContent=filtered('mine').filter(i=>myArea(i.building,i.room)).length;
- $('#fND').checked=!!S.nd;$('#fAT').checked=!!S.attn;$('#fRT').checked=!!S.ret;$('#fNDn').textContent=S.ret?'':nND;$('#fATn').textContent=S.ret?'':nAT;$('#fRTn').textContent=nRet;
+ $('#fND').checked=!!S.nd;$('#fAT').checked=!!S.attn;$('#fNT').checked=!!S.nt;{const nNT=AC.filter(i=>i.noAvTag).length;$('#fNTn').textContent=S.ret?'':nNT;$('#fNTW').hidden=!nNT&&!S.nt}$('#fRT').checked=!!S.ret;$('#fNDn').textContent=S.ret?'':nND;$('#fATn').textContent=S.ret?'':nAT;$('#fRTn').textContent=nRet;
  $('#fND').disabled=$('#fAT').disabled=!!S.ret;$('#fNDW').classList.toggle('off',!!S.ret);$('#fATW').classList.toggle('off',!!S.ret);$('#fRTW').hidden=!nRet&&!S.ret;$('#fNDW').hidden=!AC.some(i=>i.needsDetails);
  {const nb=$('#nrB'),nr=$('#nrR'),N=S.near||{};nb.innerHTML='<option value="">Not set</option>'+okBlds().map(B=>`<option value="${h(B)}" ${B===N.b?'selected':''}>${h(B)}${bldFull(B)?' — '+h(bldFull(B)):''}</option>`).join('');
   const rs=N.b?[...new Set([...(S.rooms||[]).filter(r=>norm(r.bld)===norm(N.b)).map(r=>r.num),...S.items.filter(i=>!i.retired&&i.room&&(okBld(i.building)||i.building)===N.b).map(i=>i.room)])].sort(cmp):[];
   nr.disabled=!N.b;nr.innerHTML=`<option value="">${N.b?'Somewhere in '+h(N.b):'Pick a building first'}</option>`+rs.map(r=>`<option value="${h(r)}" ${r===N.r?'selected':''}>${h(rmL(N.b,r))}</option>`).join('')}
  {const d=$('#nearD'),on=!!(S.near&&S.near.b);$('#nrSum').textContent=on?'Nearest to me · '+S.near.b+(S.near.r?' '+rmL(S.near.b,S.near.r).replace(/^.*?(\S+)$/,'$1'):''):'Nearest to me';d.classList.toggle('on',on);if(on&&!d.open)d.open=true}
- const n=[S.mine&&feat('assign'),S.cond,S.bld,S.area,S.type,S.kind,!S.ret&&S.nd,!S.ret&&S.attn,S.ret,S.near&&S.near.b].filter(Boolean).length;$('#filtSum').textContent=n?`Filters · ${n} on`:'Filters';$('#filt').classList.toggle('on',!!n);
+ const n=[S.mine&&feat('assign'),S.cond,S.bld,S.area,S.type,S.kind,!S.ret&&S.nd,!S.ret&&S.attn,!S.ret&&S.nt,S.ret,S.near&&S.near.b].filter(Boolean).length;$('#filtSum').textContent=n?`Filters · ${n} on`:'Filters';$('#filt').classList.toggle('on',!!n);
  try{const o={};FKEYS.forEach(k=>o[k]=S[k]||'');ls.set('avinv.filt',o)}catch(e){}}
+/* No AV tag: group untagged gear by its reason. "Tag later" is the reason for gear that should get tags eventually. */
+const TAG_LATER='Tag later';
+const whyKey=it=>norm(it.noAvTagReason||'')||'__none';
+function ntSummary(){const G={};S.items.filter(i=>!i.retired&&i.noAvTag).forEach(i=>{const k=whyKey(i);G[k]=G[k]||{l:i.noAvTagReason||'No reason given',lines:0,units:0};G[k].lines++;G[k].units+=isCounted(i)?(+i.qty||1):1});
+ const L=Object.entries(G).sort((a,b)=>(b[0]===norm(TAG_LATER))-(a[0]===norm(TAG_LATER))||b[1].units-a[1].units);
+ return`<div class="ntsum" style="margin:0 0 10px"><p class="note" style="margin:0 0 6px">Why they aren't tagged. Tap one to show only those.</p><div class="sugg">${L.map(([k,g])=>`<button type="button" data-ntw="${h(k)}" ${S.ntWhy===k?'style="outline:2px solid var(--ink)"':''}>${h(g.l)}<small>${g.lines} line${g.lines===1?'':'s'} · ${g.units} unit${g.units===1?'':'s'}</small></button>`).join('')}${S.ntWhy?'<button type="button" data-ntw="">All reasons</button>':''}</div></div>`}
+$('#invList').addEventListener('click',e=>{const b=e.target.closest('[data-ntw]');if(!b)return;S.ntWhy=b.dataset.ntw;S.nt=true;renderInv()});
+function tagLaterUnits(){return S.items.filter(i=>!i.retired&&i.noAvTag&&whyKey(i)===norm(TAG_LATER)).reduce((n,i)=>n+(isCounted(i)?(+i.qty||1):1),0)}
+/* Tag them one by one: each scan splits one unit off a counted line as its own tagged item; the count drops by one. */
+function tagThem(id){const it=S.items.find(i=>i.id===id);if(!it||it.retired)return;const q=+it.qty||1;
+ const c=openOv('Tag them one by one',`<p style="margin-top:0"><b>${h(nm(it))}</b> · <span id="ttLeft">${q}</span> left untagged in ${h(locL(it))}.</p>
+  <p class="note" style="margin-top:0">Stick a tag on one, scan or type it, then Save. That one becomes its own tagged item with the same details and photos, and the count goes down by one.</p>
+  <form id="ttF"><label class="f">AV tag<span class="srow"><input class="t" id="ttAV" inputmode="numeric" autocomplete="off" placeholder="e.g. 000123" style="flex:1;min-width:0"><button type="button" class="btn ghost" id="ttScan" style="flex:none">Scan</button></span></label>
+  <label class="f" style="margin-top:8px">Serial # <em>if this one has its own</em><span class="srow"><input class="t" id="ttSer" autocomplete="off" disabled style="flex:1;min-width:0"><label class="na"><input type="checkbox" id="ttNA" checked> N/A</label></span></label>
+  <p class="msg" id="ttMsg" role="alert"></p><p class="note" id="ttDone" role="status"></p>
+  <div class="actions"><button type="button" class="btn ghost" id="ttClose">Done</button><button class="btn" id="ttGo">Save this one</button></div></form>`);
+ const left=()=>{const x=S.items.find(i=>i.id===id);return x&&!x.retired?(+x.qty||1):0};
+ $('#ttNA',c).onchange=()=>{$('#ttSer',c).disabled=$('#ttNA',c).checked;if(!$('#ttNA',c).checked)$('#ttSer',c).focus()};
+ $('#ttClose',c).onclick=()=>{closeOv();openItem(id)};
+ $('#ttScan',c).onclick=()=>openTagScan('Scan AV tag','Scan the tag you just stuck on.',n=>{closeOv();tagThem(id);setTimeout(()=>{$('#ttAV').value=n;$('#ttGo').focus()})});
+ setTimeout(()=>$('#ttAV',c)&&$('#ttAV',c).focus());
+ $('#ttF',c).onsubmit=async e=>{e.preventDefault();const msg=$('#ttMsg',c);msg.textContent='';const tag=$('#ttAV',c).value.trim(),ser=$('#ttNA',c).checked?'':$('#ttSer',c).value.trim();
+  if(!/^\d{3,}$/.test(tag)){msg.textContent='Enter the AV tag number.';return}
+  const other=S.items.find(i=>!i.retired&&i.avTag===tag);if(other){msg.textContent='AV '+tag+' is already on '+nm(other)+'.';return}
+  if(!$('#ttNA',c).checked&&!ser){msg.textContent='Type the serial number, or tick N/A.';return}
+  if(!ME){signIn();return}const cur=S.items.find(i=>i.id===id);if(!cur||cur.retired){msg.textContent='Nothing left to tag on this line.';return}
+  const q0=+cur.qty||1,now=Date.now();const {id:_x,history:_h,avTag:_a,seen:_s,countDiff:_c,qty:_q,noAvTag:_n,noAvTagReason:_r,weekly:_w,serial:_sr,serialNA:_sn,...base}=cur;
+  const nw={...base,id:uid(),qty:'',avTag:tag,noAvTag:false,noAvTagReason:'',serial:ser,serialNA:!ser,createdAt:now,createdBy:ME,updatedAt:now,updatedBy:ME,seen:{at:now,by:ME,b:cur.building,r:cur.room},history:[{at:now,by:ME,changes:[{f:'Tagged',to:'AV '+tag,note:'Split off the counted line '+nm(cur)+' ('+q0+' → '+(q0-1)+')'}]}]};
+  const src=q0<=1?upd(cur,{qty:0,retired:{at:now,by:ME,reason:'All tagged',note:'Every one now has its own AV tag'}},[{f:'Quantity',from:'1',to:'0',note:'Last one tagged: AV '+tag}]):upd(cur,{qty:q0-1},[{f:'Quantity',from:String(q0),to:String(q0-1),note:'One tagged: AV '+tag}]);
+  $('#ttGo',c).disabled=true;const ok=await saveRecs([src,nw],'Tag '+nm(cur)+' AV '+tag);$('#ttGo',c).disabled=false;if(!ok)return;
+  const l=left();$('#ttLeft',c).textContent=l;$('#ttDone',c).textContent='Saved AV '+tag+'. '+(l?l+' left.':'All tagged.');$('#ttAV',c).value='';$('#ttSer',c).value='';$('#ttNA',c).checked=true;$('#ttSer',c).disabled=true;
+  if(!l){$('#ttGo',c).hidden=true;$('#ttAV',c).disabled=$('#ttScan',c).disabled=true;$('#ttClose',c).textContent='Close';$('#ttClose',c).onclick=()=>closeOv()}else $('#ttAV',c).focus()}}
 function renderInv(){
  const counts={},AC=S.items.filter(i=>!i.retired),nRet=S.items.length-AC.length;if(!nRet)S.ret=false;(S.ret?S.items.filter(i=>i.retired):AC).forEach(i=>counts[i.type]=(counts[i.type]||0)+1);
  const extra=Object.keys(counts).filter(t=>!TYPES.includes(t));
@@ -882,16 +914,16 @@ function renderInv(){
   out=tools+Object.keys(by).sort((a,b)=>(TYPES.indexOf(a)+99)%99-(TYPES.indexOf(b)+99)%99||cmp(a,b)).map(t=>{const ti=by[t],ks=[...new Set(ti.map(i=>i.subtype||''))];
    const body=ks.length===1&&!ks[0]?grpRows(srt(ti),row):ks.sort((a,b)=>!a-!b||cmp(a,b)).map(k=>{const ki=ti.filter(i=>(i.subtype||'')===k);return fold('k|'+t+'|'+k,2,h(k||'No kind set'),ki.length,grpRows(srt(ki),row))}).join('');
    return fold('y|'+t,1,h(t),ti.length,body)}).join('')}
- L.innerHTML=out;fillKits();syncKitUI();try{renderAudit()}catch(e){}try{checksSync()}catch(e){}
+ L.innerHTML=(S.nt&&!S.ret?ntSummary():'')+out;fillKits();syncKitUI();try{renderAudit()}catch(e){}try{checksSync()}catch(e){}
 }
-{const st=ls.get('avinv.filt',null);if(st)FKEYS.forEach(k=>{if(st[k]!==undefined)S[k]=st[k]});S.nd=!!S.nd;S.attn=!!S.attn;S.ret=!!S.ret;S.mine=!!S.mine;
+{const st=ls.get('avinv.filt',null);if(st)FKEYS.forEach(k=>{if(st[k]!==undefined)S[k]=st[k]});S.nd=!!S.nd;S.attn=!!S.attn;S.nt=!!S.nt;S.ntWhy=S.nt?(S.ntWhy||''):'';S.ret=!!S.ret;S.mine=!!S.mine;
  const f=$('#filt');try{f.open=!!ls.get('avinv.filtOpen',false)}catch(e){}f.addEventListener('toggle',()=>ls.set('avinv.filtOpen',f.open));
  $('#fB').onchange=e=>{S.bld=e.target.value;renderInv()};$('#fA').onchange=e=>{S.area=e.target.value;renderInv()};$('#fT').onchange=e=>{S.type=e.target.value;S.kind='';renderInv()};$('#fK').onchange=e=>{S.kind=e.target.value;renderInv()};
  const setNear=(b,r)=>{S.near=b?{b,r:r||'',at:Date.now()}:null;ls.set('avinv.near',S.near);renderInv()};
  $('#nrB').onchange=e=>setNear(e.target.value,'');$('#nrR').onchange=e=>setNear(S.near&&S.near.b,e.target.value);
  setInterval(()=>{if(S.near&&Date.now()-S.near.at>NEAR_TTL){S.near=null;ls.set('avinv.near',null);try{renderInv()}catch(e){}}},60e3);
  $('#fMine').onchange=e=>{S.mine=e.target.checked;renderInv()};$('#fC').onchange=e=>{S.cond=e.target.value;renderInv()};
- $('#fND').onchange=e=>{S.nd=e.target.checked;renderInv()};$('#fAT').onchange=e=>{S.attn=e.target.checked;renderInv()};$('#fRT').onchange=e=>{S.ret=e.target.checked;renderInv()};
+ $('#fND').onchange=e=>{S.nd=e.target.checked;renderInv()};$('#fAT').onchange=e=>{S.attn=e.target.checked;renderInv()};$('#fNT').onchange=e=>{S.nt=e.target.checked;if(!S.nt)S.ntWhy='';renderInv()};$('#fRT').onchange=e=>{S.ret=e.target.checked;renderInv()};
  $('#fShow').addEventListener('click',e=>{if(e.target.id!=='fClr')return;FKEYS.forEach(k=>S[k]=k==='nd'||k==='attn'||k==='ret'||k==='mine'?false:'');S.near=null;ls.set('avinv.near',null);S.q='';$('#q').value='';renderInv()})}
 $('#q').addEventListener('input',e=>{S.q=e.target.value;renderInv()});
 $$('.seg button').forEach(b=>b.onclick=()=>{S.group=b.dataset.g;$$('.seg button').forEach(x=>x.classList.toggle('on',x===b));renderInv()});
@@ -906,7 +938,8 @@ function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
  const kt=kitOf(it);const rows=[['Item type',it.type],['Kit / case name',it.kitName],['Part of kit',kt?kt.kitName:''],[it.type==='Other'?'Kind of item':it.type==='Remote'||SUBGROUPS[it.type]?'Kind':'Accessory type',it.subtype?(SUBGROUPS[it.type]?`${it.subtype} (${subGroupOf(it.type,it.subtype)})`:it.subtype):''],['Length',lenStr(it)],['Outlets',it.outlets||''],['Extension',it.type==='Cable'&&it.ext?'Yes (male to female)':''],['Mic clip',it.clip?it.clip+' clip':''],['Power supply for',it.powerFor||''],['How many',isCounted(it)?String(it.qty||1):''],['AV tag',it.avTag?'AV '+it.avTag:it.noAvTag?"Can't be tagged: "+(it.noAvTagReason||''):it.type==='Cable'?'':'Not linked yet'],['Condition',condL(it.condition)||'Not set'],['Manufacturer tag',it.noItemTag?'None on this item':''],["What's wrong",isBad(it.condition)?it.issue:''],['Make',it.makeNA?'N/A':it.make],['Model',it.modelNA?'N/A':it.model],['Serial number',it.serialNA?'N/A':it.serial],['CU asset tag',it.cuTag?it.assetTag:''],['Description',it.description],['Building',it.building?it.building+(bldFull(it.building)?' ('+bldFull(it.building)+')':'')+(isPendBld(it.building)?' · new building, waiting for admin review':''):''],['Storage / room #',it.room?(findRoom(it.building,it.room)?rmL(it.building,it.room)+' ('+rtLabel(roomTypeOf(it))+')':it.room+(unlisted(it)?' · not on the room list yet':'')):''],['Reservation',(()=>{const r=resFor(it.id);return r?resTag(r)+' · '+(r.status==='out'?'out':'reserved')+(r.tech?' for '+r.tech:'')+' by '+(r.by||'?')+(r.dueAt?' · due '+fmtDT(r.dueAt):'')+(resLate(r)?' · OVERDUE':''):''})()],['Home',outOfPlace(it)?homeL(it)+' · this item is out of place'+(it.homeReq?' · new home requested: '+(it.homeReq.reason||''):''):''],['Last scanned',it.seen?fmtDT(it.seen.at)+' by '+(it.seen.by||'?'):''],['Logged',it.createdAt?fmtDT(it.createdAt)+(it.createdBy?' by '+it.createdBy:''):''],['Last edited',it.updatedAt&&it.updatedAt!==it.createdAt?fmtDT(it.updatedAt)+(it.updatedBy?' by '+it.updatedBy:''):'']].filter(r=>r[1]&&!(it.type===KIT&&['Make','Model','Serial number','Manufacturer tag'].includes(r[0])));
  const b=openOv(nm(it)+(it.retired?' (retired)':''),`${it.needsDetails?`<p class="warnt" style="margin-top:0">${it.imported?'Imported from the old inventory'+(it.imported.src?' ('+h(it.imported.src)+')':''):it.weekly?'Added from the weekly checks list':'Needs details'}. Tap Edit to check it, add photos and fill in what's missing.</p>`:''}${it.retired?`<p class="warnt" style="margin-top:0">Retired ${h(fmtDT(it.retired.at))} by ${h(it.retired.by||'?')}: ${h(it.retired.reason||'')}${it.retired.note?' · '+h(it.retired.note):''}</p>`:''}<dl class="kv">${rows.map(([k,v])=>`<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>${wkHTML(it)}
  <div class="pics">${SLOTS.filter(([k])=>(!/^inside/.test(k)||(it.type===KIT&&(k==='inside'||(it.photos&&it.photos[k]))))&&(k!=='itemtag'||(!it.noItemTag&&it.type!==KIT))&&(k!=='serialpic'||(it.photos&&it.photos.serialpic))&&(k!=='tag'||it.cuTag||(it.photos&&it.photos.tag))).map(([k,l])=>{if(k==='itemtag'&&((it.photos&&it.photos.serialpic)||it.serialNA))l='Item tag';const p=it.photos&&it.photos[k],u=photoLink(p);return `<div class="pic"><div class="im" data-slot="${k}">${p?'Loading…':'No photo'}</div>${p?`<button type="button" class="vp" data-view="${k}">View ${l.startsWith('CU')?l:l.toLowerCase()} photo</button>`:`<span>${l}</span>`}</div>`}).join('')}</div>
- <div id="itExtra">${extraHTML(it)}</div>${histHTML(it)}<div class="actions" id="itAct">${it.retired?'<button class="link" id="itDel" style="margin-right:auto">Delete (only for mistakes)</button><button class="btn" id="itBack">Bring back</button>':'<button class="btn del" id="itRet">Retire</button>'+(it.type!==KIT&&!isCounted(it)?'<button class="btn ghost" id="itDup">Log another like this</button>':'')+(isCounted(it)&&!it.kitId&&feat('movesome')?'<button class="btn ghost" id="itMove">Move some</button>':'')+'<button class="btn" id="itEdit">Edit</button>'}</div>`);
+ <div id="itExtra">${extraHTML(it)}</div>${histHTML(it)}<div class="actions" id="itAct">${it.retired?'<button class="link" id="itDel" style="margin-right:auto">Delete (only for mistakes)</button><button class="btn" id="itBack">Bring back</button>':'<button class="btn del" id="itRet">Retire</button>'+(it.type!==KIT&&!isCounted(it)?'<button class="btn ghost" id="itDup">Log another like this</button>':'')+(isCounted(it)&&!it.kitId&&feat('movesome')?'<button class="btn ghost" id="itMove">Move some</button>':'')+(isCounted(it)&&it.type!==KIT?'<button class="btn ghost" id="itTagThem">Tag them</button>':'')+'<button class="btn" id="itEdit">Edit</button>'}</div>`);
+ if($('#itTagThem',b))$('#itTagThem',b).onclick=()=>{if(!ME){signIn();return}closeOv();tagThem(it.id)};
  SLOTS.forEach(([k])=>{const p=it.photos&&it.photos[k],el=$(`[data-slot="${k}"]`,b);if(!p||!el)return;
   if(p.path){if(G.cfg)ghImg(p.path,el);else el.textContent='Enter the access token to view'}
   else{const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/')){el.innerHTML='';const i=new Image();i.alt='';i.src=u;i.onerror=()=>el.textContent='Preview unavailable';el.append(i)}}});
@@ -1190,6 +1223,7 @@ $('#fType').addEventListener('change',syncKitUI);$('#fKit').addEventListener('ch
 function syncQty(){const on=$('#fType').value==='Cable'||($('#fType').value!==KIT&&$('#fNA').checked&&$('#fNoAV').checked);$('#qtyWrap').hidden=!on;$('#qtyLbl').textContent=$('#fType').value==='Cable'?'Identical cables in the same spot are logged once, with a count':'No serial number and no tag, so identical ones in the same spot are logged once, with a count'}
 $('#fNA').addEventListener('change',()=>{syncQty();checkDup()});
 $('#fNoAV').onchange=()=>{setTimeout(syncQty);const on=$('#fNoAV').checked;$('#noAVWrap').hidden=!on;$('#fAV').disabled=on;$('#fAVScan').disabled=on;if(on){$('#fAV').value='';$('#fNoAVWhy').focus()}checkDup()};
+$('#fTagLater').onclick=()=>{$('#fNoAVWhy').value=TAG_LATER;checkDup()};
 $('#fAVScan').onclick=()=>openTagScan('Scan AV tag','Scan the AV tag you stuck on this item.',n=>{closeOv();$('#fAV').value=n;checkDup()});
 $('#fNoTag').addEventListener('change',syncShots);
 ['fSerial','fCUTag','fMake','fModel','fRoom','fDesc','fType','fLen','fAV','fSubNew'].forEach(id=>$('#'+id).addEventListener('input',checkDup));
@@ -2457,7 +2491,7 @@ const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Rooms and buildings',
 function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nRev=reviewCount(),nAct=actNewCount(),nDmg=S.items.filter(i=>i.avTag&&i.tagDamaged&&!i.retired).length;
  const nOOS=S.items.filter(i=>!i.retired&&condL(i.condition)==='Out of service').length,nUnl=unlistedPairs().length,nPB=pendBlds().length,nOOP=S.items.filter(outOfPlace).length,nCD=S.items.filter(i=>i.countDiff&&!i.retired).length,nLate=(S.res||[]).filter(resLate).length;const badge={subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl+nPB};
  const tile=k=>{const[,t,d]=T[k],n=badge[k]||0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`};
- const att=[nRev?['subs',`${nRev} Other item${nRev===1?'':'s'} to sort`]:null,nDmg?['tags',`${nDmg} damaged tag${nDmg===1?'':'s'} to reprint`]:null,nPB?['rooms',`${nPB} new building${nPB===1?'':'s'} to review`]:null,nUnl?['rooms',`${nUnl} unlisted room${nUnl===1?'':'s'} to add`]:null,nOOS?['repairs',`${nOOS} item${nOOS===1?'':'s'} out of service`]:null,nLate?['resv',`${nLate} reservation${nLate===1?'':'s'} overdue`]:null,nOOP?['oop',`${nOOP} item${nOOP===1?'':'s'} out of place`]:null,nCD?['counts',`${nCD} count${nCD===1?'':'s'} changed`]:null,nAct?['activity',`${nAct} new in Activity`]:null].filter(Boolean);
+ const nTL=tagLaterUnits();const att=[nTL?['tagLater',`${nTL} item${nTL===1?'':'s'} waiting for AV tags`]:null,nRev?['subs',`${nRev} Other item${nRev===1?'':'s'} to sort`]:null,nDmg?['tags',`${nDmg} damaged tag${nDmg===1?'':'s'} to reprint`]:null,nPB?['rooms',`${nPB} new building${nPB===1?'':'s'} to review`]:null,nUnl?['rooms',`${nUnl} unlisted room${nUnl===1?'':'s'} to add`]:null,nOOS?['repairs',`${nOOS} item${nOOS===1?'':'s'} out of service`]:null,nLate?['resv',`${nLate} reservation${nLate===1?'':'s'} overdue`]:null,nOOP?['oop',`${nOOP} item${nOOP===1?'':'s'} out of place`]:null,nCD?['counts',`${nCD} count${nCD===1?'':'s'} changed`]:null,nAct?['activity',`${nAct} new in Activity`]:null].filter(Boolean);
  const b=openOv('Admin dashboard',`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><span class="note" style="margin:0">Unlocked for 15 minutes</span><button type="button" class="btn ghost" data-adm="lock" style="min-height:36px;padding:6px 12px">Lock now</button></div>
  ${rolloutHTML()}
  <div id="admAtt">${att.length?`<h4 class="admh">Needs attention</h4><div class="admatt">${att.map(([k,l])=>`<button type="button" class="attc" data-adm="${k}">${h(l)}</button>`).join('')}</div>`:''}</div>
@@ -2470,6 +2504,7 @@ function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nR
  $$('[data-adm]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.adm;
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
+  else if(k==='tagLater'){closeOv();S.nt=true;S.ntWhy=norm(TAG_LATER);S.ret=false;showTab('inventory');renderInv()}
   else if(k==='labels')openLabels();else if(k==='repairs')openRepairs();else if(k==='counts')openCounts();else if(k==='assign')openAssign();else if(k==='tests')openTests();else if(k==='resv'){closeOv();showTab('res');scrollTo(0,0)}else if(k==='oop')openOOP();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',navDone),true);
