@@ -44,4 +44,8 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  $('[data-tab=inventory]').click();await wait(20);const b=$(`.item[data-id=${a.id}]`);T('list name',/USB-C M to HDMI F adapter/.test(b.textContent));b.click();await wait(20);$('#itEdit').click();await wait(50);T('edit fills ends',$('#adFrom').value==='USB-C / Thunderbolt'&&$('#adTo').value==='HDMI');
  $('#cancelEdit').click();await wait(10);sel('#fType','Adapter');await wait(10);sel('#adFrom','XLR');sel('#adFromG','F');sel('#adTo','XLR');sel('#adToG','F');T('coupler name',/XLR F to XLR F adapter/.test($('#adName').textContent));
  sel('#fType','Audio Accessory');await wait(10);T('old list gone',![...$('#fSub').options].some(o=>/XLR Adapter/.test(o.value)));
+ $('#clearForm').click();await wait(10);sel('#fType','Adapter');await wait(10);sel('#adFrom','SDI / BNC');$('#adSplit').click();await wait(10);
+ T('split row',!$('#adTo2Row').hidden&&$('#adSplitK').value==='T'&&$('#adTo').value==='SDI / BNC'&&$('#adTo2').value==='SDI / BNC');
+ T('T name',/BNC T-adapter: M to 2× F/.test($('#adName').textContent));
+ sel('#fType','Adapter');sel('#adFrom','3.5 mm audio');sel('#adTo','RCA');sel('#adToG','M');sel('#adTo2','RCA');sel('#adTo2G','M');sel('#adSplitK','Y');T('Y name',/3.5 mm audio Y-splitter: M to 2× RCA M/.test($('#adName').textContent));
  process.exit(0)})();
