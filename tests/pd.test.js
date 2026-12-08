@@ -25,13 +25,13 @@ const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1900);const inv=()=>files['data/inventory.json'];const sel=(id,v)=>{const e=$(id);e.value=v;e.dispatchEvent(new w.Event('change',{bubbles:true}))};
  $('[data-tab=input]').click();await wait(10);$('#tyQ').value='power strip';$('#tyQ').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(50);
- const b=[...$$('#tyR [data-ty]')][0];T('search',b&&b.dataset.ty==='Power Distribution'&&b.dataset.su==='Power Strip');b.click();await wait(300);
+ const b=[...$$('#tyR [data-ty]')][0];T('search',b&&b.dataset.ty==='Power Distribution'&&b.dataset.su==='Power Strip / Surge Protector');b.click();await wait(300);
  T('outlets shown',!$('#outWrap').hidden);T('counted default',$('#fNA').checked&&$('#fNoAV').checked);
  set('#fOutlets','6');if(!$('#fMakeNA').checked)$('#fMakeNA').click();if(!$('#fModelNA').checked)$('#fModelNA').click();sel('#fCond','Good');set('#fBld','AHSB','change');set('#fRoom','2008');set('#fQty','10');
  for(const k of $$('#shots input[data-slot]').map(i=>i.dataset.slot)){pic(k);await wait(30)}
  sub('#itemForm');await wait(1200);const p=inv().find(i=>i.type==='Power Distribution');T('saved',p&&p.outlets==='6'&&p.qty===10);if(!p)console.log($('#toast').textContent);
- $('[data-tab=inventory]').click();await wait(20);T('name',p&&/Power Strip, 6-outlet/.test($(`.item[data-id=${p.id}]`).textContent));
- $('[data-tab=input]').click();await wait(10);sel('#fType','Power Distribution');await wait(10);sel('#fSub','Power Strip');set('#fOutlets','12');if(!$('#fMakeNA').checked)$('#fMakeNA').click();if(!$('#fModelNA').checked)$('#fModelNA').click();sel('#fCond','Good');set('#fBld','AHSB','change');set('#fRoom','2008');$('#fOutlets').dispatchEvent(new w.Event('input'));await wait(400);T('12-outlet not matched',$('#dupMsg').hidden);
+ $('[data-tab=inventory]').click();await wait(20);T('name',p&&/Power Strip \/ Surge Protector, 6-outlet/.test($(`.item[data-id=${p.id}]`).textContent));
+ $('[data-tab=input]').click();await wait(10);sel('#fType','Power Distribution');await wait(10);sel('#fSub','Power Strip / Surge Protector');set('#fOutlets','12');if(!$('#fMakeNA').checked)$('#fMakeNA').click();if(!$('#fModelNA').checked)$('#fModelNA').click();sel('#fCond','Good');set('#fBld','AHSB','change');set('#fRoom','2008');$('#fOutlets').dispatchEvent(new w.Event('input'));await wait(400);T('12-outlet not matched',$('#dupMsg').hidden);
  set('#fOutlets','6');$('#fOutlets').dispatchEvent(new w.Event('input'));await wait(400);T('6-outlet matched',!$('#dupMsg').hidden);
  sel('#fType','Speaker');await wait(10);T('hidden on others',$('#outWrap').hidden);
  process.exit(0)})();
