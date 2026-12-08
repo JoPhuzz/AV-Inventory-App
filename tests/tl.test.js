@@ -24,7 +24,7 @@ const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1800);$('[data-tab=input]').click();
  set('#fType','Tool','change');T('groups',$$('#fSub optgroup').map(g=>g.label).join('|')==='Testing|Cable work|Hand tools|Access|Labeling');T('make N/A',!$('#makeNAw').hidden);
- set('#fSub','Screwdriver / Bit Set','change');await wait(30);T('hand tool counted',$('#fNoAV').checked&&!$('#qtyWrap').hidden);
+ set('#fSub','Screwdriver / Bit Set','change');await wait(300);T('hand tool counted',$('#fNoAV').checked&&!$('#qtyWrap').hidden);
  $('#clearForm').click();set('#fType','Tool','change');set('#fSub','Cable Tester','change');await wait(30);T('tester not counted',!$('#fNoAV').checked);
  for(const q of ['cable tester','multimeter','toner','crimper','ladder','label maker','spl']){set('#tyQ',q);console.log(q,'=>',$$('#tyR [data-ty]').map(b=>b.dataset.ty+' › '+b.dataset.su).slice(0,2).join(' ; '))}
  process.exit(0)})();

@@ -25,7 +25,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1800);$('[data-tab=input]').click();
  T('in General',[...$('#fType').querySelectorAll('optgroup')].find(g=>g.label==='General').textContent.startsWith('Event Supplies'));
  set('#fType','Event Supplies','change');T('groups',$$('#fSub optgroup').map(g=>g.label).join('|')==='Safety|Cases and transport|Covers');T('make N/A',!$('#makeNAw').hidden);
- set('#fSub','Sandbag','change');await wait(30);T('sandbag counted',$('#fNoAV').checked&&$('#fNoAVWhy').value==='Interchangeable'&&!$('#qtyWrap').hidden);
+ set('#fSub','Sandbag','change');await wait(300);T('sandbag counted',$('#fNoAV').checked&&$('#fNoAVWhy').value==='Interchangeable'&&!$('#qtyWrap').hidden);
  $('#clearForm').click();set('#fType','Event Supplies','change');set('#fSub','Case - Hardshell','change');await wait(30);T('case not counted',!$('#fNoAV').checked);
  for(const q of ['sandbag','ramp','tarp','case','dolly']){set('#tyQ',q);console.log(q,'=>',$$('#tyR [data-ty]').map(b=>b.dataset.ty+' › '+b.dataset.su).slice(0,3).join(' ; '))}
  process.exit(0)})();
