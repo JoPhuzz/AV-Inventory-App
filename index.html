@@ -212,7 +212,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
 .cks label{display:flex;gap:10px;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px}
 .cks input,.radio input{width:20px;height:20px;accent-color:var(--ink)}
 .radio{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px}.radio label{display:flex;gap:8px;align-items:center;min-height:44px}
-.wk{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:14px 4px;min-height:56px}
+.wk{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;padding:12px 4px;min-height:56px;box-sizing:border-box}.wk .wkm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.wk .wkm small{color:var(--mute);font-size:13px;display:flex;align-items:center;flex-wrap:wrap;gap:4px}.wk .wkm .pbar{margin:0}.wk .wkr{color:var(--red);font-weight:600}.wk .chev{flex:none;color:var(--mute);font-size:20px}.wk .wkm b{font-family:inherit;font-size:16px;font-weight:700;color:var(--ink)}
 .wk:hover{background:var(--soft)}.wk b{font-family:"Inter Tight";font-size:17px}.wk span{color:var(--mute);font-size:14px;white-space:nowrap}
 .lg h3{font-size:18px;margin:18px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--ink)}
 .lg .it{padding:8px 0;border-bottom:1px solid var(--line)}
@@ -409,7 +409,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261207.1640';
+const APP_VERSION='20261207.1741';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1329,7 +1329,7 @@ $('#completeBtn').onclick=async()=>{
 
 function openLog(){const by={};S.logs.forEach(l=>(by[l.week]=by[l.week]||[]).push(l));const ks=Object.keys(by).sort().reverse();
  openOv('Weekly checks log',ks.length?ks.map(k=>{const n=new Set(by[k].flatMap(l=>l.entries.map(e=>e.assetId))).size,nt=by[k].filter(l=>l.entries.some(e=>e.state==='out'&&e.reason==='unfound')).length;
-  return `<button class="wk" data-k="${h(k)}"><b>${h(weekLabel(k))}</b><span>${n} of ${CHECKS.length} items checked${nt?' · unfound items':''} ›</span></button>`}).join(''):`<div class="empty"><b>No checks logged yet</b>Press Checks complete after a round of checks and it shows up here.</div>`);
+  const tot=CHECKS.length||n,pc=tot?Math.min(100,Math.round(n/tot*100)):0;return `<button class="wk" data-k="${h(k)}"><span class="wkm"><b>${h(weekLabel(k))}</b><small><span class="pbar"><i style="width:${pc}%"></i></span>${n} of ${tot} checked${nt?' · <span class="wkr">unfound items</span>':''}</small></span><span class="chev" aria-hidden="true">›</span></button>`}).join(''):`<div class="empty"><b>No checks logged yet</b>Press Checks complete after a round of checks and it shows up here.</div>`);
  $$('.wk').forEach(b=>b.onclick=()=>openWeek(b.dataset.k,by[b.dataset.k]))}
 function openWeek(k,logs){const all=logs.flatMap(l=>l.entries).sort((a,b)=>a.at-b.at);
  const body=CATS.map(cat=>`<h3>${h(cat)}</h3>`+CHECKS.filter(a=>a.cat===cat).map(a=>{const es=all.filter(e=>e.assetId===a.id);
