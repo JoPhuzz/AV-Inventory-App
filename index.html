@@ -417,7 +417,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261208.1453';
+const APP_VERSION='20261208.1500';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -2174,7 +2174,8 @@ function impPreview(){const body=$('#imBody');if(!body)return;
 /* ---------- follow-up cleanup ---------- */
 function builtInSubs(t){return new Set([...(SUBS[t]||[]),...(SUBGROUPS[t]?Object.values(SUBGROUPS[t]).flat():[])].map(norm))}
 function reviewCount(){return S.items.filter(i=>!i.retired&&(i.type==='Other'||(i.subtype&&subLabel(i.type)&&!builtInSubs(i.type).has(norm(i.subtype))))).length}
-function openSubs(){const m=new Map();S.items.forEach(i=>{if(!i.subtype||builtInSubs(i.type).has(norm(i.subtype)))return;const k=i.type+'|'+norm(i.subtype);if(!m.has(k))m.set(k,{t:i.type,s:i.subtype,ids:[]});m.get(k).ids.push(i.id)});
+const BUILT_KINDS=['Adapter','Cable'];/* their kind is built from the ends picked, so it never needs review */
+function openSubs(){const m=new Map();S.items.forEach(i=>{if(!i.subtype||BUILT_KINDS.includes(i.type)||builtInSubs(i.type).has(norm(i.subtype)))return;const k=i.type+'|'+norm(i.subtype);if(!m.has(k))m.set(k,{t:i.type,s:i.subtype,ids:[]});m.get(k).ids.push(i.id)});
  const L=[...m.values()].sort((a,b)=>(b.t==='Other')-(a.t==='Other')||cmp(a.t,b.t)||cmp(a.s,b.s));
  const allOpts=(x,sel)=>'<option value="">Keep as its own</option>'+TYPES.filter(t=>subLabel(t)&&t!=='Other').map(t=>`<optgroup label="${h(t)}">${subOptions(t).filter(o=>!(t===x.t&&norm(o)===norm(x.s))&&builtInSubs(t).has(norm(o))).map(o=>{const v=t+'\u0001'+o;return`<option value="${h(v)}" ${sel===v?'selected':''}>${h(o)}</option>`}).join('')}</optgroup>`).join('')+`<optgroup label="Types with no follow-up">${TYPES.filter(t=>!subLabel(t)).map(t=>{const v=t+'\u0001';return`<option value="${h(v)}" ${sel===v?'selected':''}>${h(t)}</option>`}).join('')}</optgroup>`;
  const b=openOv('Review “Other” Items',`<p class="note" style="margin-top:0">Items logged under <b>Other</b> are listed first, then follow-ups techs typed in themselves before the lists were locked. Pick where each belongs and tap Move. If nothing fits, ask for a new follow-up to be added. Where one duplicates something already in the list, pick the right one and tap Merge. Its items move over, and the change shows in each item's history.</p>
