@@ -416,7 +416,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261208.1102';
+const APP_VERSION='20261208.1113';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1227,9 +1227,18 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
   if(rec.type===KIT){if(S.photos.inside)rec.insideSnap={at:now,ids:S.items.filter(m=>m.kitId===id&&!m.retired).map(m=>m.id).sort()};else if(prev&&prev.insideSnap)rec.insideSnap=prev.insideSnap}
   const svr=await store().saveItem(rec);
   if(rec.type===KIT&&prev){const mem=S.items.filter(m=>m.kitId===rec.id&&(norm(m.building)!==norm(rec.building)||norm(m.room)!==norm(rec.room)));if(mem.length)await store().saveItems(mem.map(m=>upd(m,{building:rec.building,room:rec.room},[{f:'Location',note:'moved with '+(rec.kitName||'the kit')+': '+locL(rec)}])),'Move kit contents with '+rec.kitName)}
-  toast(svr&&svr.queued?'Saved on this phone · will upload when you have signal':prev?'Changes saved':rec.type===KIT?'Kit saved. Now add what\'s inside':'Item logged');resetForm();fillBlds();if(rec.type===KIT&&!prev){if(!S.items.some(x=>x.id===rec.id))S.items.push(rec);openItem(rec.id)}}
+  toast(svr&&svr.queued?'Saved on this phone · will upload when you have signal':prev?'Changes saved':rec.type===KIT?'Kit saved. Now add what\'s inside':'Item logged');resetForm();fillBlds();if(rec.type===KIT&&!prev){if(!S.items.some(x=>x.id===rec.id))S.items.push(rec);openItem(rec.id)}
+  if(prev&&prev.weekly&&prev.weekly.id&&!(svr&&svr.queued)&&['make','model','description','subtype','length'].some(k=>norm(prev[k])!==norm(rec[k])))setTimeout(()=>wkRenameAsk(rec.id),50)}
  catch(err){toast(errMsg(err))}finally{btn.disabled=false;btn.textContent=S.editing?'Save changes':'Save item'}});
 
+/* After editing an item that's on the weekly checks: offer to rename its check so the two don't drift apart. */
+function wkRenameAsk(id){const it=S.items.find(i=>i.id===id);if(!it||!it.weekly)return;const w=it.weekly;
+ const c=openOv('Also rename its weekly check?',`<p style="margin-top:0">This item is on the weekly checks as <b>${h(w.name)}</b>. You changed its details, so the name there may be out of date.</p>
+  <label class="f">Name on the check list<input class="t" id="wrN" value="${h(w.name)}"></label>
+  <div class="actions"><button type="button" class="btn ghost" id="wrNo">Keep the name</button><button type="button" class="btn" id="wrGo">Rename</button></div>`);
+ $('#wrNo',c).onclick=()=>closeOv();
+ $('#wrGo',c).onclick=async()=>{const v=$('#wrN',c).value.trim();if(!v||v===w.name){closeOv();return}if(!ME){signIn();return}$('#wrGo',c).disabled=true;
+  const nw={...w,name:v};if(await saveRecs([upd(it,{weekly:nw},[{f:'Weekly checks',from:w.name+' ('+w.cat+')',to:v+' ('+w.cat+')'}])],'Rename weekly check '+v)){closeOv();toast('Weekly check renamed');rebuildChecks();try{renderChecks()}catch(e){}}else $('#wrGo',c).disabled=false}}
 /* ---------- weekly checks ---------- */
 const blank=()=>({res:'',prob:null,fixed:false,ini:'',method:'',state:null,at:0,by:'',reason:null,bld:'',room:'',client:'',dept:'',areas:[],done:false});
 const cs=Object.assign(Object.fromEntries(CHECKS.map(a=>[a.id,blank()])),ls.get('avinv.ckDraft',{}));
