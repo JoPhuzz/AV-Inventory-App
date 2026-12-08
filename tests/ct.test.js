@@ -17,7 +17,7 @@ const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://jophuzz.github.i
  w.qrcode=()=>({addData(){},make(){},createSvgTag:()=>'<svg></svg>'});}});
 const w=dom.window,d=w.document,$=q=>d.querySelector(q),$$=q=>[...d.querySelectorAll(q)];w.addEventListener('error',e=>console.log('ERR',e.message));const wait=t=>new Promise(r=>setTimeout(r,t));
 const set=(id,v,ev='input')=>{const e=$(id);e.value=v;e.dispatchEvent(new w.Event(ev,{bubbles:true}))};
-const sub=f=>$(f).dispatchEvent(new w.Event('submit',{cancelable:true}));
+const sub=f=>{if(f==='#itemForm'){const a=$('#fAV');if(a&&!a.value&&!a.disabled&&!$('#fNoAV').checked&&$('#fType').value!=='Cable'){w.__avn=(w.__avn||900100)+1;a.value=String(w.__avn)}}return $(f).dispatchEvent(new w.Event('submit',{cancelable:true}))};
 const pic=slot=>{const i=$(`#shots input[data-slot=${slot}]`);Object.defineProperty(i,'files',{value:[new w.File(['x'],'a.jpg')]});i.dispatchEvent(new w.Event('change',{bubbles:true}))};
 const item=id=>files['data/inventory.json'].find(x=>x.id===id);const open=id=>{$('[data-tab=inventory]').click();$(`.item[data-id=${id}]`).click()};
 const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);f.readAsText(b)});
@@ -37,7 +37,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  open(s1.id);$('#itDup').click();T('copied form',$('#fModel').value==='C1'&&$('#fAV').value===''&&$('#saveBtn').textContent==='Save item');pic('front');pic('back');pic('itemtag');set('#fAV','32');sub('#itemForm');await wait(600);
  T('second identical saved',files['data/inventory.json'].filter(i=>i.model==='C1').length===2);
  $('[data-tab=input]').click();$('#clearForm').click();set('#fType','Speaker','change');set('#fMake','JBL');set('#fModel','C1');$('#fNA').checked=true;$('#fNA').dispatchEvent(new w.Event('change'));set('#fCond',$('#fCond').options[1].value,'change');set('#fBld','AHSB');set('#fRoom','2008');pic('front');pic('back');pic('itemtag');
- sub('#itemForm');await wait(400);T('asks first',$('#ovTitle').textContent==='Already logged here?'&&files['data/inventory.json'].filter(i=>i.model==='C1').length===2);$('#dsSep').click();await wait(600);T('second tap saves',files['data/inventory.json'].filter(i=>i.model==='C1').length===3);
- d.querySelector('#ov').hidden=true;$('[data-tab=inventory]').click();const g=$('details.igrp');T('grouped row',!!g&&/×3/.test(g.querySelector('summary').textContent)&&g.querySelectorAll('.igl .item').length===3);console.log(g&&g.querySelector('summary').textContent.replace(/\s+/g,' '));
+ $('#itemForm').dispatchEvent(new w.Event('submit',{cancelable:true}));await wait(400);T('asks first',$('#ovTitle').textContent==='Already logged here?');$('#dsSep').click();await wait(400);T('then needs a tag or reason',/AV tag \(or tick Can't be tagged\)/.test($('#toast').textContent));T('nothing saved',files['data/inventory.json'].filter(i=>i.model==='C1').length===2);
+ d.querySelector('#ov').hidden=true;$('[data-tab=inventory]').click();const g=$('details.igrp');T('grouped row',!!g&&/×2/.test(g.querySelector('summary').textContent)&&g.querySelectorAll('.igl .item').length===2);console.log(g&&g.querySelector('summary').textContent.replace(/\s+/g,' '));
  g.querySelector('.igl .item').click();T('member opens',/JBL C1/.test($('#ovTitle').textContent));
  process.exit(0)})();

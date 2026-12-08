@@ -202,6 +202,7 @@ Typing in **Make** or **Model** shows chips with what's already logged for that 
 
 ## Gear without AV tags
 
+- **Every item needs an AV tag or a reason:** Save asks for an AV tag, or *Can't be tagged* with a reason (cables are the exception). Older items with neither show in the filter as **Not tagged yet**; editing one asks for a tag or reason before it saves.
 - **Find it:** Inventory → Filters → **No AV tag**. A row of reasons appears above the list (e.g. *Tag later · 1 line · 5 units*, *Too small*); tap one to show only those.
 - **Reasons are a dropdown:** *Too small*, *Interchangeable*, *Mounted / hard to reach*, *Tag later*, or *Other…* to type one (typed reasons show in Review "Other" items so an admin can sort them into the list).
 - **Tag later:** for gear that should get tags eventually (like cord reels), pick **Tag later**. The admin dashboard shows *N items waiting for AV tags* until they're done.

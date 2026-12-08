@@ -25,8 +25,9 @@ const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1900);const inv=()=>files['data/inventory.json'],g=id=>inv().find(i=>i.id===id);
  $('[data-tab=inventory]').click();await wait(20);$('#fNT').click();await wait(50);
- const ids=()=>$$('.item[data-id]').map(e=>e.dataset.id);T('filter',ids().includes('CR')&&ids().includes('LV')&&!ids().includes('A1'));
+ const ids=()=>$$('.item[data-id]').map(e=>e.dataset.id);T('filter',ids().includes('CR')&&ids().includes('LV'));
  T('summary',/Tag later.*1 line · 3 units/.test($('.ntsum').textContent)&&/Too small/.test($('.ntsum').textContent));
+ T('not tagged yet group',/Not tagged yet/.test($('.ntsum').textContent)&&!ids().includes('A1'));
  $$('[data-ntw]').find(b=>/Tag later/.test(b.textContent)).click();await wait(30);T('reason filter',ids().join()==='CR');
  // admin card
  $('#adminBtn').click();await wait(50);set('#agPw','password1');sub('#agF');await wait(900);T('admin card',/3 items waiting for AV tags/.test($('#admAtt').textContent));closeOvX=$('#ovClose');if(closeOvX)closeOvX.click();

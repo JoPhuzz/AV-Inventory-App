@@ -417,7 +417,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261208.1624';
+const APP_VERSION='20261208.1631';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -806,7 +806,7 @@ window.checkUpdate=checkUpdate;setTimeout(checkUpdate,5000);setInterval(checkUpd
 const fBk=it=>it.building?okBld(it.building)||it.building:'';
 const fAk=it=>!it.room||unlisted(it)?'unlisted':roomTypeOf(it)||'other';
 function filtered(skip){const toks=norm(S.q).split(' ').filter(Boolean);
- return S.items.filter(it=>{if(!!it.retired!==!!S.ret)return false;if(skip!=='type'&&S.type&&it.type!==S.type)return false;if(skip!=='kind'&&S.kind&&(it.subtype||'__none')!==S.kind)return false;if(skip!=='bld'&&S.bld&&(fBk(it)||'__none')!==S.bld)return false;if(skip!=='area'&&S.area&&fAk(it)!==S.area)return false;if(skip!=='nd'&&!S.ret&&S.nd&&!it.needsDetails)return false;if(skip!=='cond'&&S.cond&&!condOk(it,S.cond))return false;if(skip!=='mine'&&S.mine&&feat('assign')&&!myArea(it.building,it.room))return false;if(skip!=='attn'&&!S.ret&&S.attn&&!needsAttn(it))return false;if(skip!=='nt'&&!S.ret&&S.nt&&(!it.noAvTag||(S.ntWhy&&whyKey(it)!==S.ntWhy)))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue,it.createdBy,lenStr(it),it.ext?'extension':'',rmL(it.building,it.room),bldFull(it.building),rtLabel(roomTypeOf(it)),it.powerFor,it.kitName,(kitOf(it)||{}).kitName,it.avTag,it.avTag?'AV'+it.avTag:'',it.noAvTag?'no tag':''].join(' '));return toks.every(t=>hasTok(hay,t))})}
+ return S.items.filter(it=>{if(!!it.retired!==!!S.ret)return false;if(skip!=='type'&&S.type&&it.type!==S.type)return false;if(skip!=='kind'&&S.kind&&(it.subtype||'__none')!==S.kind)return false;if(skip!=='bld'&&S.bld&&(fBk(it)||'__none')!==S.bld)return false;if(skip!=='area'&&S.area&&fAk(it)!==S.area)return false;if(skip!=='nd'&&!S.ret&&S.nd&&!it.needsDetails)return false;if(skip!=='cond'&&S.cond&&!condOk(it,S.cond))return false;if(skip!=='mine'&&S.mine&&feat('assign')&&!myArea(it.building,it.room))return false;if(skip!=='attn'&&!S.ret&&S.attn&&!needsAttn(it))return false;if(skip!=='nt'&&!S.ret&&S.nt&&(!untagged(it)||(S.ntWhy&&whyKey(it)!==S.ntWhy)))return false;const hay=norm([it.type,it.subtype,it.make,it.model,it.serial,it.assetTag,it.building,it.room,it.description,condL(it.condition),it.issue,it.createdBy,lenStr(it),it.ext?'extension':'',rmL(it.building,it.room),bldFull(it.building),rtLabel(roomTypeOf(it)),it.powerFor,it.kitName,(kitOf(it)||{}).kitName,it.avTag,it.avTag?'AV'+it.avTag:'',it.noAvTag?'no tag':''].join(' '));return toks.every(t=>hasTok(hay,t))})}
 const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
 function itemRow(it){const n=SLOTS.filter(([k])=>it.photos&&it.photos[k]).length,k=kitOf(it),mem=it.type===KIT?S.items.filter(m=>m.kitId===it.id).length:0,cnt=it.type===KIT?(it.contents||[]).reduce((a,c)=>a+(+c.qty||0),0):0;
  const sub=it.type===KIT?[mem+' tracked item'+(mem===1?'':'s'),cnt?cnt+' counted':'',it.description].filter(Boolean).join(' · '):[(it.make||it.model)?it.subtype:'',it.powerFor?'For '+it.powerFor:'',k?'In '+(k.kitName||'kit'):'',it.description].filter(Boolean).join(' · ');
@@ -849,7 +849,7 @@ function renderFilters(AC,nRet){if(!$('#fB'))return;if(!S.type)S.kind='';
  {const base=filtered('cond'),cC={};base.forEach(i=>{const k=condL(i.condition)||'__none';cC[k]=(cC[k]||0)+1});const gc=k=>base.filter(i=>condOk(i,k)).length;
   $('#fC').innerHTML=opt('','Any condition',null,S.cond)+`<optgroup label="Groups">${Object.entries(CGROUPS).map(([k,[l,L]])=>opt(k,l+' ('+L.map(x=>x==='Usable, needs repair'?'needs repair':x).join(', ')+')',gc(k),S.cond)).join('')}</optgroup><optgroup label="One condition">${[...CONDS.map(c=>c[0]).slice().reverse(),'__none'].filter(k=>cC[k]||S.cond===k).map(k=>opt(k,k==='__none'?'Not set':k,cC[k]||0,S.cond)).join('')}</optgroup>`}
  $('#fMine').checked=!!S.mine;$('#fMinen').textContent=filtered('mine').filter(i=>myArea(i.building,i.room)).length;
- $('#fND').checked=!!S.nd;$('#fAT').checked=!!S.attn;$('#fNT').checked=!!S.nt;{const nNT=AC.filter(i=>i.noAvTag).length;$('#fNTn').textContent=S.ret?'':nNT;$('#fNTW').hidden=!nNT&&!S.nt}$('#fRT').checked=!!S.ret;$('#fNDn').textContent=S.ret?'':nND;$('#fATn').textContent=S.ret?'':nAT;$('#fRTn').textContent=nRet;
+ $('#fND').checked=!!S.nd;$('#fAT').checked=!!S.attn;$('#fNT').checked=!!S.nt;{const nNT=AC.filter(untagged).length;$('#fNTn').textContent=S.ret?'':nNT;$('#fNTW').hidden=!nNT&&!S.nt}$('#fRT').checked=!!S.ret;$('#fNDn').textContent=S.ret?'':nND;$('#fATn').textContent=S.ret?'':nAT;$('#fRTn').textContent=nRet;
  $('#fND').disabled=$('#fAT').disabled=!!S.ret;$('#fNDW').classList.toggle('off',!!S.ret);$('#fATW').classList.toggle('off',!!S.ret);$('#fRTW').hidden=!nRet&&!S.ret;$('#fNDW').hidden=!AC.some(i=>i.needsDetails);
  {const nb=$('#nrB'),nr=$('#nrR'),N=S.near||{};nb.innerHTML='<option value="">Not set</option>'+okBlds().map(B=>`<option value="${h(B)}" ${B===N.b?'selected':''}>${h(B)}${bldFull(B)?' — '+h(bldFull(B)):''}</option>`).join('');
   const rs=N.b?[...new Set([...(S.rooms||[]).filter(r=>norm(r.bld)===norm(N.b)).map(r=>r.num),...S.items.filter(i=>!i.retired&&i.room&&(okBld(i.building)||i.building)===N.b).map(i=>i.room)])].sort(cmp):[];
@@ -859,9 +859,10 @@ function renderFilters(AC,nRet){if(!$('#fB'))return;if(!S.type)S.kind='';
  try{const o={};FKEYS.forEach(k=>o[k]=S[k]||'');ls.set('avinv.filt',o)}catch(e){}}
 /* No AV tag: group untagged gear by its reason. "Tag later" is the reason for gear that should get tags eventually. */
 const TAG_LATER='Tag later';
-const whyKey=it=>norm(it.noAvTagReason||'')||'__none';
-function ntSummary(){const G={};S.items.filter(i=>!i.retired&&i.noAvTag).forEach(i=>{const k=whyKey(i);G[k]=G[k]||{l:i.noAvTagReason||'No reason given',lines:0,units:0};G[k].lines++;G[k].units+=isCounted(i)?(+i.qty||1):1});
- const L=Object.entries(G).sort((a,b)=>(b[0]===norm(TAG_LATER))-(a[0]===norm(TAG_LATER))||b[1].units-a[1].units);
+const untagged=it=>!it.retired&&!it.avTag&&it.type!=='Cable';
+const whyKey=it=>it.noAvTag?(norm(it.noAvTagReason||'')||'__none'):'__nt';
+function ntSummary(){const G={};S.items.filter(untagged).forEach(i=>{const k=whyKey(i);G[k]=G[k]||{l:k==='__nt'?'Not tagged yet':i.noAvTagReason||'No reason given',lines:0,units:0};G[k].lines++;G[k].units+=isCounted(i)?(+i.qty||1):1});
+ const L=Object.entries(G).sort((a,b)=>(b[0]==='__nt')-(a[0]==='__nt')||(b[0]===norm(TAG_LATER))-(a[0]===norm(TAG_LATER))||b[1].units-a[1].units);
  return`<div class="ntsum" style="margin:0 0 10px"><p class="note" style="margin:0 0 6px">Why they aren't tagged. Tap one to show only those.</p><div class="sugg">${L.map(([k,g])=>`<button type="button" data-ntw="${h(k)}" ${S.ntWhy===k?'style="outline:2px solid var(--ink)"':''}>${h(g.l)}<small>${g.lines} line${g.lines===1?'':'s'} · ${g.units} unit${g.units===1?'':'s'}</small></button>`).join('')}${S.ntWhy?'<button type="button" data-ntw="">All reasons</button>':''}</div></div>`}
 $('#invList').addEventListener('click',e=>{const b=e.target.closest('[data-ntw]');if(!b)return;S.ntWhy=b.dataset.ntw;S.nt=true;renderInv()});
 function tagLaterUnits(){return S.items.filter(i=>!i.retired&&i.noAvTag&&whyKey(i)===norm(TAG_LATER)).reduce((n,i)=>n+(isCounted(i)?(+i.qty||1):1),0)}
@@ -1252,6 +1253,7 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
  if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'The shared database isn\'t available.');return}
  if(!ME){signIn(()=>{const f=$('#itemForm');f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))});return}
  const r=formRec(),miss=[];if(!r.type||!r.typeOk)miss.push('item type');if(r.type===KIT&&!r.kitName)miss.push('kit / case name');if(r.type==='Power Supply'&&!r.powerFor)miss.push('what the power supply is for');if(r.type==='Microphone Accessory'&&isComplete(r.subtype)&&!r.clip)miss.push('which mic clip is on it');if(isCounted(r)&&!r.qty)miss.push('how many');if(r.avBad)miss.push('a valid AV tag number (up to 6 digits)');if(r.noAvTag&&!r.noAvTagReason)miss.push("why it can't be tagged");
+ if(r.type&&r.type!=='Cable'&&!r.avTag&&!r.noAvTag&&!r.avBad)miss.push('AV tag (or tick Can\'t be tagged)');
  if(r.noAvTag&&!r.noAvTagReason)miss.push('why it can\'t be tagged');
  if(r.type==='Cable'&&(!r.adFrom||!r.adTo))miss.push('both cable ends (End A and End B)');
  if(r.type==='Adapter'){if(!r.adFrom||!r.adTo)miss.push('both adapter ends (From and To)');else if(r.adSplit&&!r.adTo2)miss.push('the second output (To 2)');else if(r.adTo===AD_HUB&&!Object.keys(r.adOuts||{}).length)miss.push('the hub outputs')}
