@@ -417,7 +417,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261208.1221';
+const APP_VERSION='20261208.1453';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -779,13 +779,14 @@ async function openTokenScan(){const b=openOv('Scan setup code',`<div class="cam
    const q=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'});
    if(q&&q.data){if(q.data.startsWith(TOKEN_PREFIX)){done=true;stopCam();$('#tsCam').hidden=true;connectToken(q.data.slice(TOKEN_PREFIX.length).trim(),$('#tsMsg'));return}$('#tsMsg').textContent='That isn\'t the setup code. Point at the code your admin is showing.'}}
   CAM.t=setTimeout(loop,180)};loop()}
-function openSetupQR(){const b=openOv('Show token setup code',`<p class="note" style="margin-top:0">Paste the access token. It's only used to draw the code and isn't saved anywhere. Show it to the team, then hide it.</p><form class="gate" id="sqF"><label class="f">Access token<input class="t" id="sqTok" type="password" autocomplete="off"></label><button class="btn">Show code</button><p class="msg" id="sqMsg" role="alert"></p></form>`);
- $('#sqTok',b).focus();
- $('#sqF',b).onsubmit=e=>{e.preventDefault();const t=$('#sqTok',b).value.trim();if(t.length<20){$('#sqMsg',b).textContent='That doesn\'t look like a full token.';return}if(!window.qrcode){$('#sqMsg',b).textContent='The QR maker is still loading. Try again in a moment.';return}
+function openSetupQR(){const have=!!(G.cfg&&G.cfg.token);const b=openOv('Show token setup code',`${have?`<p class="note" style="margin-top:0">Uses the token already saved on this phone. Nothing new is saved. Only show it to people who should have access, then hide it.</p><form class="gate" id="sqUse"><button class="btn">Show code</button></form><p style="margin:14px 0 0"><button type="button" class="link" id="sqPasteL" style="font-size:13px;font-weight:500;color:var(--mute)">Use a different token (e.g. after rotating it)</button></p>`:''}<form class="gate" id="sqF" ${have?'hidden':''}><p class="note" style="margin-top:0">Paste the access token. It's only used to draw the code and isn't saved anywhere. Show it to the team, then hide it.</p><label class="f">Access token<input class="t" id="sqTok" type="password" autocomplete="off"></label><button class="btn">Show code</button><p class="msg" id="sqMsg" role="alert"></p></form>`);
+ if(have){$('#sqPasteL',b).onclick=()=>{$('#sqF',b).hidden=false;$('#sqUse',b).hidden=true;$('#sqPasteL',b).parentNode.remove();$('#sqTok',b).focus()};$('#sqUse',b).onsubmit=e=>{e.preventDefault();draw(G.cfg.token)}}else $('#sqTok',b).focus();
+ $('#sqF',b).onsubmit=e=>{e.preventDefault();const t=$('#sqTok',b).value.trim();if(t.length<20){$('#sqMsg',b).textContent='That doesn\'t look like a full token.';return}draw(t)};
+ function draw(t){if(!window.qrcode){toast('The QR maker is still loading. Try again in a moment.');return}
   const g=qrcode(0,'M');g.addData(TOKEN_PREFIX+t);g.make();
   b.innerHTML=`<div style="background:#fff;padding:16px;border-radius:12px;max-width:520px;margin:0 auto">${g.createSvgTag({cellSize:6,margin:2,scalable:true})}</div><p style="text-align:center;margin:12px 0 0">Techs: open the app, tap <b>Access token</b>, then <b>Scan setup code</b>.</p><p class="note" style="text-align:center" id="sqLeft"></p><div class="actions" style="justify-content:center"><button class="btn" id="sqHide">Hide code</button></div>`;
   const sv=b.querySelector('svg');if(sv){sv.style.width='100%';sv.style.height='auto';sv.style.display='block'}
-  let left=120;const tick=()=>{const el=$('#sqLeft');if(!el)return;el.textContent=`Hides itself in ${left}s`;if(left--<=0){closeOv();toast('Setup code hidden');return}CAM.t2=setTimeout(tick,1000)};tick();
+  let left=60;const tick=()=>{const el=$('#sqLeft');if(!el)return;el.textContent=`Hides itself in ${left}s`;if(left--<=0){closeOv();toast('Setup code hidden');return}CAM.t2=setTimeout(tick,1000)};tick();
   $('#sqHide',b).onclick=()=>{clearTimeout(CAM.t2);closeOv()}}}
 $('#ghBtn').onclick=openSettings;$('#refreshBtn').onclick=loadGitHub;
 /* Update banner: checks the published page for a newer APP_VERSION (on load, when the app comes back to the front, and every 30 minutes). */
