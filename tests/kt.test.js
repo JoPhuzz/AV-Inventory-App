@@ -39,7 +39,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  $('#invScan').click();await wait(50);set('#tsN','12');sub('#tsF');await wait(50);T('scan opens item',$('#ovTitle').textContent==='Shure ULXD2');
  $('#invScan').click();await wait(50);set('#tsN','77');sub('#tsF');await wait(50);T('unknown tag offer',$('#ovTitle').textContent==='AV 000077');$('#unNew').click();T('form prefilled',$('#fAV').value==='000077');
  // cable dup
- set('#fType','Cable','change');set('#fSub','XLR','change');set('#fLen','25');set('#fBld','AHSB');set('#fRoom','2202');await wait(400);
+ set('#fType','Cable','change');set('#adFrom','XLR','change');set('#fLen','25');set('#fBld','AHSB');set('#fRoom','2202');await wait(400);
  T('cable dup msg',!$('#dupMsg').hidden&&$('#dupWhat').textContent.includes('3 of these'));T('no tag field for cable',$('#avWrap').hidden&&!$('#qtyWrap').hidden);
  // new item in kit
  $('#clearForm').click();set('#fType','Speaker','change');T('kit select shown',!$('#kitSelWrap').hidden);set('#fKit','K1','change');T('loc hidden',$('#locGrid').hidden&&$('#kitLocNote').textContent.includes('2008'));

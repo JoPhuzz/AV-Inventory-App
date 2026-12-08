@@ -24,7 +24,7 @@ const item=id=>files['data/inventory.json'].find(x=>x.id===id);const open=id=>{$
 const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);f.readAsText(b)});
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1900);const inv=()=>files['data/inventory.json'],g=id=>inv().find(i=>i.id===id);
- const logD=async(c)=>{$('[data-tab=input]').click();await wait(10);set('#fType','Cable','change');await wait(10);set('#fSub','USB-A','change');set('#fMake','Coolgear');set('#fModel','USB Docking Ball');set('#fLen','3');set('#fBld','AHSB','change');set('#fRoom','2008');const e=$('#fCond');e.value=c;e.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(400)};
+ const logD=async(c)=>{$('[data-tab=input]').click();await wait(10);set('#fType','Cable','change');await wait(10);set('#adFrom','USB-A','change');set('#fMake','Coolgear');set('#fModel','USB Docking Ball');set('#fLen','3');set('#fBld','AHSB','change');set('#fRoom','2008');const e=$('#fCond');e.value=c;e.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(400)};
  await logD('New');T('same condition flags',!$('#dupMsg').hidden);
  await logD('Fair');T('different condition no flag',$('#dupMsg').hidden);
  process.exit(0)})();

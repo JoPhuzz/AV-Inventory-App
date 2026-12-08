@@ -25,10 +25,10 @@ const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1900);const inv=()=>files['data/inventory.json'],g=id=>inv().find(i=>i.id===id);
  $('[data-tab=input]').click();await wait(10);T('hidden before cable',$('#extWrap').hidden);
- set('#fType','Cable','change');await wait(10);T('shown for cable',!$('#extWrap').hidden);
- set('#fSub','USB-A','change');set('#fMake','Amazon');set('#fLen','6');set('#fBld','AHSB','change');set('#fRoom','2008');await wait(400);
+ set('#fType','Cable','change');await wait(10);T('shown for cable',!$('#adWrap').hidden);
+ set('#adFrom','USB-A','change');set('#fMake','Amazon');set('#fLen','6');set('#fBld','AHSB','change');set('#fRoom','2008');await wait(400);
  T('regular matches count',!$('#dupMsg').hidden);
- $('#fExt').click();await wait(400);T('extension does not',$('#dupMsg').hidden);
+ set('#adToG','F','change');await wait(400);T('extension does not',$('#dupMsg').hidden);
  const ok=$('#fCond');ok.value='Good';ok.dispatchEvent(new w.Event('change',{bubbles:true}));const q=$('#fQty');if(q)set('#fQty','4');
  for(const k of $$('#shots input[data-slot]').map(i=>i.dataset.slot)){pic(k);await wait(30)}
  sub('#itemForm');await wait(1200);const e=inv().find(i=>i.ext);T('saved as extension',!!e&&g('C1').qty===3);
