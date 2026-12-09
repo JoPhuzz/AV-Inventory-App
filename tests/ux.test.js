@@ -28,4 +28,5 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  for(const q of ['distribution amp','hdmi splitter','distribution amplifier']){$('#tyQ').value=q;$('#tyQ').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(50);const top=$$('#tyR [data-ty]').slice(0,2).map(b=>b.dataset.ty+'|'+b.dataset.su);T(q,top.includes('Video Accessory|Distribution Amplifier (standalone)'))}
  $('#tyQ').value='camera remote';$('#tyQ').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(50);T('camera remote',$$('#tyR [data-ty]')[0].dataset.su==='Camera Remote');
  $('#tyQ').value='dvd remote';$('#tyQ').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(50);T('dvd remote',$$('#tyR [data-ty]')[0].dataset.su==='DVD/Video Player Remote');
+ for(const [q,su] of [['dante','Dante / Network Audio Interface'],['focusrite','USB Audio Interface']]){$('#tyQ').value=q;$('#tyQ').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(50);T(q,$$('#tyR [data-ty]')[0].dataset.su===su)}
  process.exit(0)})();
