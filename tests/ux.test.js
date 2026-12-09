@@ -24,6 +24,6 @@ const item=id=>files['data/inventory.json'].find(x=>x.id===id);const open=id=>{$
 const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);f.readAsText(b)});
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1900);$('[data-tab=input]').click();await wait(10);
- for(const q of ['usb extender','extender']){$('#tyQ').value=q;$('#tyQ').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(50);const top=$$('#tyR [data-ty]').slice(0,3);T(q,top.some(b=>b.dataset.su==='USB Extender'))}
+ for(const q of ['usb extender','extender','balun']){$('#tyQ').value=q;$('#tyQ').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(50);const top=$$('#tyR [data-ty]').slice(0,3);T(q,top.some(b=>b.dataset.su==='USB Extender Balun'))}
  for(const q of ['distribution amp','hdmi splitter','distribution amplifier']){$('#tyQ').value=q;$('#tyQ').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(50);const top=$$('#tyR [data-ty]').slice(0,2).map(b=>b.dataset.ty+'|'+b.dataset.su);T(q,top.includes('Video Accessory|Distribution Amplifier (standalone)'))}
  process.exit(0)})();
