@@ -196,6 +196,10 @@ Everyone can see and work on every reservation, so someone can cover a pickup or
 
 Search understands common shorthand both ways: **mic / microphone**, **lav / lavalier**, **proj / projector**, **spkr / speaker**, **cam / camera**, **batt / battery**, **rx / receiver**, **tx / transmitter / bodypack**, **vc / video conferencing / zoom**, **usb-c / usbc / type-c**, **adapter / adaptor / dongle**, **remote / clicker / presenter** and more. Plurals match too ("antennas" finds antennas). This works in Inventory, the weekly checks search, kit and move pickers, and audits.
 
+## Rooms
+
+On the Input form (logging and editing) and in **Move some**, **Room** is a drop-down of the rooms on the list for the chosen building, with their names and types. **Other… (type it)** opens a box for a room that isn't listed; it still saves, and the room shows on Admin → Rooms and buildings as in use but not on the list, so an admin can add it.
+
 ## Make and model suggestions
 
 Typing in **Make** or **Model** shows chips with what's already logged for that same item type and kind (once a kind is picked, only that kind), most-used first, with how many. Tap one to use the exact same spelling. Picking a model also fills in its make. On **Save**, a make or model that's only different by spaces, dashes or capitals ("ua8 470542" vs "UA8-470-542") asks *Did you mean…?* with **Use that** or **Keep mine**, so counts and duplicate checks don't split.
