@@ -200,6 +200,17 @@ Search understands common shorthand both ways: **mic / microphone**, **lav / lav
 
 Typing in **Make** or **Model** shows chips with what's already logged for that same item type and kind (once a kind is picked, only that kind), most-used first, with how many. Tap one to use the exact same spelling. Picking a model also fills in its make. On **Save**, a make or model that's only different by spaces, dashes or capitals ("ua8 470542" vs "UA8-470-542") asks *Did you mean…?* with **Use that** or **Keep mine**, so counts and duplicate checks don't split.
 
+## Who can edit items
+
+Admin → Team and access → **Test features** has two editing permissions:
+
+- **Edit all:** edit any field on any item, like an admin, and retire / bring back items.
+- **Edit blank / incomplete:** the item's button reads **Fill in details**. Anything already filled in is locked (🔒), including saved photos; blank fields, missing photos and condition stay editable. *Unlock all (admin)* on the form opens everything with the admin password.
+
+These only switch on once at least one person is ticked for either. After that, anyone not ticked sees **Edit (admin)**, which asks for the admin password. Logging new items, Move, Count and Tag them aren't affected. Deleting is always admin-only.
+
+**Undo:** with Admin unlocked, each edit in an item's history has **Undo this change**. It shows what will be put back, warns if a later edit touched the same fields, and records the undo in the history. Works for edits made from now on.
+
 ## Gear without AV tags
 
 - **Every item needs an AV tag or a reason:** Save asks for an AV tag, or *Can't be tagged* with a reason (cables are the exception). Older items with neither show in the filter as **Not tagged yet**, and cables show under their own **Cable** reason; editing one asks for a tag or reason before it saves.
