@@ -23,6 +23,10 @@ There are no separate weekly-check stickers any more: any item with an AV tag ca
 
 **Room QR codes** (admin dashboard) prints room codes only. Pick rooms by building, or use *Select weekly-check homes*. The list includes every room on the Rooms list, plus weekly-check homes with no room number, like laptop lockers.
 
+## Scanning on the weekly checks
+
+Tap **Scan** on the Weekly checks tab and scan an item's **AV tag** (any item on the weekly checks with a tag linked, including ones added later). Then either scan its **room code** to verify it's home, or tap what it's doing instead (**Staged for an event**, **Currently in use**, **Rented to client**, **Unfound**). That jumps to its row with *Not home* and the reason already picked, ready for the details (room, client, reservation #).
+
 ## What's left this week
 
 The Weekly checks tab shows **"12 of 18 checked this week"** with a bar. "This week" means since Monday morning, and it counts both sent checks and ones tapped on this phone but not yet sent.
