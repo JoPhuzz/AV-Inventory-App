@@ -30,6 +30,8 @@ The Weekly checks tab shows **"12 of 18 checked this week"** with a bar. "This w
 - Each row is tagged **✓ This week** (slightly faded) or **Not yet**.
 - With Assignments on, *Mine* + *To do* shows only your own unfinished checks.
 
+Searching **home** or **not home** only counts items checked this week (since Monday); last week's answer doesn't carry over. **Repair** and **broken** still show until the problem is marked fixed.
+
 ## Which items are on the weekly checks
 
 The weekly-check items are ordinary inventory items that an admin has put on the weekly checks. Open the item (Inventory tab, or scan its tag). The **Weekly checks** box sits right under the item's details, above the photos. Tap *Put on the weekly checks (admin)* to set:

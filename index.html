@@ -417,7 +417,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261209.1106';
+const APP_VERSION='20261209.1119';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1397,7 +1397,7 @@ function ckFilter(){const raw=norm($('#ckQ').value);let q=' '+raw+' ',want={};
  const toks=q.split(' ').filter(Boolean);let shown=0;
  $$('#checks .ck-row').forEach(r=>{const a=CHECKS.find(x=>x.id===r.dataset.id);if(!a)return;const {st,pc,s}=ckStat(a);
   const hay=norm([a.name,a.detail,a.home,a.cat,a.sub,s?describe(s,a):'Not logged yet',s?s.initials:''].join(' '));
-  const ok=(!want.st||st===want.st)&&(!want.pc||pc===want.pc)&&toks.every(t=>hasTok(hay,t))&&(!S.ckMine||myCk(a))&&(!want.wk||(ckDone(a)?'done':'todo')===want.wk);r.hidden=!ok;if(ok)shown++});
+  /* home / not home only count this week's checks; last week's answer doesn't carry over. Repair / broken still show until fixed. */const ok=(!want.st||(ckDone(a)&&st===want.st))&&(!want.pc||pc===want.pc)&&toks.every(t=>hasTok(hay,t))&&(!S.ckMine||myCk(a))&&(!want.wk||(ckDone(a)?'done':'todo')===want.wk);r.hidden=!ok;if(ok)shown++});
  $$('#checks h4').forEach(h4=>{let n=h4.nextElementSibling,any=false;while(n&&n.classList.contains('ck-row')){if(!n.hidden)any=true;n=n.nextElementSibling}h4.hidden=!any&&(!!raw||!!S.ckMine)});
  $$('#checks section.cat').forEach(sec=>sec.hidden=(!!raw||!!S.ckMine)&&!sec.querySelector('.ck-row:not([hidden])'));
  {const base=CHECKS.filter(a=>!S.ckMine||myCk(a)),dn=base.filter(ckDone).length;$('#ckTodo').textContent=`To do (${base.length-dn})`;$('#ckDoneC').textContent=`Done (${dn})`;

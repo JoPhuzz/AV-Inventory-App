@@ -4,7 +4,7 @@ const salt=nc.randomBytes(16).toString('base64');const hash=nc.pbkdf2Sync('passw
 const ph={front:{path:'p'},back:{path:'p'},itemtag:{path:'p'}};
 const LEG=(()=>{const m=html.match(/const A=\(id[\s\S]*?const LEGACY_CHECKS=\[[\s\S]*?\n\];/)[0];return new Function(m+';return LEGACY_CHECKS')()})();
 const WK=LEG.map((a,i)=>({id:'w'+i,type:'Lectern',building:a.sub||'Fitz',room:'',condition:'Good',photos:{},createdAt:1,weekly:{id:a.id,cat:a.cat,name:a.name,home:a.home,homeLabel:a.homeLabel,detail:a.detail,order:i}}));
-const files={'data/check-status.json':{'lect-ahsb-seal':{state:'home',at:Date.now(),initials:'JM'},'lect-ahsb-1203':{state:'out',at:Date.now(),initials:'SG',reason:'inuse',res:'123456'},'lect-ahsb-1204':{state:'home',at:Date.now(),initials:'JM',problem:{cond:'Usable, needs repair',issue:'wobbly'}},'lect-ed2n-1':{state:'home',at:Date.now(),initials:'JM',problem:{cond:'Out of service',issue:'snapped'}}},'data/team.json':['JM','SG'],'data/admin.json':{salt,iter:1000,hash},'data/inventory.json':[...WK,
+const files={'data/check-status.json':{'pav-1':{state:'home',at:Date.now()-9*864e5,initials:'JM'},'lect-ahsb-seal':{state:'home',at:Date.now(),initials:'JM'},'lect-ahsb-1203':{state:'out',at:Date.now(),initials:'SG',reason:'inuse',res:'123456'},'lect-ahsb-1204':{state:'home',at:Date.now(),initials:'JM',problem:{cond:'Usable, needs repair',issue:'wobbly'}},'lect-ed2n-1':{state:'home',at:Date.now(),initials:'JM',problem:{cond:'Out of service',issue:'snapped'}}},'data/team.json':['JM','SG'],'data/admin.json':{salt,iter:1000,hash},'data/inventory.json':[...WK,
  {id:'K1',type:'Kit / Road Case',kitName:'Anchor Kit 1',building:'AHSB',room:'2008',condition:'Good',photos:ph,createdAt:1},
  {id:'m1',type:'Microphone',make:'Shure',model:'SM58',serial:'X1',building:'AHSB',room:'2201',condition:'Good',photos:ph,createdAt:1},
  {id:'m2',type:'Microphone',make:'Shure',model:'ULXD2',serial:'X2',building:'AHSB',room:'2008',kitId:'K1',pulled:{at:Date.now()-9*864e5,by:'JM',reason:'Lent to 2201'},condition:'Good',photos:ph,createdAt:1},
@@ -27,7 +27,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1800);const vis=()=>$$('#checks .ck-row').filter(r=>!r.hidden).map(r=>r.dataset.id);
  const all=vis().length;T('all shown',all>10);
  $('[data-cq="not home"]').click();T('not home',JSON.stringify(vis())==='["lect-ahsb-1203"]'&&$('[data-cq="not home"]').classList.contains('on'));
- $('[data-cq="home"]').click();T('home',vis().length===3&&!vis().includes('lect-ahsb-1203'));
+ $('[data-cq="home"]').click();T('home',vis().length===3&&!vis().includes('lect-ahsb-1203'));T('last week home not counted',!vis().includes('pav-1'));
  $('[data-cq="needs repair"]').click();T('repair',JSON.stringify(vis())==='["lect-ahsb-1204"]');
  $('[data-cq="broken"]').click();T('broken',JSON.stringify(vis())==='["lect-ed2n-1"]');
  $('[data-cq="broken"]').click();T('toggle off',vis().length===all);
