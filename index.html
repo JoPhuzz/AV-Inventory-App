@@ -417,7 +417,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261208.1631';
+const APP_VERSION='20261208.1710';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -859,9 +859,9 @@ function renderFilters(AC,nRet){if(!$('#fB'))return;if(!S.type)S.kind='';
  try{const o={};FKEYS.forEach(k=>o[k]=S[k]||'');ls.set('avinv.filt',o)}catch(e){}}
 /* No AV tag: group untagged gear by its reason. "Tag later" is the reason for gear that should get tags eventually. */
 const TAG_LATER='Tag later';
-const untagged=it=>!it.retired&&!it.avTag&&it.type!=='Cable';
-const whyKey=it=>it.noAvTag?(norm(it.noAvTagReason||'')||'__none'):'__nt';
-function ntSummary(){const G={};S.items.filter(untagged).forEach(i=>{const k=whyKey(i);G[k]=G[k]||{l:k==='__nt'?'Not tagged yet':i.noAvTagReason||'No reason given',lines:0,units:0};G[k].lines++;G[k].units+=isCounted(i)?(+i.qty||1):1});
+const untagged=it=>!it.retired&&!it.avTag;
+const whyKey=it=>it.type==='Cable'?'__cable':it.noAvTag?(norm(it.noAvTagReason||'')||'__none'):'__nt';
+function ntSummary(){const G={};S.items.filter(untagged).forEach(i=>{const k=whyKey(i);G[k]=G[k]||{l:k==='__nt'?'Not tagged yet':k==='__cable'?'Cable':i.noAvTagReason||'No reason given',lines:0,units:0};G[k].lines++;G[k].units+=isCounted(i)?(+i.qty||1):1});
  const L=Object.entries(G).sort((a,b)=>(b[0]==='__nt')-(a[0]==='__nt')||(b[0]===norm(TAG_LATER))-(a[0]===norm(TAG_LATER))||b[1].units-a[1].units);
  return`<div class="ntsum" style="margin:0 0 10px"><p class="note" style="margin:0 0 6px">Why they aren't tagged. Tap one to show only those.</p><div class="sugg">${L.map(([k,g])=>`<button type="button" data-ntw="${h(k)}" ${S.ntWhy===k?'style="outline:2px solid var(--ink)"':''}>${h(g.l)}<small>${g.lines} line${g.lines===1?'':'s'} · ${g.units} unit${g.units===1?'':'s'}</small></button>`).join('')}${S.ntWhy?'<button type="button" data-ntw="">All reasons</button>':''}</div></div>`}
 $('#invList').addEventListener('click',e=>{const b=e.target.closest('[data-ntw]');if(!b)return;S.ntWhy=b.dataset.ntw;S.nt=true;renderInv()});
