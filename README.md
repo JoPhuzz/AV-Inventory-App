@@ -25,7 +25,7 @@ There are no separate weekly-check stickers any more: any item with an AV tag ca
 
 ## Scanning on the weekly checks
 
-Tap **Scan** on the Weekly checks tab and scan an item's **AV tag** (any item on the weekly checks with a tag linked, including ones added later). Then either scan its **room code** to verify it's home, or tap what it's doing instead (**Staged for an event**, **Currently in use**, **Rented to client**, **Unfound**). That jumps to its row with *Not home* and the reason already picked, ready for the details (room, client, reservation #).
+Tap **Scan** on the Weekly checks tab and scan an item's **AV tag** (any item on the weekly checks with a tag linked, including ones added later). Then either scan its **room code** to verify it's home, or tap what it's doing instead (**Staged for an event**, **Currently in use**, **Rented to client**; not *Unfound*, since you're holding it). That jumps to its row with *Not home* and the reason already picked, ready for the details (room, client, reservation #).
 
 ## What's left this week
 

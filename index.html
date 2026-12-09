@@ -417,7 +417,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261209.1140';
+const APP_VERSION='20261209.1200';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1507,7 +1507,7 @@ async function openScanner(itemId){
 function waitItem(msg){$('#scWarn').textContent='';SC.phase='item';SC.item=null;clearInterval(SC.timer);$('#scStep').textContent='Step 1 of 2: scan the AV tag on the item';$('#scBar').style.width='0';$('#scMsg').textContent=msg||'';$('#scAct').innerHTML=''}
 function gotItem(id){const a=CHECKS.find(x=>x.id===id);$('#scWarn').textContent='';SC.item=a;SC.phase='room';SC.deadline=Date.now()+SCAN_SECS*1000;
  $('#scStep').innerHTML=`Step 2 of 2: scan the room code for <b>${h(a.name)}</b><br><span class="note">Home: ${h(a.home)}</span>`;
- $('#scAct').innerHTML=`<p class="note" style="margin:8px 0 4px">Not home? Pick what it's doing:</p><div class="reasons" style="display:flex;flex-wrap:wrap;gap:6px">${REASONS.map(([k,l])=>`<button type="button" class="btn ghost" data-scr="${k}" style="min-height:44px">${h(l)}</button>`).join('')}</div>`;
+ $('#scAct').innerHTML=`<p class="note" style="margin:8px 0 4px">Not home? Pick what it's doing:</p><div class="reasons" style="display:flex;flex-wrap:wrap;gap:6px">${REASONS.filter(([k])=>k!=='unfound').map(([k,l])=>`<button type="button" class="btn ghost" data-scr="${k}" style="min-height:44px">${h(l)}</button>`).join('')}</div>`;
  $$('#scAct [data-scr]').forEach(btn=>btn.onclick=()=>scanNotHome(a.id,btn.dataset.scr));
  buzz();tick();clearInterval(SC.timer);SC.timer=setInterval(tick,200)}
 /* After scanning an item: jump to its row with Not home and the chosen reason already picked, ready for the details (room, client, reservation #…). */

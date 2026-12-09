@@ -26,7 +26,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  w.HTMLElement.prototype.scrollIntoView=function(){};
  T('globals',typeof w.gotItem==='function'&&typeof w.openScanner==='function');
  w.openScanner();await wait(100);w.gotItem('conf-1');await wait(20);
- const bs=$$('#scAct [data-scr]');T('reason buttons after scan',bs.length===4&&/Staged for an event/.test($('#scAct').textContent));
+ const bs=$$('#scAct [data-scr]');T('reason buttons after scan',bs.length===3&&!bs.some(b=>b.dataset.scr==='unfound')&&/Staged for an event/.test($('#scAct').textContent));
  bs.find(b=>b.dataset.scr==='staged').click();await wait(1500);
  const row=$('.ck-row[data-id="conf-1"]');T('row set to not home + staged',!!row&&row.querySelector('[data-act="out"]').classList.contains('on')&&row.querySelector('[data-act="reason"][data-r="staged"]').classList.contains('on'));
  process.exit(0)})();
