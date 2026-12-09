@@ -29,6 +29,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  set('#fModel','K10');set('#fSerial','Q99');$('#fAV').disabled||set('#fAV','000555');sub('#itemForm');await wait(800);
  T('filled saved',g('P1').model==='K10'&&g('P1').make==='QSC');
  const ed=g('P1').history.find(e=>e.undo);T('undo snapshot',ed&&'model' in ed.undo&&!ed.undo.model);if(!ed)console.log(JSON.stringify(g('P1').history));
+ open('P1');await wait(30);T('no undo for edit-blank',!$('[data-undo]'));
  // admin undo
  $('#adminBtn').click();await wait(50);set('#agPw','password1');sub('#agF');await wait(900);$('#ovClose')&&$('#ovClose').click();
  open('P1');await wait(30);T('edit label admin',$('#itEdit').textContent==='Edit');const u=$('[data-undo]');T('undo button',!!u);u.click();await wait(100);T('confirm screen',$('#ovTitle').textContent==='Undo this change?');$('#unGo').click();await wait(900);

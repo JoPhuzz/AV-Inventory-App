@@ -209,7 +209,7 @@ Admin → Team and access → **Test features** has two editing permissions:
 
 These only switch on once at least one person is ticked for either. After that, anyone not ticked sees **Edit (admin)**, which asks for the admin password. Logging new items, Move, Count and Tag them aren't affected. Deleting is always admin-only.
 
-**Undo:** each edit in an item's history has **Undo this change**. It shows what will be put back, warns if a later edit touched the same fields, and records the undo in the history. It asks for the admin password if Admin isn't unlocked. Works for edits made with the Edit button from Dec 8, 2026 on.
+**Undo:** for people ticked for **Edit all** (and admins while unlocked), each edit in an item's history has **Undo this change**. It shows what will be put back, warns if a later edit touched the same fields, and records the undo in the history. Works for edits made with the Edit button from Dec 8, 2026 on.
 
 ## Gear without AV tags
 

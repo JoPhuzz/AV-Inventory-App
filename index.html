@@ -417,7 +417,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261208.1733';
+const APP_VERSION='20261208.1734';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -950,7 +950,7 @@ function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
   else{const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/')){el.innerHTML='';const i=new Image();i.alt='';i.src=u;i.onerror=()=>el.textContent='Preview unavailable';el.append(i)}}});
  bindExtra(it,b);
  {const wb=$('#wkEdit',b);if(wb)wb.onclick=()=>adminGate('Weekly checks',()=>editWeekly(id))}
- {const hz=b.querySelector('.hist');if(hz)hz.addEventListener('click',ev=>{const u=ev.target.closest('[data-undo]');if(u)adminGate('Undo a change',()=>undoEdit(id,+u.dataset.undo))})}
+ {const hz=b.querySelector('.hist');if(hz)hz.addEventListener('click',ev=>{const u=ev.target.closest('[data-undo]');if(u&&canUndo())undoEdit(id,+u.dataset.undo)})}
  b.querySelector('.pics').addEventListener('click',e=>{const t=e.target.closest('[data-view],.im[data-slot]');if(!t)return;const k=t.dataset.view||t.dataset.slot;if(it.photos&&it.photos[k])openPhoto(it,k)});
  async function gate(what,then){if(adminOpen()||(what!=='delete'&&feat('editall'))){then();return}
   let a;try{a=ADMIN||await loadAdmin()}catch(e){toast(errMsg(e));return}
@@ -989,7 +989,7 @@ async function openPhoto(it,k){const have=SLOTS.filter(([s])=>it.photos&&it.phot
 const HF=[['Item type',i=>i.type||''],['Kind',i=>i.subtype||''],['Make',i=>i.makeNA?'N/A':i.make||''],['Model',i=>i.modelNA?'N/A':i.model||''],['Serial number',i=>i.serialNA?'N/A':i.serial||''],['CU asset tag',i=>i.cuTag?i.assetTag||'':''],['Description',i=>i.description||''],['Length',i=>lenStr(i)],['Extension',i=>i.type==='Cable'&&i.ext?'Yes':''],['Building',i=>i.building||''],['Storage / room #',i=>i.room||''],['Condition',i=>condL(i.condition)],["What's wrong",i=>i.issue||''],['Manufacturer tag',i=>i.noItemTag?'None on this item':''],['Kit name',i=>i.kitName||''],['Mic clip on stand',i=>i.clip||''],['Power supply for',i=>i.powerFor||''],['Part of kit',i=>{const k=kitOf(i);return k?k.kitName||'Unnamed kit':''}],['Quantity',i=>isCounted(i)?String(i.qty||1):''],['AV tag',i=>i.avTag?'AV '+i.avTag:''],["Can't be tagged",i=>i.noAvTag?i.noAvTagReason||'Yes':'']];
 function diffItem(a,b){return HF.map(([f,g])=>({f,from:g(a),to:g(b)})).filter(c=>c.from!==c.to)}
 function histHTML(it){const hs=(it.history||[]).map((e,i)=>({e,i})).reverse();if(!hs.length)return'';let adm=false;try{adm=adminOpen()}catch(x){}
- return `<details class="hist" ${hs.length<=3?'open':''}><summary>Edit history (${hs.length})</summary>${hs.some(({e})=>e.undo)?'':'<p class="note" style="margin:4px 0">Undo (admin) appears on edits made with the Edit button from Dec 8, 2026 on.</p>'}${hs.map(({e,i})=>`<div class="he"><b>${h(fmtDT(e.at))} · ${h(e.by||'?')}${e.undone?' <span class="note">(undone)</span>':''}</b><span>${e.changes.map(c=>c.note?`${h(c.f)} ${h(c.note)}`:`${h(c.f)}: ${h(c.from||'blank')} → ${h(c.to||'blank')}`).join('<br>')}</span>${e.undo&&!e.undone&&!it.retired?`<button type="button" class="link" data-undo="${i}" style="font-size:13px">Undo this change</button>`:''}</div>`).join('')}</details>`}
+ return `<details class="hist" ${hs.length<=3?'open':''}><summary>Edit history (${hs.length})</summary>${!canUndo()||hs.some(({e})=>e.undo)?'':'<p class="note" style="margin:4px 0">Undo appears on edits made with the Edit button from Dec 8, 2026 on.</p>'}${hs.map(({e,i})=>`<div class="he"><b>${h(fmtDT(e.at))} · ${h(e.by||'?')}${e.undone?' <span class="note">(undone)</span>':''}</b><span>${e.changes.map(c=>c.note?`${h(c.f)} ${h(c.note)}`:`${h(c.f)}: ${h(c.from||'blank')} → ${h(c.to||'blank')}`).join('<br>')}</span>${canUndo()&&e.undo&&!e.undone&&!it.retired?`<button type="button" class="link" data-undo="${i}" style="font-size:13px">Undo this change</button>`:''}</div>`).join('')}</details>`}
 /* Admin undo: put back the values an edit replaced. Warns if a later edit touched the same fields. */
 async function undoEdit(id,i){const it=S.items.find(x=>x.id===id);if(!it)return;const H=it.history||[],e=H[i];if(!e||!e.undo||e.undone)return;const keys=Object.keys(e.undo),later=H.slice(i+1).some(x=>x.undo&&Object.keys(x.undo).some(k=>keys.includes(k)));
  const prev={...it,...Object.fromEntries(keys.map(k=>[k,e.undo[k]]))},pv=diffItem(it,prev);
@@ -1792,6 +1792,7 @@ const feat=k=>!!ME&&((ROLES.features||{})[k]||[]).includes(ME);
 /* Edit permissions switch on once anyone is ticked for Edit all or Edit blank; until then everyone can edit (as before). */
 const editLocked=()=>{const F=ROLES.features||{};return!!((F.editall||[]).length||(F.editblank||[]).length)};
 const canEditAll=()=>{if(!editLocked())return true;try{return adminOpen()||feat('editall')}catch(e){return feat('editall')}};const canEditBlank=()=>canEditAll()||feat('editblank');
+const canUndo=()=>{try{return adminOpen()||feat('editall')}catch(e){return feat('editall')}};
 function applyFeatures(){{const a=$('#mvScan'),b2=$('#invScan');if(a)a.hidden=!feat('scanroom');if(b2)b2.hidden=!feat('scantag')}const on=feat('reservations'),tb=$('.tabs [data-tab=res]');if(tb)tb.hidden=!on;const v=$('#v-res');if(!on&&v&&v.classList.contains('on'))showTab('checks');const as=feat('assign');const cm=$('#ckMineW');if(cm)cm.hidden=!as;const fm=$('#fMineW');if(fm)fm.hidden=!as;if(!as){S.ckMine=false;S.mine=false}try{ckFilter()}catch(e){}try{renderInv()}catch(e){}try{renderAudit()}catch(e){}}
 let ROLES={coord:[],features:{},assign:{checks:{},areas:{}}};const isCoord=()=>!!ME&&((ROLES.coord||[]).includes(ME)||adminOpen());
 async function loadTeam(){try{const r=await store().getRoles();ROLES={coord:[],features:{},...(r||{})};ROLES.assign={checks:{},areas:{},...(ROLES.assign||{})}}catch(e){}try{applyFeatures();renderRes()}catch(e){}try{const t=await store().getTeam();TEAM=Array.isArray(t)?t:[]}catch(e){TEAM=[]}showMe();if(S.ready&&!ME&&$('#ov').hidden&&!pendingScan)signIn()}
