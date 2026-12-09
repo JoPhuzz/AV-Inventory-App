@@ -30,10 +30,10 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  $('#addIn').click();await wait(10);T('add inside 2',slots()==='front,back,inside,inside2');
  set('#fKitName','Test Case');set('#fBld','AHSB','change');set('#fRoom','2008');sel('#fCond','Good');
  pic('front');await wait(20);pic('back');await wait(20);
- sub('#itemForm');await wait(100);T('inside required',/inside \(open\) photo/i.test($('#toast').textContent)&&!/inside 2/i.test($('#toast').textContent));
  pic('inside');await wait(20);sub('#itemForm');await wait(1200);const k=inv().find(i=>i.kitName==='Test Case');T('saved with inside',k&&k.photos.inside&&!k.photos.inside2&&k.insideSnap);
+ $('[data-tab=input]').click();await wait(10);sel('#fType','Kit / Road Case');await wait(20);set('#fKitName','No Inside Case');set('#fBld','AHSB','change');set('#fRoom','2008');sel('#fCond','Good');pic('front');await wait(20);pic('back');await wait(20);sub('#itemForm');await wait(1200);T('inside optional',inv().some(i=>i.kitName==='No Inside Case'&&!i.photos.inside));
  // non-kit has no inside slots
  sel('#fType','Speaker');await wait(10);T('no inside on speaker',!/inside/.test(slots()));
  // old kit K1: reminder for missing inside photo
- open('K1');await wait(30);T('missing inside note',/No inside photo yet/.test($('#ovBody').textContent));
+ open('K1');await wait(30);T('no nag for missing inside',!/No inside photo yet/.test($('#ovBody').textContent));
  process.exit(0)})();
