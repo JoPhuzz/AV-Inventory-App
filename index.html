@@ -345,7 +345,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
      <label class="na"><input type="checkbox" id="fNA"> N/A</label></div></div>
    <div class="full"><label class="na" style="display:inline-flex"><input type="checkbox" id="fCU"> CU Asset Tag</label>
     <label class="f" id="cuWrap" hidden style="margin-top:10px">Asset tag number<input class="t" id="fCUTag" autocomplete="off" placeholder="Type the number on the CU tag"></label></div>
-   <div class="full dup" id="dupMsg" hidden><span>Already logged</span><span id="dupWhat" style="font-weight:400"></span><button type="button" class="link" id="dupView">View it</button></div>
+   <div class="full dup" id="dupMsg" hidden><span>Already logged</span><span id="dupWhat" style="font-weight:400"></span><span style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="btn" id="dupFill" hidden>Fill that one in</button><button type="button" class="link" id="dupView">View it</button></span></div>
    <label class="f full">Description <em id="descHint">A short description of the item</em><textarea class="t" id="fDesc" rows="2" placeholder="e.g. Wireless handheld mic, black, with clip"></textarea></label>
    <label class="f full">Condition <em>What shape is it in right now?</em>
     <select class="t" id="fCond" required><option value="">Select a condition…</option></select></label>
@@ -417,7 +417,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261209.1008';
+const APP_VERSION='20261209.1016';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -535,7 +535,7 @@ const resTag=r=>`#${r.no} · ${r.event||'Untitled'}`;
 const resWho=r=>r.tech||r.by||'?';
 const needsAttn=it=>isBad(it.condition)||pullLate(it)||outOfPlace(it)||!!it.countDiff||(()=>{const r=resFor(it.id);return!!(r&&resLate(r))})();
 function nm(it){if(it.type==='Power Distribution'){const b=[it.makeNA?'':it.make,it.modelNA?'':it.model].filter(Boolean).join(' ');return(b?b+' '+(it.subtype||'').toLowerCase():it.subtype||'Power distribution')+(it.outlets?', '+it.outlets+'-outlet':'')}if(it.type==='Adapter'&&it.subtype){const hub=/ hub|T-adapter|Y-splitter/.test(it.subtype),base=it.subtype+(hub?'':' adapter');return[it.makeNA?'':it.make,base].filter(Boolean).join(' ')+(it.model&&!it.modelNA?' ('+it.model+')':'')}const n0=nm0(it);return it.type==='Cable'&&it.ext?(/ cable$/.test(n0)?n0.replace(/ cable$/,' extension'):n0+' extension'):n0}
-function nm0(it){if(it.type===KIT)return it.kitName||'Unnamed kit';if(it.make&&!it.model)return it.make+' '+(it.type==='Cable'?(it.length?lenStr(it)+' ':'')+(it.subtype||'')+' cable':it.subtype||it.type);return[it.make,it.model].filter(Boolean).join(' ')||(it.subtype?(it.type==='Cable'?(it.length?lenStr(it)+' ':'')+it.subtype+' cable':it.subtype):'Unnamed item')}
+function nm0(it){if(it.type===KIT)return it.kitName||'Unnamed kit';if(it.make&&!it.model)return it.make+' '+(it.type==='Cable'?(it.length?lenStr(it)+' ':'')+(it.subtype||'')+' cable':it.subtype||it.type);return[it.make,it.model].filter(Boolean).join(' ')||(it.subtype?(it.type==='Cable'?(it.length?lenStr(it)+' ':'')+it.subtype+' cable':it.subtype):(String(it.description||'').trim().slice(0,40)||it.type||'Unnamed item'))}
 const lenStr=it=>it.length?it.length+' '+(it.lengthUnit||'ft'):'';
 const BLDS=['AHSB','ED2N','NAC','Fitzsimons'];
 const SLOTS=[['front','Front'],['back','Back'],['itemtag','Item tag + serial #'],['serialpic','Serial #'],['tag','CU asset tag'],['inside','Inside (open)'],['inside2','Inside 2'],['inside3','Inside 3'],['inside4','Inside 4'],['inside5','Inside 5']];
@@ -1168,7 +1168,9 @@ function countChoice(d,r){const q=+d.qty||1,n=+r.qty||1;
  const go=async(v,why)=>{if(!ME){signIn();return}if(v===q){if(await saveRecs([upd(d,{seen:{at:Date.now(),by:ME,b:d.building,r:d.room}},[])],'Confirm count '+nm(d))){closeOv();resetForm();toast(`Count confirmed: ${q}.`)}return}
   if(await saveRecs([upd(d,{qty:v,...(isCounted(d)?{}:{serialNA:true,noAvTag:true,noAvTagReason:d.noAvTagReason||'Interchangeable'}),seen:{at:Date.now(),by:ME,b:d.building,r:d.room}},[{f:'Quantity',from:String(q),to:String(v),note:why}])],'Count '+nm(d))){closeOv();resetForm();toast(`Now ${v} × ${nm(d)} in this room.`)}};
  if($('#dcSet',c))$('#dcSet',c).onclick=()=>go(n,'Recounted by '+ME+' while logging');$('#dcAdd',c).onclick=()=>go(q+n,n+' more logged by '+ME)}
-function showDup(d,r){$('#dupMsg').hidden=!d;if(!d)return;$('#dupWhat').textContent=r&&r.avTag&&d.avTag===r.avTag?`— AV ${d.avTag} is already on ${nm(d)}`:(isCounted(d)||(r&&isCounted(r)))&&r&&cntLike(r)&&cntLike(d)?`— ${d.qty||1} of these ${isCounted(d)?'are counted':(d.qty||1)>1?'are logged':'is logged'} in ${d.room||'this room'}. Tap Save to add to the count`:`— ${nm(d)}, ${[d.building,d.room].filter(Boolean).join(' ')}`+(r&&noSer(d)&&noSer(r)&&!isCounted(r)&&!(r.avTag&&d.avTag===r.avTag)?'. Tap Save to choose: same one, count them, or a separate item':'');$('#dupView').onclick=()=>openItem(d.id)}
+function showDup(d,r){$('#dupMsg').hidden=!d;$('#dupFill').hidden=true;if(!d)return;
+ if(d.needsDetails&&!S.editing&&!(r&&r.avTag&&d.avTag===r.avTag)){const sib=S.items.filter(i=>!i.retired&&i.needsDetails&&i.type===d.type&&norm(i.building)===norm(d.building)&&norm(i.room)===norm(d.room));$('#dupWhat').textContent=`— ${sib.length>1?sib.length+' '+d.type.toLowerCase()+'s are':nm(d)+' is'} already on the list in ${[d.building,d.room].filter(Boolean).join(' ')}, waiting for details${sib.length>1?' ('+sib.map(nm).join(', ')+')':''}. Fill ${sib.length>1?'those':'it'} in instead of logging a new one.`;
+  const fb=$('#dupFill');fb.hidden=!canEditBlank();fb.textContent=sib.length>1?'Fill in '+nm(d):'Fill that one in';fb.onclick=()=>{if(!ME){signIn();return}const keep={photos:{...S.photos},av:$('#fAV').value};startEdit(d);if(!canEditAll())blankLock();toast(sib.length>1?'Editing '+nm(d)+'. Do the others the same way.':'Editing the item that was already listed')};$('#dupView').onclick=()=>openItem(d.id);return}$('#dupWhat').textContent=r&&r.avTag&&d.avTag===r.avTag?`— AV ${d.avTag} is already on ${nm(d)}`:(isCounted(d)||(r&&isCounted(r)))&&r&&cntLike(r)&&cntLike(d)?`— ${d.qty||1} of these ${isCounted(d)?'are counted':(d.qty||1)>1?'are logged':'is logged'} in ${d.room||'this room'}. Tap Save to add to the count`:`— ${nm(d)}, ${[d.building,d.room].filter(Boolean).join(' ')}`+(r&&noSer(d)&&noSer(r)&&!isCounted(r)&&!(r.avTag&&d.avTag===r.avTag)?'. Tap Save to choose: same one, count them, or a separate item':'');$('#dupView').onclick=()=>openItem(d.id)}
 const sameUnit=(a,b)=>!!a.serial&&!!b.serial&&['serial','type','make','model'].every(k=>norm(a[k])===norm(b[k]));
 function findDup(r,ignore){return S.items.find(it=>it.id!==ignore&&(
  (r.assetTag&&it.assetTag&&norm(it.assetTag)===norm(r.assetTag))||

@@ -232,6 +232,8 @@ When a tech logs gear with no serial number in a room that already has the same 
   - **No, log it as a separate item.** For gear that will get its own tags.
 - **Counted gear, e.g. lavs:** "Already counted here" offers **There are N here now** (set the count) or **I'm adding N more** (add to the count), with a history note either way.
 
+**Items already on the list without details** (e.g. created from the weekly checks): the flag says so and shows **Fill that one in**, which opens that item for editing instead of making a second one. Items with no make or model are named by their description (e.g. *Wooden Lectern 1*).
+
 Gear with serial numbers is still matched by serial, and duplicate AV tags are still blocked.
 
 ## Untagged gear (lavs, cables, clips)
