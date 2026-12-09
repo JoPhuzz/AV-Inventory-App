@@ -29,10 +29,10 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  set('#fModel','K10');set('#fSerial','Q99');$('#fAV').disabled||set('#fAV','000555');sub('#itemForm');await wait(800);
  T('filled saved',g('P1').model==='K10'&&g('P1').make==='QSC');
  const ed=g('P1').history.find(e=>e.undo);T('undo snapshot',ed&&'model' in ed.undo&&!ed.undo.model);if(!ed)console.log(JSON.stringify(g('P1').history));
- open('P1');await wait(30);T('no undo for edit-blank',!$('[data-undo]'));T('no weekly link for edit-blank',!$('#wkEdit'));
+ open('P1');await wait(30);T('no undo for edit-blank',!$('[data-undo]'));T('tech: no retire',!$('#itRet'));T('tech: no admin link',$('#adminBtn').hidden);T('tech: no change tag',(()=>{const t=$('#xTag');return!t||/Link/.test(t.textContent)})());T('no weekly link for edit-blank',!$('#wkEdit'));
  // admin undo
  $('#adminBtn').click();await wait(50);set('#agPw','password1');sub('#agF');await wait(900);$('#ovClose')&&$('#ovClose').click();
- open('P1');await wait(30);T('edit label admin',$('#itEdit').textContent==='Edit');T('weekly link for admin',!!$('#wkEdit'));const u=$('[data-undo]');T('undo button',!!u);u.click();await wait(100);T('confirm screen',$('#ovTitle').textContent==='Undo this change?');$('#unGo').click();await wait(900);
+ open('P1');await wait(30);T('edit label admin',$('#itEdit').textContent==='Edit');T('weekly link for admin',!!$('#wkEdit'));T('admin: retire',!!$('#itRet'));const u=$('[data-undo]');T('undo button',!!u);u.click();await wait(100);T('confirm screen',$('#ovTitle').textContent==='Undo this change?');$('#unGo').click();await wait(900);
  T('undone',g('P1').model===''&&g('P1').history.some(e=>e.undone)&&g('P1').history.slice(-1)[0].changes[0].f==='Undo');
  // count change via the quick field, then undo (JM-style editall via admin open)
  const C=files['data/inventory.json'];C.push({id:'Q1',type:'Adapter',subtype:'BNC T-adapter: F to 2× M',serialNA:true,noAvTag:true,noAvTagReason:'Too small',qty:1,building:'AHSB',room:'2008',condition:'Good',photos:ph,createdAt:1});

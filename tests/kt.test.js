@@ -35,7 +35,8 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  open('m1');$('#xRet').click();await wait(300);T('returned',!item('m1').pulled&&JSON.stringify(item('m1').history).includes('Returned to Anchor Kit 1'));
  open('m1');$('#xTag').click();await wait(50);set('#tsN','12');sub('#tsF');await wait(300);T('linked tag',item('m1').avTag==='000012');
  open('m2');$('#xTag').click();await wait(50);set('#tsN','AV 000012');sub('#tsF');await wait(100);T('tag in use blocked',$('#ovTitle').textContent==='Tag already in use');
- $('#tuMv').click();await wait(50);set('#agPw','password1');sub('#agF');await wait(800);T('tag moved by admin',item('m2').avTag==='000012'&&item('m1').avTag==='');
+ T('tech: no move button',!$('#tuMv')&&/ask an admin/.test($('#ovBody').textContent));$('#tuNo').click();await wait(20);$('#adminBtn').click();await wait(50);set('#agPw','password1');sub('#agF');await wait(900);$('#ovClose')&&$('#ovClose').click();
+ open('m2');await wait(30);$('#xTag').click();await wait(30);set('#tsN','AV 000012');sub('#tsF');await wait(200);$('#tuMv').click();await wait(800);T('tag moved by admin',item('m2').avTag==='000012'&&item('m1').avTag==='');
  $('#invScan').click();await wait(50);set('#tsN','12');sub('#tsF');await wait(50);T('scan opens item',$('#ovTitle').textContent==='Shure ULXD2');
  $('#invScan').click();await wait(50);set('#tsN','77');sub('#tsF');await wait(50);T('unknown tag offer',$('#ovTitle').textContent==='AV 000077');$('#unNew').click();T('form prefilled',$('#fAV').value==='000077');
  // cable dup
