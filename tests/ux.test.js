@@ -29,4 +29,5 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  $('#tyQ').value='camera remote';$('#tyQ').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(50);T('camera remote',$$('#tyR [data-ty]')[0].dataset.su==='Camera Remote');
  $('#tyQ').value='dvd remote';$('#tyQ').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(50);T('dvd remote',$$('#tyR [data-ty]')[0].dataset.su==='DVD/Video Player Remote');
  for(const [q,su] of [['dante','Dante / Network Audio Interface'],['focusrite','USB Audio Interface']]){$('#tyQ').value=q;$('#tyQ').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(50);T(q,$$('#tyR [data-ty]')[0].dataset.su===su)}
+ for(const q of ['anchor','portable pa','liberty']){$('#tyQ').value=q;$('#tyQ').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(50);T(q,$$('#tyR [data-ty]')[0].dataset.ty==='Portable Audio System')}
  process.exit(0)})();
