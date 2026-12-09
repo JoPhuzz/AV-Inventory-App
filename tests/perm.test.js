@@ -34,4 +34,9 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  $('#adminBtn').click();await wait(50);set('#agPw','password1');sub('#agF');await wait(900);$('#ovClose')&&$('#ovClose').click();
  open('P1');await wait(30);T('edit label admin',$('#itEdit').textContent==='Edit');const u=$('[data-undo]');T('undo button',!!u);u.click();await wait(100);T('confirm screen',$('#ovTitle').textContent==='Undo this change?');$('#unGo').click();await wait(900);
  T('undone',g('P1').model===''&&g('P1').history.some(e=>e.undone)&&g('P1').history.slice(-1)[0].changes[0].f==='Undo');
+ // count change via the quick field, then undo (JM-style editall via admin open)
+ const C=files['data/inventory.json'];C.push({id:'Q1',type:'Adapter',subtype:'BNC T-adapter: F to 2× M',serialNA:true,noAvTag:true,noAvTagReason:'Too small',qty:1,building:'AHSB',room:'2008',condition:'Good',photos:ph,createdAt:1});
+ $('#refreshBtn')&&$('#refreshBtn').click();await wait(900);open('Q1');await wait(40);const q=$('#xQ');if(q){set('#xQ','2');sub('#xQF');await wait(800)}
+ T('count changed',g('Q1').qty===2&&g('Q1').history.slice(-1)[0].undo&&g('Q1').history.slice(-1)[0].undo.qty===1);
+ open('Q1');await wait(40);const u2=$('[data-undo]');T('undo offered on count',!!u2);if(u2){u2.click();await wait(100);$('#unGo').click();await wait(900)}T('count undone',g('Q1').qty===1);
  process.exit(0)})();
