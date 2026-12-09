@@ -35,4 +35,5 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  set('#ckQ','zzzz');T('none msg',!$('#ckNone').hidden&&$$('#checks section.cat').every(x=>x.hidden));
  set('#ckQ','');$$('[data-cg=loc]')[0].click();$('[data-cq="not home"]').click();T('by location works',JSON.stringify(vis())==='["lect-ahsb-1203"]');
  set('#ckQ','');$('[data-cq="broken"]').click();T('all off when filtered',!$('[data-cq=""]').classList.contains('on'));$('[data-cq=""]').click();T('all items resets',vis().length===all&&$('#ckQ').value===''&&$('[data-cq=""]').classList.contains('on'));
+ {const r=$('.ck-row[data-id="pav-1"] .last');T('last week shows not checked',r&&/Not checked this week/.test(r.textContent)&&/Last seen/.test(r.textContent));const r2=$('.ck-row[data-id="lect-ahsb-seal"] .last');T('this week shows checked',r2&&/Checked this week/.test(r2.textContent))}
  process.exit(0)})();

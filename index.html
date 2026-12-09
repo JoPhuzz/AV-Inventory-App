@@ -153,7 +153,7 @@ button.shot{font:inherit;font-weight:600;color:inherit;padding:0;width:100%}butt
 .nm{font-weight:600;font-size:16px}
 .rthumb{float:left;width:64px;height:64px;margin:2px 12px 4px 0;border-radius:8px;border:1px solid var(--line);overflow:hidden;padding:0;background:var(--soft);font-size:11px;color:var(--mute);cursor:zoom-in}.rthumb{position:relative}.rthumb img{width:100%;height:100%;object-fit:cover;display:block}.rthumb .cnt{position:absolute;right:3px;bottom:3px;background:var(--hdr);color:#fff;font-size:10px;font-weight:700;border-radius:4px;padding:0 4px;line-height:16px}
 .sub,.hm,.last{font-size:13px;color:var(--mute)}
-.last{margin-top:2px}.last.out{color:var(--red)}
+.last{margin-top:2px}.last.out{color:var(--red)}.last.old b{color:var(--amber,#e0a43a);font-weight:600}
 .hb{display:flex;gap:6px}
 .hb button,.reasons button{min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:var(--card);font-weight:600;font-size:14px;padding:0 12px;white-space:nowrap}
 .hb button:disabled{opacity:.3;cursor:not-allowed;border-style:dashed}
@@ -417,7 +417,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261209.1119';
+const APP_VERSION='20261209.1121';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1373,8 +1373,10 @@ function fillPB(row){const id=row.dataset.id,c=cs[id],p=S.status[id]&&S.status[i
  el.innerHTML=c.fixed?`<div class="pbx ok"><b>Marked fixed.</b> It's cleared when you press Checks complete.<button type="button" class="link" data-act="pUnfix">Undo</button></div>`
   :`<div class="pbx"><b>${h(condL(p.cond))}:</b> ${h(p.issue)}<button type="button" class="btn ghost" data-act="pFixed">Mark fixed</button><small>Reported ${h(fmtDT(p.at))} by ${h(p.by)}</small></div>`}
 function setLast(row){fillPB(row);const a=CHECKS.find(x=>x.id===row.dataset.id),s=S.status[a.id],el=$('.last',row);
- if(!s){el.textContent='Not logged yet';el.className='last';return}
- el.textContent=`Last logged ${fmtDT(s.at)} by ${s.initials}: ${describe(s,a)}`;el.className='last'+(s.state==='out'?' out':'')}
+ if(!s){el.innerHTML='<b>Not checked this week.</b> Never logged yet';el.className='last old';return}
+ /* Before this week's check, show it as not checked yet; last week's answer is only a hint. */
+ if((s.loggedAt||s.at)<weekStart()){el.innerHTML=`<b>Not checked this week.</b> Last seen ${h(fmtDT(s.at))} by ${h(s.initials)}: ${h(describe(s,a))}`;el.className='last old';return}
+ el.textContent=`Checked this week, ${fmtDT(s.at)} by ${s.initials}: ${describe(s,a)}`;el.className='last'+(s.state==='out'?' out':'')}
 const bldOf=a=>/Fitzsimons/.test(a.home)?'Fitzsimons':a.sub||a.home.split(',')[0].trim();
 const roomOf=a=>/Laptop locker/.test(a.home)?'Laptop lockers':a.home.split(',').slice(1).join(',').trim()||a.home;
 S.ckGroup=ls.get('avinv.ckGroup','type');
