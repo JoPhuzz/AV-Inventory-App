@@ -27,5 +27,6 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  $('[data-tab=inventory]').click();await wait(20);T('named by description',/Wooden Lectern 1/.test($('.item[data-id=L1]').textContent));
  $('[data-tab=input]').click();await wait(10);set('#fType','Lectern','change');await wait(10);['fMakeNA','fModelNA','fNA'].forEach(i=>{if(!$('#'+i).checked)$('#'+i).click()});set('#fBld','AHSB','change');set('#fRoom','2008');await wait(400);
  T('flag says fill in',!$('#dupMsg').hidden&&/2 lecterns are already on the list/.test($('#dupWhat').textContent)&&!$('#dupFill').hidden);
- $('#dupFill').click();await wait(150);T('opens existing for edit',$('#fDesc').value==='Wooden Lectern 1');
+ $('#dupFill').click();await wait(150);T('opens existing for edit',$('#fDesc').value==='Wooden Lectern 1');set('#fDesc','Wooden Lectern 1 ');$('#fDesc').dispatchEvent(new w.Event('input',{bubbles:true}));await wait(400);T('no flag while editing its twin',$('#dupMsg').hidden);
+ set('#fAV','000901');set('#fCond','Good','change');['fMakeNA','fModelNA','fNA'].forEach(i=>{if(!$('#'+i).checked)$('#'+i).click()});for(const k of $$('#shots input[data-slot]').map(i=>i.dataset.slot)){pic(k);await wait(30)}sub('#itemForm');await wait(900);T('saves',files['data/inventory.json'].find(i=>i.id==='L1').avTag==='000901');
  process.exit(0)})();

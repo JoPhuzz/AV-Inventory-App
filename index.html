@@ -417,7 +417,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261209.1016';
+const APP_VERSION='20261209.1028';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1168,7 +1168,9 @@ function countChoice(d,r){const q=+d.qty||1,n=+r.qty||1;
  const go=async(v,why)=>{if(!ME){signIn();return}if(v===q){if(await saveRecs([upd(d,{seen:{at:Date.now(),by:ME,b:d.building,r:d.room}},[])],'Confirm count '+nm(d))){closeOv();resetForm();toast(`Count confirmed: ${q}.`)}return}
   if(await saveRecs([upd(d,{qty:v,...(isCounted(d)?{}:{serialNA:true,noAvTag:true,noAvTagReason:d.noAvTagReason||'Interchangeable'}),seen:{at:Date.now(),by:ME,b:d.building,r:d.room}},[{f:'Quantity',from:String(q),to:String(v),note:why}])],'Count '+nm(d))){closeOv();resetForm();toast(`Now ${v} × ${nm(d)} in this room.`)}};
  if($('#dcSet',c))$('#dcSet',c).onclick=()=>go(n,'Recounted by '+ME+' while logging');$('#dcAdd',c).onclick=()=>go(q+n,n+' more logged by '+ME)}
-function showDup(d,r){$('#dupMsg').hidden=!d;$('#dupFill').hidden=true;if(!d)return;
+/* A real clash: same AV tag, same serial, or same CU tag. While editing, only these count; a look-alike in the same room is just its twin. */
+const realClash=(d,r)=>!!(d&&r&&((r.avTag&&d.avTag===r.avTag)||(r.serial&&!r.serialNA&&sameUnit(d,r))||(r.assetTag&&d.assetTag&&norm(d.assetTag)===norm(r.assetTag))));
+function showDup(d,r){if(S.editing&&d&&!realClash(d,r))d=null;$('#dupMsg').hidden=!d;$('#dupFill').hidden=true;if(!d)return;
  if(d.needsDetails&&!S.editing&&!(r&&r.avTag&&d.avTag===r.avTag)){const sib=S.items.filter(i=>!i.retired&&i.needsDetails&&i.type===d.type&&norm(i.building)===norm(d.building)&&norm(i.room)===norm(d.room));$('#dupWhat').textContent=`— ${sib.length>1?sib.length+' '+d.type.toLowerCase()+'s are':nm(d)+' is'} already on the list in ${[d.building,d.room].filter(Boolean).join(' ')}, waiting for details${sib.length>1?' ('+sib.map(nm).join(', ')+')':''}. Fill ${sib.length>1?'those':'it'} in instead of logging a new one.`;
   const fb=$('#dupFill');fb.hidden=!canEditBlank();fb.textContent=sib.length>1?'Fill in '+nm(d):'Fill that one in';fb.onclick=()=>{if(!ME){signIn();return}const keep={photos:{...S.photos},av:$('#fAV').value};startEdit(d);if(!canEditAll())blankLock();toast(sib.length>1?'Editing '+nm(d)+'. Do the others the same way.':'Editing the item that was already listed')};$('#dupView').onclick=()=>openItem(d.id);return}$('#dupWhat').textContent=r&&r.avTag&&d.avTag===r.avTag?`— AV ${d.avTag} is already on ${nm(d)}`:(isCounted(d)||(r&&isCounted(r)))&&r&&cntLike(r)&&cntLike(d)?`— ${d.qty||1} of these ${isCounted(d)?'are counted':(d.qty||1)>1?'are logged':'is logged'} in ${d.room||'this room'}. Tap Save to add to the count`:`— ${nm(d)}, ${[d.building,d.room].filter(Boolean).join(' ')}`+(r&&noSer(d)&&noSer(r)&&!isCounted(r)&&!(r.avTag&&d.avTag===r.avTag)?'. Tap Save to choose: same one, count them, or a separate item':'');$('#dupView').onclick=()=>openItem(d.id)}
 const sameUnit=(a,b)=>!!a.serial&&!!b.serial&&['serial','type','make','model'].every(k=>norm(a[k])===norm(b[k]));
@@ -1292,7 +1294,7 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
  const d=dupFor(r);
  if(d&&!S.editing&&!(r.avTag&&d.avTag===r.avTag)&&(isCounted(d)||isCounted(r))&&cntLike(d)&&cntLike(r)){countChoice(d,r);return}
  if(d&&!S.editing&&!S.dupOk&&noSer(r)&&noSer(d)&&!isCounted(r)&&!(r.avTag&&d.avTag===r.avTag)&&!(r.assetTag&&norm(d.assetTag)===norm(r.assetTag))){sameChoice(d,r);return}
- if(d&&!(noSer(d)&&noSer(r)&&S.dupOk&&!isCounted(r))){showDup(d,r);toast(d.avTag&&d.avTag===r.avTag?'That AV tag is already on another item':'Already logged');return}
+ if(d&&!(S.editing&&!realClash(d,r))&&!(noSer(d)&&noSer(r)&&S.dupOk&&!isCounted(r))){showDup(d,r);toast(d.avTag&&d.avTag===r.avTag?'That AV tag is already on another item':'Already logged');return}
  const pv0=S.editing&&S.items.find(x=>x.id===S.editing);if(pv0&&pv0.avTag&&pv0.avTag!==r.avTag&&!adminOpen()){(isAdm()?(t,f)=>f():adminGate)('Changing a linked AV tag needs admin',()=>{closeOv();const f=$('#itemForm');f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))});return}
  const btn=$('#saveBtn');btn.disabled=true;const prev=S.editing?S.items.find(x=>x.id===S.editing):null,id=S.editing||uid(),now=Date.now();
  try{const act=activeSlots().map(x=>x[0]),photos={},todo=activeSlots().filter(([k])=>S.photos[k]);act.forEach(k=>{if(S.keep[k])photos[k]=S.keep[k]});let n=0;
