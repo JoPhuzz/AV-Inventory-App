@@ -417,7 +417,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261208.1737';
+const APP_VERSION='20261208.2125';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -949,7 +949,7 @@ function openItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
   if(p.path){if(G.cfg)ghImg(p.path,el);else el.textContent='Enter the access token to view'}
   else{const u=p.url||'/_blob/'+p.id;if(/^https:\/\//.test(u)||u.startsWith('/_blob/')){el.innerHTML='';const i=new Image();i.alt='';i.src=u;i.onerror=()=>el.textContent='Preview unavailable';el.append(i)}}});
  bindExtra(it,b);
- {const wb=$('#wkEdit',b);if(wb)wb.onclick=()=>adminGate('Weekly checks',()=>editWeekly(id))}
+ {const wb=$('#wkEdit',b);if(wb)wb.onclick=()=>{if(canUndo())editWeekly(id)}}
  {const hz=b.querySelector('.hist');if(hz)hz.addEventListener('click',ev=>{const u=ev.target.closest('[data-undo]');if(u&&canUndo())undoEdit(id,+u.dataset.undo)})}
  b.querySelector('.pics').addEventListener('click',e=>{const t=e.target.closest('[data-view],.im[data-slot]');if(!t)return;const k=t.dataset.view||t.dataset.slot;if(it.photos&&it.photos[k])openPhoto(it,k)});
  async function gate(what,then){if(adminOpen()||(what!=='delete'&&feat('editall'))){then();return}
@@ -1295,7 +1295,7 @@ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
   const svr=await store().saveItem(rec);
   if(rec.type===KIT&&prev){const mem=S.items.filter(m=>m.kitId===rec.id&&(norm(m.building)!==norm(rec.building)||norm(m.room)!==norm(rec.room)));if(mem.length)await store().saveItems(mem.map(m=>upd(m,{building:rec.building,room:rec.room},[{f:'Location',note:'moved with '+(rec.kitName||'the kit')+': '+locL(rec)}])),'Move kit contents with '+rec.kitName)}
   toast(svr&&svr.queued?'Saved on this phone · will upload when you have signal':prev?'Changes saved':rec.type===KIT?'Kit saved. Now add what\'s inside':'Item logged');resetForm();fillBlds();if(rec.type===KIT&&!prev){if(!S.items.some(x=>x.id===rec.id))S.items.push(rec);openItem(rec.id)}
-  if(prev&&prev.weekly&&prev.weekly.id&&!(svr&&svr.queued)&&['make','model','description','subtype','length'].some(k=>norm(prev[k])!==norm(rec[k])))setTimeout(()=>wkRenameAsk(rec.id),50)}
+  if(prev&&prev.weekly&&prev.weekly.id&&!(svr&&svr.queued)&&canUndo()&&['make','model','description','subtype','length'].some(k=>norm(prev[k])!==norm(rec[k])))setTimeout(()=>wkRenameAsk(rec.id),50)}
  catch(err){toast(errMsg(err))}finally{btn.disabled=false;btn.textContent=S.editing?'Save changes':'Save item'}});
 
 /* After editing an item that's on the weekly checks: offer to rename its check so the two don't drift apart. */
@@ -1861,7 +1861,7 @@ function upd(it,patch,changes){const now=Date.now();let un=null;if(changes&&chan
 function wkHTML(it){if(it.retired&&!it.weekly)return'';const w=it.weekly;let o='<div class="kitbox" style="margin-top:14px"><b style="display:block;margin-bottom:4px">Weekly checks</b>';
  if(w&&w.id){const a=wkFromItem(it),st=S.status[w.id];o+=`<p style="margin:0 0 4px">On the weekly checks as <b>${h(a.name)}</b> (${h(a.cat)}).</p><p class="note" style="margin:0 0 4px">Home: ${h(a.home)}</p><p class="note" style="margin:0">${st?'Last check: '+h(describe(st,a))+' · '+h(fmtDT(st.loggedAt||st.at))+' by '+h(st.initials||'?'):'Not checked yet.'}</p>`}
  else o+='<p class="note" style="margin:0">Not on the weekly checks.</p>';
- return o+(it.retired?'':`<button type="button" class="link" id="wkEdit" style="margin-top:6px">${w&&w.id?'Change weekly check (admin)':'Put on the weekly checks (admin)'}</button>`)+'</div>'}
+ return o+(it.retired||!canUndo()?'':`<button type="button" class="link" id="wkEdit" style="margin-top:6px">${w&&w.id?'Change weekly check':'Put on the weekly checks'}</button>`)+'</div>'}
 function editWeekly(id){const it=S.items.find(x=>x.id===id);if(!it)return;const w=it.weekly||{},on=!!w.id,cats=[...new Set([...CATS,...S.items.filter(i=>i.weekly&&i.weekly.cat).map(i=>i.weekly.cat)])],defHome=[okBld(it.building)||it.building,rmL(it.building,it.room)].filter(Boolean).join(', ');
  const c=openOv('Weekly check',`<form id="wkF"><label class="ckl" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="wkOn" ${on?'checked':''} style="width:22px;height:22px"> <b>On the weekly checks</b></label>
   <div id="wkFields"><div class="grid">

@@ -2,7 +2,7 @@ const {JSDOM}=require('jsdom');const fs=require('fs');const wc=require('crypto')
 const html=fs.readFileSync(require('path').join(__dirname,'..','index.html'),'utf8').replace(/<script src[^>]*><\/script>/g,'');
 const salt=nc.randomBytes(16).toString('base64');const hash=nc.pbkdf2Sync('password1',Buffer.from(salt,'base64'),1000,32,'sha256').toString('base64');
 const ph={front:{path:'p'},back:{path:'p'},itemtag:{path:'p'}};
-const files={'data/rooms.json':[{id:'r1',bld:'AHSB',num:'2008',type:'storage',name:''},{id:'r2',bld:'AHSB',num:'2201',type:'class',name:''}],'data/buildings.json':[{name:'AHSB',num:'P12'}],'data/check-status.json':{'conf-1':{assetId:'conf-1',state:'home',initials:'JM',at:1796400000000,loggedAt:1796400000000,method:'manual'}},'data/weekly-checks.json':[],'data/team.json':['JM','SG'],'data/admin.json':{salt,iter:1000,hash},'data/inventory.json':[
+const files={'data/roles.json':{features:{editall:['SG']}},'data/rooms.json':[{id:'r1',bld:'AHSB',num:'2008',type:'storage',name:''},{id:'r2',bld:'AHSB',num:'2201',type:'class',name:''}],'data/buildings.json':[{name:'AHSB',num:'P12'}],'data/check-status.json':{'conf-1':{assetId:'conf-1',state:'home',initials:'JM',at:1796400000000,loggedAt:1796400000000,method:'manual'}},'data/weekly-checks.json':[],'data/team.json':['JM','SG'],'data/admin.json':{salt,iter:1000,hash},'data/inventory.json':[
  {id:'L1',type:'Computer',building:'Fitz',room:'',description:'Laptop 1',condition:'Good',photos:{},createdAt:1,needsDetails:true,weekly:{id:'laptop-1',cat:'Laptops',name:'Laptop 1',home:'Laptop locker 1, Fitzsimons Building',homeLabel:'Home',order:1}},{id:'T1',type:'T.V.',building:'AHSB',room:'2008',condition:'Good',photos:{},createdAt:1,weekly:{id:'conf-1',cat:'Confidence Monitors',name:'55" Confidence Monitor 1',home:'AHSB, AV Storage Room #2008',homeLabel:'Home',order:2}},{id:'K1',type:'Kit / Road Case',kitName:'Anchor Kit 1',building:'AHSB',room:'2008',condition:'Good',photos:ph,createdAt:1},
  {id:'m1',type:'Microphone',make:'Shure',model:'SM58',serial:'X1',building:'AHSB',room:'2201',condition:'Good',photos:ph,createdAt:1},
  {id:'m2',type:'Microphone',make:'Shure',model:'ULXD2',serial:'X2',building:'AHSB',room:'2008',kitId:'K1',pulled:{at:Date.now()-9*864e5,by:'JM',reason:'Lent to 2201'},condition:'Good',photos:ph,createdAt:1},
@@ -34,7 +34,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  T('fed into item',/repair|Out of service/i.test(t1.condition)&&t1.issue==='No picture'&&/Weekly check by SG/.test(t1.history.at(-1).changes[0].note));
  T('logged',files['data/weekly-checks.json'].length===1);
  // admin puts m1 on weekly checks
- open('m1');await wait(20);T('not on note',/Not on the weekly checks/.test($('#ovBody').textContent));$('#wkEdit').click();await wait(50);set('#agPw','password1');sub('#agF');await wait(900);
+ open('m1');await wait(20);T('not on note',/Not on the weekly checks/.test($('#ovBody').textContent));$('#wkEdit').click();await wait(50);
  T('edit screen',$('#ovTitle').textContent==='Weekly check');$('#wkOn').checked=true;$('#wkOn').dispatchEvent(new w.Event('change'));set('#wkC','__new','change');set('#wkCN','Mics');set('#wkN','Podium Mic');sub('#wkF');await wait(500);
  const m1=files['data/inventory.json'].find(i=>i.id==='m1');T('saved weekly',m1.weekly&&m1.weekly.id==='wk-m1'&&m1.weekly.cat==='Mics'&&m1.weekly.home==='AHSB, Classroom P12-2201');
  T('back on item',/On the weekly checks as Podium Mic/.test($('#ovBody').textContent));d.querySelector('#ov').hidden=true;

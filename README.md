@@ -207,7 +207,7 @@ Admin → Team and access → **Test features** has two editing permissions:
 - **Edit all:** edit any field on any item, like an admin, and retire / bring back items.
 - **Edit blank / incomplete:** the item's button reads **Fill in details**. Anything already filled in is locked (🔒), including saved photos; blank fields, missing photos and condition stay editable. *Unlock all (admin)* on the form opens everything with the admin password.
 
-These only switch on once at least one person is ticked for either. After that, anyone not ticked sees **Edit (admin)**, which asks for the admin password. Logging new items, Move, Count and Tag them aren't affected. Deleting is always admin-only.
+These only switch on once at least one person is ticked for either. After that, anyone not ticked sees **Edit (admin)**, which asks for the admin password. Logging new items, Move, Count and Tag them aren't affected. Deleting is always admin-only. **Put on the weekly checks / Change weekly check** on an item page (and the *Also rename its weekly check?* prompt) only show for people ticked for **Edit all**, or an admin while unlocked.
 
 **Undo:** for people ticked for **Edit all** (and admins while unlocked), each edit in an item's history has **Undo this change**. It shows what will be put back, warns if a later edit touched the same fields, and records the undo in the history. Works for any change to a single item (edits, count changes, condition, sorting) made from the evening of Dec 8, 2026 on. Changes that touch several items at once (Move some, merges, Tag them) can't be undone this way.
 
