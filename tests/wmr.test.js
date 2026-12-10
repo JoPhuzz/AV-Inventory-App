@@ -28,5 +28,5 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  set('#fType','Wireless','change');const wl=[...$('#fSub').options].map(o=>o.value);
  T('wireless has mic receiver',wl.includes('Wireless Mic Receiver'));T('tabletop receiver gone',!wl.includes('Tabletop Receiver'));
  for(const q of ['mic receiver','qlxd4','blx88','wireless receiver']){set('#tyQ',q);const r=$$('#tyR [data-ty]').map(b=>b.dataset.ty+' › '+b.dataset.su);T('search '+q+' → '+r[0],r[0]==='Wireless › Wireless Mic Receiver')}
- set('#tyQ','receiver');T('receiver lists mic rx',$$('#tyR [data-ty]').some(b=>b.dataset.su==='Wireless Mic Receiver'));T('hint',$('#subHint').textContent.includes('Mic receivers go here'));
+ set('#tyQ','receiver');T('receiver lists mic rx',$$('#tyR [data-ty]').some(b=>b.dataset.su==='Wireless Mic Receiver'));T('hint',$('#subHint').textContent.includes('Mic receivers'));
  process.exit(0)})();

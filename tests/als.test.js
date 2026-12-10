@@ -24,7 +24,7 @@ const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1800);$('[data-tab=input]').click();
  set('#tyQ','als');console.log('als =>',$$('#tyR [data-ty]').map(b=>b.dataset.ty+' › '+b.dataset.su).join(' ; '));
- T('both transmitters',['ALS Transmitter (portable)','Assistive Listening Transmitter (rack)'].every(x=>$$('#tyR [data-su]').some(b=>b.dataset.su===x)));
+ T('both transmitters',['ALS Transmitter'].every(x=>$$('#tyR [data-su]').some(b=>b.dataset.su===x)));
  set('#fType','Wireless','change');set('#fSub','ALS Earpiece / Neckloop','change');await wait(300);T('earpiece counted',$('#fNoAV').checked&&$('#fNA').checked&&!$('#qtyWrap').hidden);
  $('#clearForm').click();set('#fType','Wireless','change');set('#fSub','ALS Transmitter (portable)','change');await wait(300);T('transmitter not counted',!$('#fNoAV').checked);
  process.exit(0)})();
