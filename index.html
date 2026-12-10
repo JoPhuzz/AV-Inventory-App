@@ -280,6 +280,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
  <div class="mode" id="mode"><span class="dot"></span><span id="modeTxt">Starting…</span></div>
  <span class="mode" id="meBtn" hidden style="font-weight:600;color:#fff"></span>
  <button class="ibtn" id="refreshBtn" hidden title="Load what other techs have saved. Your unsent checks stay put.">Get latest</button>
+ <button class="ibtn" id="admTop" hidden title="Admin dashboard">Admin dashboard</button>
  <nav class="tabs" role="tablist">
   <button role="tab" data-tab="checks" aria-selected="true">Weekly checks</button>
   <button role="tab" data-tab="input" aria-selected="false">Input items</button>
@@ -1779,7 +1780,7 @@ async function adminGate(title,then,force){if(adminOpen()&&!force){then();return
  if(!a){pwForm(b,'No admin password is set yet. Choose one now. It unlocks editing, deleting, export and QR labels. Only a scrambled copy is saved, in the private data, never in the app\'s code.',then);return}
  b.innerHTML=`<form class="gate" id="agF"><label class="f">Admin password<input class="t" id="agPw" type="password" autocomplete="current-password"></label><button type="button" class="btn ghost" id="agNo">Cancel</button><button class="btn" id="agGo">Unlock</button><p class="msg" id="agMsg" role="alert"></p></form><p class="note">Stays unlocked on this device for 15 minutes.</p>`;
  const pw=$('#agPw',b);pw.focus();$('#agNo',b).onclick=closeOv;$('#agF',b).onsubmit=async e=>{e.preventDefault();$('#agGo',b).disabled=true;if(await checkAdmin(pw.value))then();else{$('#agGo',b).disabled=false;$('#agMsg',b).textContent='Wrong password. Try again.';pw.value='';pw.focus()}}}
-function lockState(){const l=$('#lockBtn');if(l)l.hidden=!adminOpen();const a=$('#adminBtn');if(a)a.hidden=!isAdm()}
+function lockState(){const l=$('#lockBtn');if(l)l.hidden=!adminOpen();const a=$('#adminBtn');if(a)a.hidden=!isAdm();const t=$('#admTop');if(t)t.hidden=!isAdm()}
 setInterval(lockState,5000);
 $('#lockBtn').onclick=()=>{adminUntil=0;lockState();toast('Admin tools locked')};
 function openLabels(){const L=roomCodeList(),bs=[...new Set(L.map(r=>r.bld))];
@@ -2582,7 +2583,7 @@ function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nR
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',navDone),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}
-$('#adminBtn').onclick=()=>adminGate('Admin dashboard',openAdmin);
+$('#adminBtn').onclick=$('#admTop').onclick=()=>adminGate('Admin dashboard',openAdmin);
 /* Admins on someone else's phone: open the app link with #admin at the end to get the password screen. */
 function adminHash(){if(location.hash==='#admin'){history.replaceState(null,'',location.pathname+location.search);adminGate('Admin dashboard',openAdmin)}}window.addEventListener('hashchange',adminHash);setTimeout(adminHash,1500);
 
