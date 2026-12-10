@@ -399,7 +399,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div id="checks"></div>
   <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn ghost" id="clearAll">Clear all</button><button class="btn" id="completeBtn">Checks complete</button></div>
  </div>
- <p style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 4px 0"><button class="link" id="ghBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute);margin-right:6px">Access token</button><button class="link" id="sugBtn" style="font-size:13px;font-weight:500;color:var(--mute);margin-right:auto">Suggest an idea</button><span style="margin-left:auto"></span><button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-right:8px">Admin unlocked · Lock now</button><button class="link" id="adminBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute)">Admin dashboard</button></p>
+ <p style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 4px 0"><button class="link" id="ghBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute);margin-right:6px">Access token</button><button class="link" id="sugBtn" style="font-size:13px;font-weight:500;color:var(--mute);">Suggest an idea</button><button class="link" id="bugBtn" style="font-size:13px;font-weight:500;color:var(--mute);margin:0 auto 0 10px">Report a bug</button><span style="margin-left:auto"></span><button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-right:8px">Admin unlocked · Lock now</button><button class="link" id="adminBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute)">Admin dashboard</button></p>
 </section>
 </main>
 
@@ -418,7 +418,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261209.1546';
+const APP_VERSION='20261210.1540';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -693,6 +693,9 @@ const ST={
   bldsMutate:(fn,msg)=>G.mutate('data/buildings.json',[],fn,msg||'Buildings'),
   async getSugs(){return(await G.read('data/suggestions.json',[])).data},
   sugMutate:(fn,msg)=>G.mutate('data/suggestions.json',[],fn,msg||'Suggestions'),
+  async getBugs(){return(await G.read('data/bugs.json',[])).data},
+  bugMutate:(fn,msg)=>G.mutate('data/bugs.json',[],fn,msg||'Bug reports'),
+  async uploadBugPic(path,blob){const r=await G.put(path,await blobB64(blob),null,'Bug report screenshot');if(!r.ok)throw new Error('GitHub '+r.status+' uploading screenshot');return{path}},
   auditMutate:(fn,msg)=>G.mutate('data/audits.json',[],fn,msg||'Audit'),
   async reserveTags(n,by){let start;await G.mutate('data/tags.json',{next:1,sheets:[]},d=>{start=d.next||1;d.next=start+n;d.sheets=[...(d.sheets||[]),{from:start,to:start+n-1,at:Date.now(),by}];return d},'Reserve AV tag numbers');return start}
  }
@@ -755,7 +758,7 @@ async function initGitHub(){
 async function loadGitHub(){
  setMode('Loading from GitHub…','');
  try{const[a,b,c]=await Promise.all([G.read(P.items,[]),G.read(P.logs,[]),G.read(P.status,{})]);
-  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;if(OB.ready)obApplyLocal();setMode('Connected');renderAll();if(OB.ready&&OB.q.length)obFlush();loadTeam();loadAudits();loadRooms();loadRes()}
+  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;if(OB.ready)obApplyLocal();setMode('Connected');renderAll();if(OB.ready&&OB.q.length)obFlush();loadTeam();loadAudits();loadRooms();loadRes();setTimeout(()=>{if(isAdm())loadBugCount(1)},1500)}
  catch(e){const bad=/ 40[13] /.test(e.message);setMode(bad?'Access token not working':'Can\'t reach GitHub','warn');toast(bad?'The access token is wrong or has expired. Tap Access token at the bottom of Weekly checks to enter a new one.':'Couldn\'t load the inventory. Check the connection, then tap Refresh.');S.ready=false;renderAll()}
 }
 function openSettings(paste){
@@ -1780,7 +1783,7 @@ async function adminGate(title,then,force){if(adminOpen()&&!force){then();return
  if(!a){pwForm(b,'No admin password is set yet. Choose one now. It unlocks editing, deleting, export and QR labels. Only a scrambled copy is saved, in the private data, never in the app\'s code.',then);return}
  b.innerHTML=`<form class="gate" id="agF"><label class="f">Admin password<input class="t" id="agPw" type="password" autocomplete="current-password"></label><button type="button" class="btn ghost" id="agNo">Cancel</button><button class="btn" id="agGo">Unlock</button><p class="msg" id="agMsg" role="alert"></p></form><p class="note">Stays unlocked on this device for 15 minutes.</p>`;
  const pw=$('#agPw',b);pw.focus();$('#agNo',b).onclick=closeOv;$('#agF',b).onsubmit=async e=>{e.preventDefault();$('#agGo',b).disabled=true;if(await checkAdmin(pw.value))then();else{$('#agGo',b).disabled=false;$('#agMsg',b).textContent='Wrong password. Try again.';pw.value='';pw.focus()}}}
-function lockState(){const l=$('#lockBtn');if(l)l.hidden=!adminOpen();const a=$('#adminBtn');if(a)a.hidden=!isAdm();const t=$('#admTop');if(t)t.hidden=!isAdm()}
+function lockState(){const l=$('#lockBtn');if(l)l.hidden=!adminOpen();const a=$('#adminBtn');if(a)a.hidden=!isAdm();const t=$('#admTop');if(t)t.hidden=!isAdm();bugLabel()}
 setInterval(lockState,5000);
 $('#lockBtn').onclick=()=>{adminUntil=0;lockState();toast('Admin tools locked')};
 function openLabels(){const L=roomCodeList(),bs=[...new Set(L.map(r=>r.bld))];
@@ -2191,6 +2194,55 @@ function openSuggest(){if(!canWrite()){toast(S.mode==='github'?'Enter the access
   const rec={id:uid(),at:Date.now(),by:anon?'':ME,area:$('#sgA',b).value,text:t.slice(0,2000)};$('#sgGo',b).disabled=true;$('#sgGo',b).textContent='Sending…';
   try{await store().sugMutate(l=>[...l,rec],'New suggestion');closeOv();toast('Thanks! Your idea was sent.')}catch(err){$('#sgGo',b).disabled=false;$('#sgGo',b).textContent='Send idea';$('#sgMsg',b).textContent=errMsg(err)}}}
 $('#sugBtn').onclick=openSuggest;
+/* ---------- Bug reports: techs send a description and up to 3 screenshots; admins see them in the dashboard ---------- */
+const BUG_MAX=3;
+function bugLabel(){const n=S.bugsOpen||0,l='Admin dashboard'+(n?` · ${n} bug${n===1?'':'s'}`:'');['#adminBtn','#admTop'].forEach(q=>{const e=$(q);if(e)e.textContent=l})}
+let bugLoadAt=0;function loadBugCount(force){const st=store();if(!st||!st.getBugs||(!force&&Date.now()-bugLoadAt<120000))return;bugLoadAt=Date.now();st.getBugs().then(l=>{S.bugsOpen=(l||[]).filter(x=>x.status!=='fixed').length;bugLabel()}).catch(()=>{})}
+function curTab(){const t=$('nav.tabs [aria-selected=true]');return t?t.textContent.trim():''}
+function openBug(){if(!canWrite()||!store().bugMutate){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'Bug reports need the shared database.');return}
+ if(!ME){signIn(()=>openBug());return}
+ const tab=curTab(),pics=[];
+ const b=openOv('Report a bug',`<p class="note" style="margin-top:0">Something not working? Tell us what happened. Admins see every report.</p>
+ <form id="bgF" style="display:grid;gap:12px"><label class="f">What went wrong?<textarea class="t" id="bgT" rows="4" placeholder="e.g. The Save button spins forever after adding photos"></textarea></label>
+ <label class="f">What were you doing? <em>Optional</em><textarea class="t" id="bgD" rows="2" placeholder="e.g. Logging a cable with 2 photos in AHSB 2202"></textarea></label>
+ <label class="f">Which part of the app? <em>Optional</em><select class="t" id="bgA"><option value="">Pick one…</option>${SUG_AREAS.map(a=>`<option${a===tab?' selected':''}>${a}</option>`).join('')}</select></label>
+ <div class="f"><span>Screenshots or photos <em>Optional, up to ${BUG_MAX}</em></span><div id="bgPics" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"></div>
+ <label class="btn ghost" id="bgAdd" style="display:inline-flex;align-items:center;width:max-content">Add screenshot or photo<input type="file" id="bgFile" accept="image/*" multiple hidden></label></div>
+ <p class="note" style="margin:0">No patient or confidential information in screenshots. Your initials, phone type and screen size are sent with the report.</p>
+ <p class="note" id="bgMsg" role="alert" style="margin:0;color:var(--red);font-weight:600"></p>
+ <div class="actions" style="margin-top:0"><button type="button" class="btn ghost" id="bgNo">Cancel</button><button class="btn" id="bgGo">Send report</button></div></form>`);
+ const drawP=()=>{$('#bgPics',b).innerHTML=pics.map((p,i)=>`<span style="position:relative"><img src="${p.u}" alt="Screenshot ${i+1}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button type="button" class="link" data-bgx="${i}" aria-label="Remove screenshot ${i+1}" style="position:absolute;top:-6px;right:-6px;background:var(--card,#fff);border-radius:50%;width:22px;height:22px;font-weight:700">×</button></span>`).join('');$('#bgAdd',b).hidden=pics.length>=BUG_MAX;
+  $$('[data-bgx]',b).forEach(x=>x.onclick=()=>{const i=+x.dataset.bgx;try{URL.revokeObjectURL(pics[i].u)}catch(e){}pics.splice(i,1);drawP()})};
+ $('#bgFile',b).onchange=e=>{[...e.target.files].slice(0,BUG_MAX-pics.length).forEach(f=>pics.push({f,u:URL.createObjectURL(f)}));e.target.value='';drawP()};
+ $('#bgT',b).focus();$('#bgNo',b).onclick=closeOv;
+ $('#bgF',b).onsubmit=async e=>{e.preventDefault();const t=$('#bgT',b).value.trim();if(t.length<3){$('#bgMsg',b).textContent='Describe what went wrong first.';return}
+  if(!navigator.onLine){$('#bgMsg',b).textContent='No signal. Send the report once you\'re back online.';return}
+  const go=$('#bgGo',b);go.disabled=true;go.textContent='Sending…';$('#bgMsg',b).textContent='';
+  try{const id=uid(),paths=[];for(let i=0;i<pics.length;i++){go.textContent=`Uploading ${i+1} of ${pics.length}…`;const r=await store().uploadBugPic(`photos/bugs/${id}-${i+1}.jpg`,await shrink(pics[i].f));paths.push(r.path)}
+   const rec={id,at:Date.now(),by:ME,area:$('#bgA',b).value,text:t.slice(0,3000),doing:$('#bgD',b).value.trim().slice(0,1000),pics:paths,tab,ver:typeof APP_VERSION!=='undefined'?APP_VERSION:'',ua:navigator.userAgent,scr:`${innerWidth}×${innerHeight}`,status:'open'};
+   go.textContent='Sending…';const l=await store().bugMutate(a=>[...a,rec],'New bug report');S.bugsOpen=(l||[]).filter(x=>x.status!=='fixed').length;bugLabel();closeOv();toast('Thanks! Your bug report was sent.')}
+  catch(err){go.disabled=false;go.textContent='Send report';$('#bgMsg',b).textContent=errMsg(err)}}}
+$('#bugBtn').onclick=openBug;
+function devName(ua){ua=ua||'';const os=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':/Mac OS X/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'';const br=/CriOS|Chrome\//.test(ua)&&!/Edg/.test(ua)?'Chrome':/Edg/.test(ua)?'Edge':/FxiOS|Firefox/.test(ua)?'Firefox':/Safari/.test(ua)?'Safari':'';return[os,br].filter(Boolean).join(' · ')||'Unknown device'}
+async function openBugs(){let l;try{l=await store().getBugs()||[]}catch(e){toast(errMsg(e));return}
+ let show='open';const b=openOv('Bug reports','');
+ const save=async(fn,msg,btn)=>{if(btn)btn.disabled=true;try{l=await store().bugMutate(fn,msg);S.bugsOpen=l.filter(x=>x.status!=='fixed').length;bugLabel();draw()}catch(e){toast(errMsg(e));if(btn)btn.disabled=false}};
+ const draw=()=>{const L=l.filter(x=>show==='all'||(show==='open')===(x.status!=='fixed')).sort((a,c)=>c.at-a.at),nO=l.filter(x=>x.status!=='fixed').length;
+  b.innerHTML=`<div class="srow" style="gap:8px;margin-bottom:10px">${[['open',`Open (${nO})`],['fixed',`Fixed (${l.length-nO})`],['all','All']].map(([k,t])=>`<button type="button" class="chip${show===k?' on':''}" data-bgs="${k}" aria-pressed="${show===k}">${t}</button>`).join('')}</div>
+  ${L.length?'':`<p class="note">${show==='open'?'No open bug reports. Techs send them with Report a bug, at the bottom of Weekly checks.':'Nothing here.'}</p>`}
+  ${L.map(x=>`<div class="ar" style="display:block"><div style="display:flex;gap:8px;align-items:flex-start"><span class="grow">${x.status==='fixed'?'<span class="apill" style="margin:0 6px 0 0">Fixed</span>':''}<span style="white-space:pre-wrap;font-weight:600">${h(x.text)}</span>
+   ${x.doing?`<span style="display:block;white-space:pre-wrap;margin-top:4px">Doing: ${h(x.doing)}</span>`:''}
+   <small>${h([x.area||x.tab,x.by||'No initials',fmtDT(x.at),devName(x.ua),x.scr,x.ver?'v'+x.ver:''].filter(Boolean).join(' · '))}</small></span></div>
+   ${(x.pics||[]).length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">${x.pics.map((p,i)=>`<a href="#" data-bgimg="${h(p)}" aria-label="Open screenshot ${i+1}"><img data-bgsrc="${h(p)}" alt="Screenshot ${i+1}" style="width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--line)"></a>`).join('')}</div>`:''}
+   <label class="f" style="margin-top:6px">Admin notes <em>Optional</em><textarea class="t" rows="2" data-bgn="${h(x.id)}" placeholder="What you found or fixed">${h(x.note||'')}</textarea></label>
+   <div class="srow" style="gap:8px;margin-top:6px"><button type="button" class="btn ghost" data-bgsave="${h(x.id)}" style="min-height:36px">Save note</button><button type="button" class="btn${x.status==='fixed'?' ghost':''}" data-bgfix="${h(x.id)}" style="min-height:36px">${x.status==='fixed'?'Reopen':'Mark fixed'}</button><button type="button" class="link" data-bgdel="${h(x.id)}" style="margin-left:auto">Remove</button></div></div>`).join('')}`;
+  $$('[data-bgs]',b).forEach(z=>z.onclick=()=>{show=z.dataset.bgs;draw()});
+  $$('img[data-bgsrc]',b).forEach(async im=>{try{im.src=await photoSrc({path:im.dataset.bgsrc})}catch(e){im.alt='Screenshot not loaded'}});
+  $$('[data-bgimg]',b).forEach(a=>a.onclick=async e=>{e.preventDefault();try{const u=await photoSrc({path:a.dataset.bgimg});window.open(u,'_blank')}catch(err){toast('Could not open the screenshot.')}});
+  $$('[data-bgsave]',b).forEach(z=>z.onclick=()=>{const id=z.dataset.bgsave,v=$(`[data-bgn="${id}"]`,b).value.trim().slice(0,2000);save(a=>a.map(y=>y.id===id?{...y,note:v,noteBy:ME||'',noteAt:Date.now()}:y),'Bug report note',z)});
+  $$('[data-bgfix]',b).forEach(z=>z.onclick=()=>{const id=z.dataset.bgfix,v=$(`[data-bgn="${id}"]`,b).value.trim().slice(0,2000);save(a=>a.map(y=>y.id===id?{...y,note:v,status:y.status==='fixed'?'open':'fixed',fixedAt:y.status==='fixed'?null:Date.now(),fixedBy:y.status==='fixed'?'':(ME||'')}:y),'Bug report status',z)});
+  $$('[data-bgdel]',b).forEach(z=>z.onclick=()=>{const id=z.dataset.bgdel;save(a=>a.filter(y=>y.id!==id),'Remove bug report',z)})};
+ draw()}
 async function openSugs(){let l;try{l=await store().getSugs()||[]}catch(e){toast(errMsg(e));return}
  const seen=+ls.get('avinv.sugSeen',0);ls.set('avinv.sugSeen',Date.now());
  const draw=()=>{const L=l.slice().sort((a,b)=>b.at-a.at),nNew=L.filter(x=>x.at>seen).length;
@@ -2545,7 +2597,7 @@ function openRooms(pre){const PB=pendBlds(),R=(S.rooms||[]).slice().sort((a,b)=>
 const ADMIN_TOOLS=[
  ['activity','Activity','Who did what, day by day'],
  ['subs','Review “Other” Items','Sort Other items into types'],
- ['sugs','Suggestions','Ideas from the team'],
+ ['sugs','Suggestions','Ideas from the team'],['bugs','Bug reports','Problems techs ran into'],
  ['import','Import from Excel','Bring in old-system gear'],
  ['export','Export to Excel','Download the inventory'],
  ['audit','Yearly audit','Start, finish, finance export'],
@@ -2561,11 +2613,11 @@ const ADMIN_TOOLS=[
  ['signin','Change sign-in on this device','Fix the initials on this device'],
  ['setupqr','Show token setup code','QR the team scans to connect'],
  ['password','Change admin password','Asks for the current one first']];
-const ADMIN_GROUPS=[['Daily',['activity','subs','sugs']],['Rooms and buildings',['rooms','pins','labels']],['Reports and audits',['repairs','export','audit','import','storage']],['AV tags',['tags']],['Team and access',['team','assign','tests','signin','setupqr','password']]];
-function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nRev=reviewCount(),nAct=actNewCount(),nDmg=S.items.filter(i=>i.avTag&&i.tagDamaged&&!i.retired).length;
- const nOOS=S.items.filter(i=>!i.retired&&condL(i.condition)==='Out of service').length,nUnl=unlistedPairs().length,nPB=pendBlds().length,nOOP=S.items.filter(outOfPlace).length,nCD=S.items.filter(i=>i.countDiff&&!i.retired).length,nLate=(S.res||[]).filter(resLate).length;const badge={subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl+nPB};
+const ADMIN_GROUPS=[['Daily',['activity','subs','sugs','bugs']],['Rooms and buildings',['rooms','pins','labels']],['Reports and audits',['repairs','export','audit','import','storage']],['AV tags',['tags']],['Team and access',['team','assign','tests','signin','setupqr','password']]];
+function openAdmin(){loadBugCount();const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nRev=reviewCount(),nAct=actNewCount(),nDmg=S.items.filter(i=>i.avTag&&i.tagDamaged&&!i.retired).length;
+ const nOOS=S.items.filter(i=>!i.retired&&condL(i.condition)==='Out of service').length,nUnl=unlistedPairs().length,nPB=pendBlds().length,nOOP=S.items.filter(outOfPlace).length,nCD=S.items.filter(i=>i.countDiff&&!i.retired).length,nLate=(S.res||[]).filter(resLate).length;const nBug=S.bugsOpen||0;const badge={bugs:nBug,subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl+nPB};
  const tile=k=>{const[,t,d]=T[k],n=badge[k]||0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`};
- const nTL=tagLaterUnits();const att=[nTL?['tagLater',`${nTL} item${nTL===1?'':'s'} waiting for AV tags`]:null,nRev?['subs',`${nRev} Other item${nRev===1?'':'s'} to sort`]:null,nDmg?['tags',`${nDmg} damaged tag${nDmg===1?'':'s'} to reprint`]:null,nPB?['rooms',`${nPB} new building${nPB===1?'':'s'} to review`]:null,nUnl?['rooms',`${nUnl} unlisted room${nUnl===1?'':'s'} to add`]:null,nOOS?['repairs',`${nOOS} item${nOOS===1?'':'s'} out of service`]:null,nLate?['resv',`${nLate} reservation${nLate===1?'':'s'} overdue`]:null,nOOP?['oop',`${nOOP} item${nOOP===1?'':'s'} out of place`]:null,nCD?['counts',`${nCD} count${nCD===1?'':'s'} changed`]:null,nAct?['activity',`${nAct} new in Activity`]:null].filter(Boolean);
+ const nTL=tagLaterUnits();const att=[nBug?['bugs',`${nBug} open bug report${nBug===1?'':'s'}`]:null,nTL?['tagLater',`${nTL} item${nTL===1?'':'s'} waiting for AV tags`]:null,nRev?['subs',`${nRev} Other item${nRev===1?'':'s'} to sort`]:null,nDmg?['tags',`${nDmg} damaged tag${nDmg===1?'':'s'} to reprint`]:null,nPB?['rooms',`${nPB} new building${nPB===1?'':'s'} to review`]:null,nUnl?['rooms',`${nUnl} unlisted room${nUnl===1?'':'s'} to add`]:null,nOOS?['repairs',`${nOOS} item${nOOS===1?'':'s'} out of service`]:null,nLate?['resv',`${nLate} reservation${nLate===1?'':'s'} overdue`]:null,nOOP?['oop',`${nOOP} item${nOOP===1?'':'s'} out of place`]:null,nCD?['counts',`${nCD} count${nCD===1?'':'s'} changed`]:null,nAct?['activity',`${nAct} new in Activity`]:null].filter(Boolean);
  const b=openOv('Admin dashboard',`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><span class="note" style="margin:0">Unlocked for 15 minutes</span><button type="button" class="btn ghost" data-adm="lock" style="min-height:36px;padding:6px 12px">Lock now</button></div>
  ${rolloutHTML()}
  <div id="admAtt">${att.length?`<h4 class="admh">Needs attention</h4><div class="admatt">${att.map(([k,l])=>`<button type="button" class="attc" data-adm="${k}">${h(l)}</button>`).join('')}</div>`:''}</div>
@@ -2579,7 +2631,7 @@ function openAdmin(){const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nR
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
   else if(k==='tagLater'){closeOv();S.nt=true;S.ntWhy=norm(TAG_LATER);S.ret=false;showTab('inventory');renderInv()}
-  else if(k==='labels')openLabels();else if(k==='repairs')openRepairs();else if(k==='counts')openCounts();else if(k==='assign')openAssign();else if(k==='tests')openTests();else if(k==='resv'){closeOv();showTab('res');scrollTo(0,0)}else if(k==='oop')openOOP();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
+  else if(k==='labels')openLabels();else if(k==='repairs')openRepairs();else if(k==='counts')openCounts();else if(k==='assign')openAssign();else if(k==='tests')openTests();else if(k==='resv'){closeOv();showTab('res');scrollTo(0,0)}else if(k==='oop')openOOP();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='bugs')openBugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',navDone),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}

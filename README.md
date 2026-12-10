@@ -77,6 +77,12 @@ Gear that leaves (surplused, e-waste, lost, stolen, transferred) is **retired**,
 
 Techs tap *Suggest an idea* at the bottom of Weekly checks. They can pick which part of the app it's about and can leave their initials off. Ideas are saved in the private data repo (`data/suggestions.json`). Admins read them under *Suggestions* in the Admin dashboard, newest first, with new ones marked.
 
+## Bug reports
+
+**Report a bug** sits next to Suggest an idea, at the bottom of Weekly checks. Techs describe what went wrong and what they were doing, and can add up to 3 screenshots or photos. Their initials, phone and browser, screen size, the open tab and the app version are sent with it. No patient or confidential information in screenshots.
+
+Admins see open reports under **Admin dashboard › Bug reports**, and the Admin dashboard button shows the count (e.g. "Admin dashboard · 2 bugs"). Each report has admin notes and Mark fixed / Reopen. Reports are saved to `data/bugs.json` and screenshots to `photos/bugs/` in the private data repo.
+
 ## Importing from the old system
 
 Admin dashboard → *Import from Excel*. Pick the spreadsheet exported from the old system (ClickUp's export works as-is). The app:
