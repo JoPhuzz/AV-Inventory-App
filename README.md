@@ -228,6 +228,8 @@ Everyone can see and work on every reservation, so someone can cover a pickup or
 
 ## Search words
 
+- **DSM / Down Stage Monitor** finds confidence monitors (also *downstage monitor*, *DS monitor*).
+
 Search understands common shorthand both ways: **mic / microphone**, **lav / lavalier**, **proj / projector**, **spkr / speaker**, **cam / camera**, **batt / battery**, **rx / receiver**, **tx / transmitter / bodypack**, **vc / video conferencing / zoom**, **usb-c / usbc / type-c**, **adapter / adaptor / dongle**, **remote / clicker / presenter** and more. Plurals match too ("antennas" finds antennas). This works in Inventory, the weekly checks search, kit and move pickers, and audits.
 
 ## Rooms
