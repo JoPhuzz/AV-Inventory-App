@@ -38,6 +38,10 @@ button{cursor:pointer}
 .top{background:var(--hdr);color:#fff;padding:14px max(4vw,16px)}
 /* Desktop: the header (tabs and Admin dashboard) stays at the top while scrolling. */
 @media (min-width:761px){.top{position:sticky;top:0;z-index:45;box-shadow:0 2px 10px rgba(0,0,0,.25)}}
+/* Desktop: keep the whole header on one row. */
+@media (min-width:1100px){header.top{padding-top:10px;padding-bottom:10px}header.top .in{max-width:1400px;flex-wrap:nowrap;gap:10px}header.top .in>*{flex-shrink:0}header.top .brand{flex-shrink:1;min-width:0}.brand small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .top .ibtn,.top .tabs button,#meBtn,.mode{white-space:nowrap}.top .tabs button{padding-left:12px;padding-right:12px}.msi{display:none}header.top .brand h1{white-space:nowrap}}
+@media (min-width:1100px) and (max-width:1249px){header.top .brand small{display:none}#modeTxt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}header.top .in{gap:8px}header.top .tabs button{padding-left:9px;padding-right:9px}}
 .top .in{max-width:1100px;margin:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
 .brand img{flex:none;display:block}
@@ -420,7 +424,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261211.1030';
+const APP_VERSION='20261211.1100';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1851,7 +1855,7 @@ function openLabels(){const L=roomCodeList(),bs=[...new Set(L.map(r=>r.bld))];
   try{await store().download('AV-Inventory-room-codes.html',new Blob([labelSheet(list)]));toast(`${list.length} room code${list.length===1?'':'s'} downloaded. Open the file and print at 100%.`)}catch(e){$('#lbMsg').textContent=errMsg(e)}}}
 /* ---------- team sign-in (initials only, no passwords) ---------- */
 let TEAM=[],ME=ls.get('avinv.me','');
-function showMe(){const b=$('#meBtn');b.hidden=!S.mode||!ME;b.textContent=ME?'Signed in: '+ME:'';try{applyFeatures();renderRes()}catch(e){}}
+function showMe(){const b=$('#meBtn');b.hidden=!S.mode||!ME;b.innerHTML=ME?`<span class="msi">Signed in: </span>${h(ME)}`:'';b.title=ME?'Signed in as '+ME:'';try{applyFeatures();renderRes()}catch(e){}}
 function signIn(after){const pending=CHECKS.filter(a=>{const c=cs[a.id];return c.ini.trim()&&c.ini.trim()!==ME});
  const b=openOv('Who\'s checking?','');
  if(ME&&CHECKS.some(a=>{const c=cs[a.id];return c.ini.trim()||c.state||c.prob||c.fixed})){b.innerHTML=`<p style="margin-top:0">You have unsent checks under <b>${h(ME)}</b>. Send them with Checks complete, or clear them, before switching.</p><div class="actions"><button class="btn" id="siOk">OK</button></div>`;$('#siOk',b).onclick=closeOv;return}
