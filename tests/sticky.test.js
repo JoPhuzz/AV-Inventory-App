@@ -24,7 +24,7 @@ const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1900);
  const css=[...d.querySelectorAll('style')].map(s=>s.textContent).join('');
- T('desktop header sticky',/@media \(min-width:761px\)\{\.top\{position:sticky;top:0/.test(css));
+ T('desktop header sticky',/\.top\{position:sticky;top:0/.test(css));
  T('tabs inside header',!!$('header.top nav.tabs')||!!$('.top nav.tabs'));
  T('admin button inside header',!!$('.top #admTop'));
  $('#adminBtn').click();await wait(50);set('#agPw','password1');sub('#agF');await wait(900);

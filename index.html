@@ -38,10 +38,12 @@ button{cursor:pointer}
 .top{background:var(--hdr);color:#fff;padding:14px max(4vw,16px)}
 /* Desktop: the header (tabs and Admin dashboard) stays at the top while scrolling. */
 @media (min-width:761px){.top{position:sticky;top:0;z-index:45;box-shadow:0 2px 10px rgba(0,0,0,.25)}}
-/* Desktop: keep the whole header on one row. */
-@media (min-width:1100px){header.top{padding-top:10px;padding-bottom:10px}header.top .in{max-width:1400px;flex-wrap:nowrap;gap:10px}header.top .in>*{flex-shrink:0}header.top .brand{flex-shrink:1;min-width:0}.brand small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .top .ibtn,.top .tabs button,#meBtn,.mode{white-space:nowrap}.top .tabs button{padding-left:12px;padding-right:12px}.msi{display:none}header.top .brand h1{white-space:nowrap}}
-@media (min-width:1100px) and (max-width:1249px){header.top .brand small{display:none}#modeTxt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}header.top .in{gap:8px}header.top .tabs button{padding-left:9px;padding-right:9px}}
+/* Desktop header: one row when it fits; the tabs are never cut off. Labels tighten as the window narrows, and if the tabs still don't fit they move to a second row on the right. */
+@media (min-width:761px){header.top{padding-top:10px;padding-bottom:10px}header.top .in{max-width:1400px;flex-wrap:wrap;gap:8px 10px}header.top .tabs{margin-left:auto}
+ header.top .brand h1,header.top .ibtn,header.top .tabs button,#meBtn,.mode{white-space:nowrap}.msi{display:none}}
+@media (min-width:761px) and (max-width:1399px){header.top .brand small{display:none}}
+@media (min-width:761px) and (max-width:1249px){#modeTxt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}header.top .tabs button{padding-left:10px;padding-right:10px}}
+@media (min-width:761px) and (max-width:1100px){header.top .in{gap:6px 8px}header.top .ibtn{padding-left:10px;padding-right:10px;font-size:14px}header.top .tabs button{padding-left:8px;padding-right:8px;font-size:14px}header.top .brand h1{font-size:19px}}
 .top .in{max-width:1100px;margin:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
 .brand img{flex:none;display:block}
@@ -424,7 +426,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261211.1100';
+const APP_VERSION='20261211.1110';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
