@@ -82,7 +82,7 @@ html,body{overflow-x:clip}.panel{min-width:0}
 .rorow{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:14px}.rorow span{width:110px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rorow small{color:var(--mute)}
 .obbar{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:61;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#78350f;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px #0006;font-size:15px}.obbar span{flex:1;min-width:160px}
 .updbar{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#111827;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px #0006;font-size:15px}.updbar span{flex:1;min-width:160px}.updbar .link{color:#cbd5e1}
-.wkt{font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;vertical-align:middle;white-space:nowrap}.wkt.ok{background:#dcfce7;color:#14532d}.wkt.todo{background:#fef3c7;color:#78350f}.ck-row.wkdone .nm{opacity:.75}
+.wkt{font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;vertical-align:middle;white-space:nowrap}.wkt.ok{background:#dcfce7;color:#14532d}.wkt.todo{background:#fef3c7;color:#78350f}.wkt.late{background:#fee2e2;color:#991b1b}.dyc{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:36px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;background:var(--card,#fff)}.dyc input{position:absolute;opacity:0;pointer-events:none}.dyc:has(input:checked){background:#1d4ed8;color:#fff;border-color:#1d4ed8}.dyc:has(input:focus-visible){outline:2px solid #1d4ed8;outline-offset:2px}.schc{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px}.ck-row.wkdone .nm{opacity:.75}
 .pbar{display:inline-block;vertical-align:middle;width:56px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:0 4px 0 6px}.pbar i{display:block;height:100%;background:#16a34a}.pbt{font-size:12px;color:var(--mute);font-weight:500}.asg-g th.tff b{font-size:14px}
 .tfwrap{overflow-x:auto;margin:6px 0 8px;-webkit-overflow-scrolling:touch}.tfgrid{border-collapse:collapse;font-size:14px}.tfgrid th,.tfgrid td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:center;min-width:40px}.tfgrid thead th{font-weight:700;position:sticky;top:0;background:var(--card)}.tfgrid .tff{position:sticky;left:0;background:var(--card);text-align:left;min-width:150px;max-width:190px;z-index:1;padding-right:10px}.tfgrid .tff small{display:block;font-weight:400;color:var(--mute);font-size:12px;line-height:1.3}.tfgrid .tff span{display:block;font-weight:400;font-size:12px;margin-top:2px}.tfgrid input{width:22px;height:22px}
 .nearbox{padding:0 0 4px;border-bottom:1px solid var(--line);margin-bottom:10px}.nearbox>summary{list-style:none;cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px}.nearbox>summary::-webkit-details-marker{display:none}.nearbox>summary::before{content:'▸';width:12px;color:var(--mute)}.nearbox[open]>summary::before{content:'▾'}.nearbox[open]{padding-bottom:10px}.nearbox.on #nrSum{color:var(--accent,#2563eb)}.nearhd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:14px 0 4px;font-weight:700;font-size:15px}.nearhd small{font-weight:400;color:var(--mute)}.nearhd .nl{background:var(--accent,#2563eb);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}.nearhd .nl.far{background:var(--line);color:inherit}.nearhd .nl.no{background:#b91c1c}
@@ -418,7 +418,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261210.1540';
+const APP_VERSION='20261210.1815';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1377,10 +1377,10 @@ function fillPB(row){const id=row.dataset.id,c=cs[id],p=S.status[id]&&S.status[i
  el.innerHTML=c.fixed?`<div class="pbx ok"><b>Marked fixed.</b> It's cleared when you press Checks complete.<button type="button" class="link" data-act="pUnfix">Undo</button></div>`
   :`<div class="pbx"><b>${h(condL(p.cond))}:</b> ${h(p.issue)}<button type="button" class="btn ghost" data-act="pFixed">Mark fixed</button><small>Reported ${h(fmtDT(p.at))} by ${h(p.by)}</small></div>`}
 function setLast(row){fillPB(row);const a=CHECKS.find(x=>x.id===row.dataset.id),s=S.status[a.id],el=$('.last',row);
- if(!s){el.innerHTML='<b>Not checked this week.</b> Never logged yet';el.className='last old';return}
+ const wk=oneDay(a)?'this week':'since '+DAYN[new Date(winA(a).start).getDay()];if(!s){el.innerHTML=`<b>Not checked ${wk}.</b> Never logged yet`;el.className='last old';return}
  /* Before this week's check, show it as not checked yet; last week's answer is only a hint. */
- if((s.loggedAt||s.at)<weekStart()){el.innerHTML=`<b>Not checked this week.</b> Last seen ${h(fmtDT(s.at))} by ${h(s.initials)}: ${h(describe(s,a))}`;el.className='last old';return}
- el.textContent=`Checked this week, ${fmtDT(s.at)} by ${s.initials}: ${describe(s,a)}`;el.className='last'+(s.state==='out'?' out':'')}
+ if((s.loggedAt||s.at)<winA(a).start){el.innerHTML=`<b>${ckLate(a)?'Overdue. ':''}Not checked ${wk}.</b> Last seen ${h(fmtDT(s.at))} by ${h(s.initials)}: ${h(describe(s,a))}`;el.className='last old';return}
+ el.textContent=`Checked ${wk}, ${fmtDT(s.at)} by ${s.initials}: ${describe(s,a)}`;el.className='last'+(s.state==='out'?' out':'')}
 const bldOf=a=>/Fitzsimons/.test(a.home)?'Fitzsimons':a.sub||a.home.split(',')[0].trim();
 const roomOf=a=>/Laptop locker/.test(a.home)?'Laptop lockers':a.home.split(',').slice(1).join(',').trim()||a.home;
 S.ckGroup=ls.get('avinv.ckGroup','type');
@@ -1408,8 +1408,8 @@ function ckFilter(){const raw=norm($('#ckQ').value);let q=' '+raw+' ',want={};
  $$('#checks section.cat').forEach(sec=>sec.hidden=(!!raw||!!S.ckMine)&&!sec.querySelector('.ck-row:not([hidden])'));
  {const base=CHECKS.filter(a=>!S.ckMine||myCk(a)),dn=base.filter(ckDone).length;$('#ckTodo').textContent=`To do (${base.length-dn})`;$('#ckDoneC').textContent=`Done (${dn})`;
   $$('#ckChips [data-cq]').forEach(b=>b.classList.toggle('on',(norm($('#ckQ').value)||'')===b.dataset.cq));
-  $('#ckWeek').innerHTML=base.length?`<b>${dn} of ${base.length}</b> ${S.ckMine?'of yours ':''}checked this week ${pbar(dn,base.length)}<span class="note"> · since Monday</span>`:'';
-  $$('#checks .ck-row').forEach(r=>{const a=CHECKS.find(x=>x.id===r.dataset.id);if(!a)return;const d=ckDone(a);r.classList.toggle('wkdone',d);const t=r.querySelector('.wkt');if(t){t.textContent=d?'✓ This week':'Not yet';t.className='wkt '+(d?'ok':'todo')}})}
+  $('#ckWeek').innerHTML=base.length?`<b>${dn} of ${base.length}</b> ${S.ckMine?'of yours ':''}checked ${pbar(dn,base.length)}${(()=>{const L=base.filter(ckLate).length,due=[...new Map(base.filter(a=>!ckDone(a)).map(a=>{const w=winA(a);return[w.due,w.today?'today':DAYN[w.dueDay]]})).entries()].sort((x,y)=>x[0]-y[0]).map(x=>x[1]);return`<span class="note">${L?` · <b style="color:#991b1b">${L} overdue</b>`:''}${due.length?' · due '+due.join(', '):' · all caught up'}</span>`})()}`:'';
+  $$('#checks .ck-row').forEach(r=>{const a=CHECKS.find(x=>x.id===r.dataset.id);if(!a)return;const d=ckDone(a);r.classList.toggle('wkdone',d);const t=r.querySelector('.wkt');if(t){const L=!d&&ckLate(a);t.textContent=d?(oneDay(a)?'✓ This week':'✓ Checked'):L?'Overdue':dueLbl(a);t.className='wkt '+(d?'ok':L?'late':'todo')}})}
  {const on=feat('assign');$$('[data-cm]').forEach(b=>b.classList.toggle('on',(b.dataset.cm==='mine')===!!S.ckMine));const P=$('#ckMineP');if(P){const mine=CHECKS.filter(myCk),un=CHECKS.filter(a=>!ckWho(a).length).length,dn=mine.filter(ckDone).length;P.hidden=!on||!S.ckMine;P.innerHTML=mine.length?`<b>Mine:</b> ${dn} of ${mine.length} checked this week ${pbar(dn,mine.length)}${un?` · ${un} check${un===1?'':'s'} not assigned to anyone`:''}`:`Nothing is assigned to ${h(ME||'you')} yet.${un?' '+un+' checks aren\'t assigned to anyone.':''} Switch to All to see every check.`}}
  $('#ckNone').hidden=(!raw&&!S.ckMine)||!!shown;$$('[data-cq]').forEach(b=>b.classList.toggle('on',norm(b.dataset.cq)===raw))}
 $('#ckQ').addEventListener('input',ckFilter);
@@ -1822,7 +1822,22 @@ const areaKey=(b,r)=>'r:'+(okBld(b)||b)+'|'+norm(r);
 const areaWho=(b,r)=>[...new Set([...(ASG().areas['b:'+(okBld(b)||b)]||[]),...(r?ASG().areas[areaKey(b,r)]||[]:[])])];
 const myArea=(b,r)=>!!ME&&areaWho(b,r).includes(ME);
 const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()};
-const ckDone=a=>{const c=cs[a.id],st=S.status&&S.status[a.id];return!!(c&&c.ini&&c.ini.trim()&&c.state)||!!(st&&(st.loggedAt||st.at)>=weekStart())};
+/* Check schedules (roles.json → sched: {list:[{id,name,days:[0-6, Sun=0]}], g:{cat:id}, c:{checkId:id}}). The first schedule is the default.
+   Each ticked day is a deadline: a check window runs from the morning after the previous deadline to the end of the next one. */
+const DAYN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],DAYO=[1,2,3,4,5,6,0];
+const SCHED_DEF={list:[{id:'weekly',name:'Weekly',days:[5]}],g:{},c:{}};
+const SCH=()=>{const x=ROLES.sched;return x&&Array.isArray(x.list)&&x.list.length?{g:{},c:{},...x}:SCHED_DEF};
+const schedOf=a=>{const X=SCH(),id=(a&&(X.c[a.id]||X.g[a.cat]))||X.list[0].id;return X.list.find(s=>s.id===id)||X.list[0]};
+const dayAt=(t,k)=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()+k);return d};
+function winOf(days,now){now=now||Date.now();const D=(days&&days.length?days:[5]);let k=0;while(k<7&&!D.includes(dayAt(now,k).getDay()))k++;
+ let j=1;while(j<=7&&!D.includes(dayAt(now,-j).getDay()))j++;const due=dayAt(now,k);due.setHours(23,59,59,999);return{start:dayAt(now,-j+1).getTime(),due:due.getTime(),dueDay:due.getDay(),today:k===0}}
+const winA=a=>winOf(schedOf(a).days);
+const lastAt=a=>{const st=S.status&&S.status[a.id];return st?(st.loggedAt||st.at||0):0};
+const ckDone=a=>{const c=cs[a.id];return!!(c&&c.ini&&c.ini.trim()&&c.state)||lastAt(a)>=winA(a).start};
+const ckLate=a=>{if(ckDone(a))return false;const t=lastAt(a);if(!t)return false;const w=winA(a),p=winOf(schedOf(a).days,w.start-1);return t<p.start};
+const dueLbl=a=>{const w=winA(a);return w.today?'Due today':'Due '+DAYN[w.dueDay]};
+const oneDay=a=>schedOf(a).days.length<2;
+const schDays=s=>DAYO.filter(d=>s.days.includes(d)).map(d=>DAYN[d]).join(' + ');
 const pbar=(n,d,lbl)=>d?`<span class="pbar" title="${h(lbl||'')}"><i style="width:${Math.round(n/d*100)}%"></i></span><span class="pbt">${Math.round(n/d*100)}%</span>`:'';
 const seenPct=list=>{const t=Date.now()-30*864e5,n=list.filter(i=>i.seen&&i.seen.at>=t).length;return{n,d:list.length}};
 const tName=t=>((ROLES.names||{})[t]||'');const tWho=t=>t?(tName(t)?t+' ('+tName(t)+')':t):'';
@@ -2223,6 +2238,36 @@ function openBug(){if(!canWrite()||!store().bugMutate){toast(S.mode==='github'?'
    go.textContent='Sending…';const l=await store().bugMutate(a=>[...a,rec],'New bug report');S.bugsOpen=(l||[]).filter(x=>x.status!=='fixed').length;bugLabel();closeOv();toast('Thanks! Your bug report was sent.')}
   catch(err){go.disabled=false;go.textContent='Send report';$('#bgMsg',b).textContent=errMsg(err)}}}
 $('#bugBtn').onclick=openBug;
+/* ---------- Check schedules editor (Admin dashboard) ---------- */
+function openSched(){const X=JSON.parse(JSON.stringify(SCH()));const b=openOv('Check schedules','');
+ const cnt=(sid)=>CHECKS.filter(a=>{const id=X.c[a.id]||X.g[a.cat]||X.list[0].id;return id===sid}).length;
+ const opt=(cur,def)=>`${def?`<option value="">${h(def)}</option>`:''}${X.list.map(s=>`<option value="${h(s.id)}"${s.id===cur?' selected':''}>${h(s.name||'Untitled')} (${schDays(s)||'no days'})</option>`).join('')}`;
+ const draw=()=>{b.innerHTML=`<p class="note" style="margin-top:0">Each ticked day is a deadline. The list resets the morning after, and anything missed shows as <b>Overdue</b> until it's checked.</p>
+ <h4 class="admh">Schedules</h4>${X.list.map((s,i)=>`<div class="schc"><div class="srow" style="gap:8px;align-items:center"><input class="t grow" data-snm="${i}" value="${h(s.name)}" aria-label="Schedule name" maxlength="40">${i?`<button type="button" class="link" data-sdel="${i}">Remove</button>`:'<span class="apill" style="margin:0">Default</span>'}</div>
+  <div class="srow" role="group" aria-label="Due days for ${h(s.name)}" style="gap:6px;margin-top:8px;flex-wrap:wrap">${DAYO.map(d=>`<label class="dyc" style="position:relative"><input type="checkbox" data-sd="${i}" value="${d}"${s.days.includes(d)?' checked':''}>${DAYN[d]}</label>`).join('')}</div>
+  <small class="note">${cnt(s.id)} check${cnt(s.id)===1?'':'s'} use this${i?'':', plus anything not set below'}</small></div>`).join('')}
+ <button type="button" class="btn ghost" id="schAdd">Add a schedule</button>
+ <h4 class="admh">By group</h4><p class="note" style="margin:0 0 6px">Groups on the weekly checks list. Blank uses the default.</p>
+ ${CATS.map(c=>`<label class="f" style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px"><span>${h(c)} <small class="note">${CHECKS.filter(a=>a.cat===c).length}</small></span><select class="t" data-sg="${h(c)}" style="max-width:60%">${opt(X.g[c]||'',`Default (${X.list[0].name})`)}</select></label>`).join('')}
+ <h4 class="admh">Single checks</h4><p class="note" style="margin:0 0 6px">Overrides the group, e.g. one laptop on a tighter schedule.</p>
+ ${Object.keys(X.c).filter(id=>CHECKS.some(a=>a.id===id)).map(id=>{const a=CHECKS.find(x=>x.id===id);return`<div class="srow" style="gap:8px;align-items:center;margin-bottom:6px"><span class="grow">${h(a.name)} <small class="note">${h(a.cat)}</small></span><select class="t" data-sc="${h(id)}" style="max-width:45%">${opt(X.c[id])}</select><button type="button" class="link" data-scx="${h(id)}" aria-label="Remove override for ${h(a.name)}">Remove</button></div>`}).join('')||'<p class="note">None yet.</p>'}
+ <div class="srow" style="gap:8px;align-items:center"><select class="t grow" id="schPick" aria-label="Pick a check to override"><option value="">Pick a check…</option>${CHECKS.filter(a=>!X.c[a.id]).map(a=>`<option value="${h(a.id)}">${h(a.cat)} · ${h(a.name)}</option>`).join('')}</select><button type="button" class="btn ghost" id="schPickGo">Add</button></div>
+ <p class="note" id="schMsg" role="alert" style="color:var(--red);font-weight:600"></p>
+ <div class="actions"><button type="button" class="btn ghost" id="schNo">Cancel</button><button type="button" class="btn" id="schGo">Save schedules</button></div>`;
+  $$('[data-snm]',b).forEach(x=>x.oninput=()=>{X.list[+x.dataset.snm].name=x.value});
+  $$('[data-sd]',b).forEach(x=>x.onchange=()=>{const s=X.list[+x.dataset.sd],d=+x.value;s.days=x.checked?[...new Set([...s.days,d])]:s.days.filter(y=>y!==d);draw()});
+  $$('[data-sdel]',b).forEach(x=>x.onclick=()=>{const s=X.list[+x.dataset.sdel];X.list.splice(+x.dataset.sdel,1);for(const m of [X.g,X.c])for(const k in m)if(m[k]===s.id)delete m[k];draw()});
+  $('#schAdd',b).onclick=()=>{X.list.push({id:'s'+uid().slice(0,8),name:'Twice a week',days:[3,5]});draw()};
+  $$('[data-sg]',b).forEach(x=>x.onchange=()=>{if(x.value)X.g[x.dataset.sg]=x.value;else delete X.g[x.dataset.sg];draw()});
+  $$('[data-sc]',b).forEach(x=>x.onchange=()=>{X.c[x.dataset.sc]=x.value;draw()});
+  $$('[data-scx]',b).forEach(x=>x.onclick=()=>{delete X.c[x.dataset.scx];draw()});
+  $('#schPickGo',b).onclick=()=>{const id=$('#schPick',b).value;if(!id)return;const a=CHECKS.find(y=>y.id===id);X.c[id]=X.g[a.cat]||X.list[X.list.length>1?1:0].id;draw()};
+  $('#schNo',b).onclick=()=>openAdmin();
+  $('#schGo',b).onclick=async()=>{const bad=X.list.find(s=>!s.days.length),noName=X.list.find(s=>!s.name.trim());if(bad||noName){$('#schMsg',b).textContent=bad?`Tick at least one day for ${bad.name||'each schedule'}.`:'Give every schedule a name.';return}
+   X.list.forEach(s=>{s.name=s.name.trim();s.days.sort()});const go=$('#schGo',b);go.disabled=true;go.textContent='Saving…';
+   try{const cur=await store().getRoles()||{};const nr={...cur,sched:X};await store().setRoles(nr);ROLES={...ROLES,sched:X};toast('Check schedules saved');try{renderChecks()}catch(e){}openAdmin()}
+   catch(e){go.disabled=false;go.textContent='Save schedules';$('#schMsg',b).textContent=errMsg(e)}}};
+ draw()}
 function devName(ua){ua=ua||'';const os=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':/Mac OS X/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'';const br=/CriOS|Chrome\//.test(ua)&&!/Edg/.test(ua)?'Chrome':/Edg/.test(ua)?'Edge':/FxiOS|Firefox/.test(ua)?'Firefox':/Safari/.test(ua)?'Safari':'';return[os,br].filter(Boolean).join(' · ')||'Unknown device'}
 async function openBugs(){let l;try{l=await store().getBugs()||[]}catch(e){toast(errMsg(e));return}
  let show='open';const b=openOv('Bug reports','');
@@ -2597,7 +2642,7 @@ function openRooms(pre){const PB=pendBlds(),R=(S.rooms||[]).slice().sort((a,b)=>
 const ADMIN_TOOLS=[
  ['activity','Activity','Who did what, day by day'],
  ['subs','Review “Other” Items','Sort Other items into types'],
- ['sugs','Suggestions','Ideas from the team'],['bugs','Bug reports','Problems techs ran into'],
+ ['sugs','Suggestions','Ideas from the team'],['sched','Check schedules','Which days weekly checks are due'],['bugs','Bug reports','Problems techs ran into'],
  ['import','Import from Excel','Bring in old-system gear'],
  ['export','Export to Excel','Download the inventory'],
  ['audit','Yearly audit','Start, finish, finance export'],
@@ -2613,7 +2658,7 @@ const ADMIN_TOOLS=[
  ['signin','Change sign-in on this device','Fix the initials on this device'],
  ['setupqr','Show token setup code','QR the team scans to connect'],
  ['password','Change admin password','Asks for the current one first']];
-const ADMIN_GROUPS=[['Daily',['activity','subs','sugs','bugs']],['Rooms and buildings',['rooms','pins','labels']],['Reports and audits',['repairs','export','audit','import','storage']],['AV tags',['tags']],['Team and access',['team','assign','tests','signin','setupqr','password']]];
+const ADMIN_GROUPS=[['Daily',['activity','subs','sugs','bugs']],['Weekly checks',['sched']],['Rooms and buildings',['rooms','pins','labels']],['Reports and audits',['repairs','export','audit','import','storage']],['AV tags',['tags']],['Team and access',['team','assign','tests','signin','setupqr','password']]];
 function openAdmin(){loadBugCount();const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nRev=reviewCount(),nAct=actNewCount(),nDmg=S.items.filter(i=>i.avTag&&i.tagDamaged&&!i.retired).length;
  const nOOS=S.items.filter(i=>!i.retired&&condL(i.condition)==='Out of service').length,nUnl=unlistedPairs().length,nPB=pendBlds().length,nOOP=S.items.filter(outOfPlace).length,nCD=S.items.filter(i=>i.countDiff&&!i.retired).length,nLate=(S.res||[]).filter(resLate).length;const nBug=S.bugsOpen||0;const badge={bugs:nBug,subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl+nPB};
  const tile=k=>{const[,t,d]=T[k],n=badge[k]||0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`};
@@ -2631,7 +2676,7 @@ function openAdmin(){loadBugCount();const T=Object.fromEntries(ADMIN_TOOLS.map(x
   if(k==='export'){if(!S.items.length){toast('Nothing to export yet.');return}openExport()}
   else if(k==='setupqr')openSetupQR();
   else if(k==='tagLater'){closeOv();S.nt=true;S.ntWhy=norm(TAG_LATER);S.ret=false;showTab('inventory');renderInv()}
-  else if(k==='labels')openLabels();else if(k==='repairs')openRepairs();else if(k==='counts')openCounts();else if(k==='assign')openAssign();else if(k==='tests')openTests();else if(k==='resv'){closeOv();showTab('res');scrollTo(0,0)}else if(k==='oop')openOOP();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='bugs')openBugs();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
+  else if(k==='labels')openLabels();else if(k==='repairs')openRepairs();else if(k==='counts')openCounts();else if(k==='assign')openAssign();else if(k==='tests')openTests();else if(k==='resv'){closeOv();showTab('res');scrollTo(0,0)}else if(k==='oop')openOOP();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='bugs')openBugs();else if(k==='sched')openSched();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',navDone),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}

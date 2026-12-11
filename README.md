@@ -23,6 +23,16 @@ There are no separate weekly-check stickers any more: any item with an AV tag ca
 
 **Room QR codes** (admin dashboard) prints room codes only. Pick rooms by building, or use *Select weekly-check homes*. The list includes every room on the Rooms list, plus weekly-check homes with no room number, like laptop lockers.
 
+## Check schedules
+
+By default every weekly check is due by **Friday**, and the list resets Saturday morning. Admins can change this under **Admin dashboard › Check schedules**:
+
+- **Schedules:** a name plus day boxes. Each ticked day is a deadline, e.g. *Twice a week* = Wed + Fri. The first schedule is the default.
+- **By group:** put a whole group (e.g. Laptops) on a schedule.
+- **Single checks:** override one check, e.g. one laptop on a tighter schedule.
+
+Rows show **Due Fri** / **Due today**, or **Overdue** in red if the last deadline was missed. Overdue carries forward until someone checks it. Check history keeps its times, so changing a schedule loses nothing.
+
 ## Scanning on the weekly checks
 
 Tap **Scan** on the Weekly checks tab and scan an item's **AV tag** (any item on the weekly checks with a tag linked, including ones added later). Then either scan its **room code** to verify it's home, or tap what it's doing instead (**Staged for an event**, **Currently in use**, **Rented to client**; not *Unfound*, since you're holding it). That jumps to its row with *Not home* and the reason already picked, ready for the details (room, client, reservation #).

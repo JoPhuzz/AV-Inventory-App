@@ -25,7 +25,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1900);$('[data-tab=checks]').click();await wait(30);
  console.log($('#ckWeek').textContent,'|',$('#ckTodo').textContent,$('#ckDoneC').textContent);
  T('progress',/1 of 2/.test($('#ckWeek').textContent)&&$('#ckTodo').textContent==='To do (1)'&&$('#ckDoneC').textContent==='Done (1)');
- T('row tags',/✓ This week/.test($('.ck-row[data-id="conf-1"] .wkt').textContent)&&/Not yet/.test($('.ck-row[data-id="laptop-1"] .wkt').textContent)&&$('.ck-row[data-id="conf-1"]').classList.contains('wkdone'));
+ T('row tags',/✓ This week/.test($('.ck-row[data-id="conf-1"] .wkt').textContent)&&/Due (today|[A-Z][a-z]{2})/.test($('.ck-row[data-id="laptop-1"] .wkt').textContent)&&$('.ck-row[data-id="conf-1"]').classList.contains('wkdone'));
  $('#ckTodo').click();await wait(20);T('to do filter',$$('#checks .ck-row').filter(r=>!r.hidden).map(r=>r.dataset.id).join()==='laptop-1'&&$('#ckTodo').classList.contains('on'));
  const row=$('.ck-row[data-id="laptop-1"]');row.querySelector('[data-act=mine]').click();await wait(10);$('.ck-row[data-id="laptop-1"] [data-act=home]').click();await wait(20);
  T('updates live',$('#ckTodo').textContent==='To do (0)'&&/2 of 2/.test($('#ckWeek').textContent));

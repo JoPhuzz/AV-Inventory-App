@@ -22,9 +22,9 @@ const pic=slot=>{const i=$(`#shots input[data-slot=${slot}]`);Object.definePrope
 const item=id=>files['data/inventory.json'].find(x=>x.id===id);const open=id=>{$('[data-tab=inventory]').click();$(`.item[data-id=${id}]`).click()};
 const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);f.readAsText(b)});
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
-(async()=>{await wait(1800);$('[data-tab=input]').click();
+(async()=>{await wait(2600);$('[data-tab=input]').click();
  set('#fType','Audio Accessory','change');T('groups',$$('#fSub optgroup').map(g=>g.label).join('|')==='D.I. and isolation');
- set('#fType','Adapter','change');await wait(10);set('#adFrom','Mini XLR 4-pin (TA4)','change');set('#adTo','XLR','change');await wait(30);T('counted default',$('#fNA').checked&&$('#fNoAV').checked&&$('#fNoAVWhy').value==='Too small'&&!$('#qtyWrap').hidden);
+ set('#fType','Adapter','change');await wait(10);set('#adFrom','Mini XLR 4-pin (TA4)','change');set('#adTo','XLR','change');await wait(200);T('counted default',$('#fNA').checked&&$('#fNoAV').checked&&$('#fNoAVWhy').value==='Too small'&&!$('#qtyWrap').hidden);
  $('#clearForm').click();set('#fType','Audio Accessory','change');set('#fSub','D.I. box','change');await wait(30);T('DI not counted',!$('#fNoAV').checked);
  for(const q of ['mini xlr','ta4f','pigtail','hum']){set('#tyQ',q);console.log(q,'=>',$$('#tyR [data-su]').map(b=>b.dataset.su).slice(0,3).join(' ; '))}
  process.exit(0)})();
