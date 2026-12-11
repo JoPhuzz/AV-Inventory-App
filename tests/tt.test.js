@@ -30,7 +30,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  T('cable group',/Cable/.test($('.ntsum').textContent)||!files['data/inventory.json'].some(i=>i.type==='Cable'));T('not tagged yet group',/Not tagged yet/.test($('.ntsum').textContent)&&!ids().includes('A1'));
  $$('[data-ntw]').find(b=>/Tag later/.test(b.textContent)).click();await wait(30);T('reason filter',ids().join()==='CR');
  // admin card
- $('#adminBtn').click();await wait(50);set('#agPw','password1');sub('#agF');await wait(900);T('admin card',/3 items waiting for AV tags/.test($('#admAtt').textContent));closeOvX=$('#ovClose');if(closeOvX)closeOvX.click();
+ $('#adminBtn').click();await wait(50);set('#agPw','password1');sub('#agF');await wait(900);T('admin card',/3 items waiting for AV tags/.test($('#admAtt').textContent));T('not tagged yet line',/\d+ items? not tagged yet/.test($('#admAtt').textContent));{const nb=$('#admAtt [data-adm=notTagged]');T('not tagged opens filter',!!nb);if(nb){nb.click();await wait(60);T('filter shows Not tagged yet',/Not tagged yet/.test($('#invList').textContent)&&!$('#invList').textContent.includes('Cord Reel'));const ar=$('[data-ntw=""]');if(ar){ar.click();await wait(40)}}}closeOvX=$('#ovClose');if(closeOvX)closeOvX.click();
  // tag them
  open('CR');await wait(30);$('#itTagThem').click();await wait(30);T('tag screen',/3/.test($('#ttLeft').textContent));
  set('#ttAV','000501');sub('#ttF');await wait(700);T('one tagged',g('CR').qty===2&&inv().some(i=>i.avTag==='000501'&&i.subtype==='Cord Reel'&&!i.noAvTag&&i.outlets==='4'&&i.photos));
