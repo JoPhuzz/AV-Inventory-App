@@ -23,6 +23,18 @@ There are no separate weekly-check stickers any more: any item with an AV tag ca
 
 **Room QR codes** (admin dashboard) prints room codes only. Pick rooms by building, or use *Select weekly-check homes*. The list includes every room on the Rooms list, plus weekly-check homes with no room number, like laptop lockers.
 
+## Working with no signal
+
+- **Opening the app:** on the GitHub Pages link, the app, the scanner/QR/Excel libraries and the last inventory data this phone downloaded are kept on the phone (`sw.js`). With no signal the app still opens and the header says *Offline · last saved copy*. Photos aren't kept offline.
+- **Saving:** inventory edits, **Checks complete** and audit scans made with no signal wait on the phone ("N saves waiting to upload") and send by themselves when signal comes back.
+- **Forget token** also clears the data kept on that phone.
+
+## How saves stay safe
+
+- **Only changed fields are saved.** A save writes the fields this phone changed onto the latest copy, so two techs editing different fields of the same item both keep their changes. If both changed the *same* field, the later save wins, the item's history notes it, and the tech sees a heads-up.
+- **No double logs.** Each Checks complete has an ID, so tapping it again after a failed save never logs the same checks twice.
+- **Smaller files.** Data files are stored one record per line. Each item keeps its newest 8 history entries; older ones move to `data/history-archive/<year>.json` and load with *Show older changes* on the item's history.
+
 ## Check schedules
 
 By default every weekly check is due by **Friday**, and the list resets Saturday morning. Admins can change this under **Admin dashboard › Check schedules**:

@@ -418,7 +418,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261210.1815';
+const APP_VERSION='20261210.1930';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -625,16 +625,24 @@ const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>r
 const P={items:'data/inventory.json',logs:'data/weekly-checks.json',status:'data/check-status.json'};
 // Where the app saves its data. Fixed here on purpose: techs only enter a token. Change these if the data repo moves.
 const GH_REPO={owner:'JoPhuzz',repo:'AV-Inventory-System',branch:'main'};
+/* One record per line: small files, but GitHub still shows which item changed. */
+/* The last copy of each item seen from GitHub: what a save compares against to find the fields this phone changed. */
+const SRV=new Map();const srvSnap=L=>{SRV.clear();(L||[]).forEach(x=>{if(x&&x.id)SRV.set(x.id,JSON.stringify(x))})};
+const jfmt=d=>Array.isArray(d)?'[\n'+d.map(x=>JSON.stringify(x)).join(',\n')+'\n]':d&&typeof d==='object'?'{\n'+Object.entries(d).map(([k,v])=>JSON.stringify(k)+':'+JSON.stringify(v)).join(',\n')+'\n}':JSON.stringify(d);
 const G={cfg:(t=>t&&t.token?{...GH_REPO,token:t.token}:null)(ls.get('avinv.gh',null)),
  base(){return `https://api.github.com/repos/${encodeURIComponent(this.cfg.owner)}/${encodeURIComponent(this.cfg.repo)}/contents/`},
  hdr(){return{Authorization:'Bearer '+this.cfg.token,Accept:'application/vnd.github+json'}},
  async get(path){return fetch(this.base()+path+'?ref='+encodeURIComponent(this.cfg.branch),{headers:this.hdr(),cache:'no-store'})},
- async read(path,fb){const r=await this.get(path);if(r.status===404)return{data:fb,sha:null};if(!r.ok)throw new Error('GitHub '+r.status+' reading '+path);
+ cache:{},
+ async read(path,fb){const r=await this.get(path);if(r.status===404){this.cache[path]={data:JSON.parse(JSON.stringify(fb)),sha:null};return{data:fb,sha:null}}if(!r.ok)throw new Error('GitHub '+r.status+' reading '+path);
   const j=await r.json();let txt=j.content;if(!txt&&j.git_url){const g=await fetch(j.git_url,{headers:this.hdr()});txt=(await g.json()).content}
-  return{data:txt?JSON.parse(b64dec(txt)):fb,sha:j.sha}},
+  const data=txt?JSON.parse(b64dec(txt)):fb;if(path===P.items)srvSnap(data);this.cache[path]={data:JSON.parse(JSON.stringify(data)),sha:j.sha};return{data,sha:j.sha}},
  put(path,content,sha,message){return fetch(this.base()+path,{method:'PUT',headers:{...this.hdr(),'Content-Type':'application/json'},body:JSON.stringify({message,content,branch:this.cfg.branch,...(sha?{sha}:{})})})},
- async mutate(path,fb,fn,msg){for(let i=0;i<4;i++){const{data,sha}=await this.read(path,fb);const nd=fn(JSON.parse(JSON.stringify(data)));const r=await this.put(path,b64enc(JSON.stringify(nd,null,1)),sha,msg);
-  if(r.ok)return nd;if(r.status!==409&&r.status!==422)throw new Error('GitHub '+r.status+' saving '+path);await new Promise(z=>setTimeout(z,400+Math.random()*700))}throw new Error('GitHub was busy. Try again.')},
+ /* Saves try the copy from the last read first (skips a download); GitHub rejects it if anyone saved since, and then it re-reads. */
+ async mutate(path,fb,fn,msg){for(let i=0;i<5;i++){const c=i===0?this.cache[path]:null;let data,sha;if(c){data=c.data;sha=c.sha}else({data,sha}=await this.read(path,fb));
+  const nd=fn(JSON.parse(JSON.stringify(data)));const r=await this.put(path,b64enc(jfmt(nd)),sha,msg);
+  if(r.ok){let ns=null;try{ns=(await r.json()).content.sha}catch(e){}if(path===P.items)srvSnap(nd);if(ns)this.cache[path]={data:JSON.parse(JSON.stringify(nd)),sha:ns};else delete this.cache[path];return nd}
+  delete this.cache[path];if(r.status!==409&&r.status!==422)throw new Error('GitHub '+r.status+' saving '+path);if(!c)await new Promise(z=>setTimeout(z,400+Math.random()*700))}throw new Error('GitHub was busy. Try again.')},
  fileURL(path){return `https://github.com/${this.cfg.owner}/${this.cfg.repo}/blob/${this.cfg.branch}/${path}`}
 };
 
@@ -668,13 +676,15 @@ const ST={
   async reserveTags(n,by){const d=await db.doc('config/tags').get(),c=d.exists?d.data():{next:1,sheets:[]},start=c.next||1;await db.doc('config/tags').set({next:start+n,sheets:[...(c.sheets||[]),{from:start,to:start+n-1,at:Date.now(),by}].slice(-200)});return start}
  },
  github:{
-  async saveItem(rec){const msg=`${S.editing?'Update':'Add'} ${rec.type}: ${rec.make} ${rec.model}`.trim(),ph=(rec.photos&&Object.values(rec.photos).some(p=>p&&p.ob))?OB_PH.splice(0):[];if(OB.q.length||!navigator.onLine||ph.length)return obQueue([rec],msg,ph);try{S.items=await G.mutate(P.items,[],a=>{const i=a.findIndex(x=>x.id===rec.id);i>=0?a[i]=rec:a.push(rec);return a},msg);renderInv()}catch(e){if(netErr(e))return obQueue([rec],msg,[]);throw e}},
+  async saveItem(rec){const msg=`${S.editing?'Update':'Add'} ${rec.type}: ${rec.make} ${rec.model}`.trim(),ph=(rec.photos&&Object.values(rec.photos).some(p=>p&&p.ob))?OB_PH.splice(0):[];if(OB.q.length||!navigator.onLine||ph.length)return obQueue([rec],msg,ph);try{const ctx={},bs=baseOf([rec]);S.items=await G.mutate(P.items,[],a=>applyRecs(a,[rec],bs,ctx),msg);afterSave(ctx);renderInv()}catch(e){if(netErr(e))return obQueue([rec],msg,[]);throw e}},
   async deleteItem(id){S.items=await G.mutate(P.items,[],a=>a.filter(x=>x.id!==id),'Remove inventory item');renderInv()},
   async deleteItems(ids,msg){const k=new Set(ids);S.items=await G.mutate(P.items,[],a=>a.filter(x=>!k.has(x.id)),msg||'Remove items');renderInv()},
   async uploadPhoto(itemId,slot,blob){const path=`photos/${itemId}-${slot}.jpg`;if(!navigator.onLine||OB.q.length)return obPhoto(itemId,slot,blob,path);try{return await this._uploadPhoto(itemId,slot,blob)}catch(e){if(netErr(e))return obPhoto(itemId,slot,blob,path);throw e}},
   async _uploadPhoto(itemId,slot,blob){const path=`photos/${itemId}-${slot}.jpg`;let sha=null;const ex=await G.get(path);if(ex.ok)sha=(await ex.json()).sha;
    const r=await G.put(path,await blobB64(blob),sha,`Photo (${slot}) for item ${itemId}`);if(!r.ok)throw new Error('GitHub '+r.status+' uploading photo');return{path}},
-  async submit(log,statuses){S.logs=await G.mutate(P.logs,[],a=>{a.unshift(log);return a},`Weekly checks: ${log.entries.length} item(s)`);S.status=await G.mutate(P.status,{},m=>Object.assign(m,statuses),'Update check status');renderChecks(false)},
+  /* A retry never logs the same checks twice (same log id), and an older status never replaces a newer one. */
+  async _submit(log,statuses){S.logs=await G.mutate(P.logs,[],a=>{if(!a.some(x=>x.id===log.id))a.unshift(log);return a},`Weekly checks: ${log.entries.length} item(s)`);S.status=await G.mutate(P.status,{},m=>stMerge(m,statuses),'Update check status');renderChecks(false)},
+  async submit(log,statuses){if(OB.q.length||!navigator.onLine)return obChecks(log,statuses);try{await this._submit(log,statuses)}catch(e){if(netErr(e))return obChecks(log,statuses);throw e}},
   async download(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)},
   async getAdmin(){return(await G.read('data/admin.json',null)).data},
   async setAdmin(a){await G.mutate('data/admin.json',null,()=>a,'Set admin password (hash only)')},
@@ -682,7 +692,7 @@ const ST={
   async setTeam(l){await G.mutate('data/team.json',[],()=>l,'Update team list')},
   async getRoles(){return(await G.read('data/roles.json',{})).data||{}},
   async setRoles(r){await G.mutate('data/roles.json',{},()=>r,'Update team roles')},
-  async saveItems(recs,msg){if(OB.q.length||!navigator.onLine)return obQueue(recs,msg||'Update items');try{S.items=await G.mutate(P.items,[],a=>{recs.forEach(rec=>{const i=a.findIndex(x=>x.id===rec.id);i>=0?a[i]=rec:a.push(rec)});return a},msg||'Update items');renderInv()}catch(e){if(netErr(e))return obQueue(recs,msg||'Update items');throw e}},
+  async saveItems(recs,msg){if(OB.q.length||!navigator.onLine)return obQueue(recs,msg||'Update items');try{const ctx={},bs=baseOf(recs);S.items=await G.mutate(P.items,[],a=>applyRecs(a,recs,bs,ctx),msg||'Update items');afterSave(ctx);renderInv()}catch(e){if(netErr(e))return obQueue(recs,msg||'Update items');throw e}},
   async getTags(){return(await G.read('data/tags.json',{next:1})).data},
   async getAudits(){return(await G.read('data/audits.json',[])).data},
   async getRooms(){return(await G.read('data/rooms.json',[])).data},
@@ -710,27 +720,63 @@ const OB={q:[],busy:false,ready:false,
  async put(){try{const d=await this.db();await new Promise((ok,no)=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(this.q,'q');tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})}catch(e){try{ls.set('avinv.outbox',this.q.map(o=>({...o,photos:[]})))}catch(x){}}}};
 const netErr=e=>!navigator.onLine||!!(e&&/failed to fetch|networkerror|network error|load failed|offline|timed? ?out|internet connection/i.test(e.message||''));
 const blobBuf=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsArrayBuffer(b)});
+/* ---------- Safer saves: only the fields you changed are written onto the latest copy ---------- */
+const jeq=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+const hkey=e=>(e.at||0)+'|'+(e.by||'')+'|'+JSON.stringify(e.changes||[]);
+const FLD_L={building:'Building',room:'Room',condition:'Condition',issue:'Issue',description:'Description',avTag:'AV tag',serial:'Serial #',make:'Make',model:'Model',type:'Item type',subtype:'Kind',qty:'Quantity',photos:'Photos',weekly:'Weekly check',kitId:'Kit',retired:'Retired',kitName:'Kit name',noAvTag:'Can\'t be tagged',noAvTagReason:'Reason',length:'Length',home:'Home'};
+const baseOf=recs=>{const o={};(recs||[]).forEach(r=>{const b=SRV.get(r.id);if(b)o[r.id]=JSON.parse(b)});return o};
+function mergeRec(cur,base,rec){if(!cur||!base||jeq(base,rec))return{out:rec,clash:[]};const out={...cur},clash=[],skip=['history','updatedAt','updatedBy'];
+ new Set([...Object.keys(base),...Object.keys(rec)]).forEach(k=>{if(skip.includes(k)||jeq(rec[k],base[k]))return;
+  if(k==='photos'&&rec.photos&&typeof rec.photos==='object'){const C=cur.photos||{},B=base.photos||{},p={...C};new Set([...Object.keys(B),...Object.keys(rec.photos)]).forEach(sl=>{const a=rec.photos[sl],b=B[sl];if(jeq(a,b))return;if(!jeq(C[sl],b)&&!jeq(C[sl],a))clash.push('photos');if(a===undefined)delete p[sl];else p[sl]=a});out.photos=p;return}
+  if(!jeq(cur[k],base[k])&&!jeq(cur[k],rec[k]))clash.push(k);if(rec[k]===undefined)delete out[k];else out[k]=rec[k]});
+ const bm=new Map((base.history||[]).map(e=>[hkey(e),JSON.stringify(e)])),H=(cur.history||[]).slice();
+ (rec.history||[]).forEach(e=>{const k=hkey(e),bj=bm.get(k);if(bj===undefined){if(!H.some(x=>hkey(x)===k))H.push(e)}else if(bj!==JSON.stringify(e)){const j=H.findIndex(x=>hkey(x)===k);if(j>=0)H[j]=e}});
+ out.history=H;out.updatedAt=rec.updatedAt||Date.now();out.updatedBy=rec.updatedBy||ME;
+ const cl=[...new Set(clash)];if(cl.length)out.history.push({at:Date.now(),by:rec.updatedBy||ME,changes:[{f:'Same field changed twice',note:`${cl.map(k=>FLD_L[k]||k).join(', ')}: this change replaced ${cur.updatedBy||'someone'}'s from ${fmtDT(cur.updatedAt)}`}]});
+ return{out,clash:cl,who:cur.updatedBy||'Someone'}}
+/* Item history: the newest HCAP changes stay on the item; older ones move to data/history-archive/<year>.json. */
+const HCAP=8;
+function capHist(r,arch){const H=r.history||[];if(H.length<=HCAP)return r;const old=H.slice(0,H.length-HCAP);arch.push(...old.map(e=>({...e,item:r.id})));return{...r,history:H.slice(-HCAP),histOld:(r.histOld||0)+old.length}}
+function applyRecs(a,recs,bases,ctx){ctx.arch=[];ctx.clash=[];recs.forEach(rec=>{const i=a.findIndex(x=>x.id===rec.id),cur=i>=0?a[i]:null,m=mergeRec(cur,bases&&bases[rec.id],rec);if(m.clash.length)ctx.clash.push({id:rec.id,fields:m.clash,who:m.who});const r=capHist(m.out,ctx.arch);i>=0?a[i]=r:a.push(r)});return a}
+function afterSave(ctx){if(ctx.clash&&ctx.clash.length){const c=ctx.clash[0],it=S.items.find(x=>x.id===c.id);toast(`Heads up: ${c.who} also changed ${c.fields.map(k=>FLD_L[k]||k).join(', ')} on ${it?nm(it):'this item'} just now. Yours was kept; both are in its history.`)}
+ if(ctx.arch&&ctx.arch.length)archiveHist(ctx.arch).catch(()=>{})}
+async function archiveHist(list,strict){const by={};list.forEach(e=>{const y=new Date(e.at||Date.now()).getFullYear();(by[y]=by[y]||[]).push(e)});
+ for(const y of Object.keys(by)){try{await G.mutate(`data/history-archive/${y}.json`,[],a=>{const k=new Set(a.map(e=>e.item+'|'+hkey(e)));by[y].forEach(e=>{if(!k.has(e.item+'|'+hkey(e)))a.push(e)});return a},'Archive older item history')}
+  catch(e){if(strict)throw e;OB.q.push({id:uid(),kind:'archive',at:Date.now(),by:ME,msg:'Archive older item history',arch:by[y]});await OB.put();obBar()}}}
+async function oldHist(id){const out=[];for(let y=new Date().getFullYear();y>=2026;y--){try{const{data}=await G.read(`data/history-archive/${y}.json`,[]);out.push(...(data||[]).filter(e=>e.item===id))}catch(e){}}return out.sort((a,b)=>b.at-a.at)}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-oldh]');if(!b)return;b.disabled=true;b.textContent='Loading…';const L=await oldHist(b.dataset.oldh),box=b.nextElementSibling;b.remove();
+ if(box)box.innerHTML=L.length?L.map(e=>`<div class="he"><b>${h(fmtDT(e.at))} · ${h(e.by||'?')}</b><span>${(e.changes||[]).map(c=>c.note?`${h(c.f)} ${h(c.note)}`:`${h(c.f)}: ${h(c.from||'blank')} → ${h(c.to||'blank')}`).join('<br>')}</span></div>`).join(''):'<p class="note">Couldn\'t load older history. Try again with signal.</p>'});
+/* Weekly checks and audits saved with no signal wait in the same queue as inventory saves. */
+const stMerge=(m,sts)=>{Object.entries(sts||{}).forEach(([k,v])=>{const c=m[k];if(!c||(c.loggedAt||c.at||0)<=(v.loggedAt||v.at||0))m[k]=v});return m};
+async function obChecks(log,statuses){OB.q.push({id:uid(),kind:'checks',at:Date.now(),by:ME,msg:'Weekly checks',log:JSON.parse(JSON.stringify(log)),statuses:JSON.parse(JSON.stringify(statuses))});await OB.put();
+ if(!S.logs.some(l=>l.id===log.id))S.logs.unshift(log);stMerge(S.status,statuses);try{renderChecks(false)}catch(e){}obBar();return{queued:true}}
+function applyMarks(a,marks,by){a.marks=a.marks||{};(marks||[]).forEach(([iid,st,ex,at])=>{if(!st)delete a.marks[iid];else a.marks[iid]={st,at,by,how:(ex&&ex.how)||'manual',...(ex||{})}})}
+function obApplyAudit(){try{if(!AUD.list)return;OB.q.forEach(o=>{if(o.kind!=='audit')return;const a=AUD.list.find(x=>x.id===o.auditId);if(a&&!a.closedAt)applyMarks(a,o.marks,o.by)});AUD.cur=AUD.list.find(a=>!a.closedAt)||null}catch(e){}}
+async function obAudit(auditId,marks,msg){OB.q.push({id:uid(),kind:'audit',at:Date.now(),by:ME,msg,auditId,marks});await OB.put();obApplyAudit();try{renderAudit()}catch(e){}obBar();return true}
+const hashStr=t=>{let x=5381;for(let i=0;i<t.length;i++)x=((x<<5)+x+t.charCodeAt(i))|0;return(x>>>0).toString(36)};
 const obPending=id=>OB.q.some(o=>(o.recs||[]).some(r=>r.id===id));
-function obApplyLocal(){OB.q.forEach(o=>(o.recs||[]).forEach(r=>{const i=S.items.findIndex(x=>x.id===r.id);i>=0?S.items[i]=r:S.items.push(r)}));OB.q.forEach(o=>(o.photos||[]).forEach(p=>{try{if(!PH.has(p.path)&&p.buf)PH.set(p.path,URL.createObjectURL(new Blob([p.buf],{type:p.type})))}catch(e){}}))}
+function obApplyLocal(){OB.q.forEach(o=>{if(o.kind==='checks'){if(!S.logs.some(l=>l.id===o.log.id))S.logs.unshift(o.log);stMerge(S.status,o.statuses)}});obApplyAudit();OB.q.forEach(o=>(o.recs||[]).forEach(r=>{const i=S.items.findIndex(x=>x.id===r.id);i>=0?S.items[i]=r:S.items.push(r)}));OB.q.forEach(o=>(o.photos||[]).forEach(p=>{try{if(!PH.has(p.path)&&p.buf)PH.set(p.path,URL.createObjectURL(new Blob([p.buf],{type:p.type})))}catch(e){}}))}
 function obBar(){let b=$('#obBar');const n=OB.q.length;if(!n){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='obBar';b.className='obbar';b.setAttribute('role','status');document.body.appendChild(b)}
  b.innerHTML=`<span><b>${n} save${n===1?'':'s'} waiting to upload.</b> ${navigator.onLine?'Sending…':'No signal. They\'re kept on this phone and send by themselves.'}</span><button type="button" class="btn" id="obGo" ${OB.busy?'disabled':''}>${OB.busy?'Sending…':'Send now'}</button>`;$('#obGo').onclick=()=>obFlush(true)}
-async function obQueue(recs,msg,photos){const at=Date.now(),ph=[];for(const p of (photos||[]))ph.push({itemId:p.itemId,slot:p.slot,path:p.path,type:p.blob.type||'image/jpeg',buf:await blobBuf(p.blob)});OB.q.push({id:uid(),at,by:ME,msg,recs:JSON.parse(JSON.stringify(recs)),photos:ph});await OB.put();(recs||[]).forEach(r=>{const i=S.items.findIndex(x=>x.id===r.id);i>=0?S.items[i]=r:S.items.push(r)});try{renderInv()}catch(e){}obBar();return{queued:true}}
+async function obQueue(recs,msg,photos){const at=Date.now(),ph=[];for(const p of (photos||[]))ph.push({itemId:p.itemId,slot:p.slot,path:p.path,type:p.blob.type||'image/jpeg',buf:await blobBuf(p.blob)});OB.q.push({id:uid(),at,by:ME,msg,recs:JSON.parse(JSON.stringify(recs)),base:baseOf(recs),photos:ph});await OB.put();(recs||[]).forEach(r=>{const i=S.items.findIndex(x=>x.id===r.id);i>=0?S.items[i]=r:S.items.push(r)});try{renderInv()}catch(e){}obBar();return{queued:true}}
 async function obFlush(manual){if(OB.busy||!OB.q.length||S.mode!=='github'||!G.cfg)return;OB.busy=true;obBar();let sent=0;
- try{while(OB.q.length){const o=OB.q[0];
+ try{while(OB.q.length){const o=OB.q[0],kind=o.kind||'items';
+   if(kind==='checks')await ST.github._submit(o.log,o.statuses);
+   else if(kind==='audit'){let gone=false;AUD.list=await ST.github.auditMutate(L=>{const a=L.find(x=>x.id===o.auditId);if(!a||a.closedAt){gone=true;return L}applyMarks(a,o.marks,o.by);return L},(o.msg||'Audit update')+' (saved offline)');AUD.cur=AUD.list.find(a=>!a.closedAt)||null;if(gone)toast('An audit scan saved offline was dropped: that audit was already finished.');try{renderAudit()}catch(e){}}
+   else if(kind==='archive')await archiveHist(o.arch,true);
+   else{
    for(const p of (o.photos||[])){if(p.done)continue;await ST.github._uploadPhoto(p.itemId,p.slot,new Blob([p.buf],{type:p.type}));p.done=true;await OB.put()}
    o.recs.forEach(r=>{if(r.photos)Object.keys(r.photos).forEach(k=>{if(r.photos[k]&&r.photos[k].ob)r.photos[k]={path:r.photos[k].path}})});
-   const up=Date.now(),note=`saved offline at ${fmtDT(o.at)}, uploaded at ${fmtDT(up)}`;
-   S.items=await G.mutate(P.items,[],a=>{o.recs.forEach(rec=>{const r=JSON.parse(JSON.stringify(rec)),i=a.findIndex(x=>x.id===r.id),cur=i>=0?a[i]:null,base=(o.base||{})[r.id]||0,h=r.history||[];
-     const clash=cur&&(cur.updatedAt||0)>base&&(cur.updatedAt||0)>(o.at-1)&&cur.updatedBy!==r.updatedBy;
+   const up=Date.now(),note=`saved offline at ${fmtDT(o.at)}, uploaded at ${fmtDT(up)}`,recs=o.recs.map(rec=>{const r=JSON.parse(JSON.stringify(rec)),h=r.history||[];
      if(h.length&&h[h.length-1].at>=o.at-5000&&!(h[h.length-1].changes||[]).some(c=>c.f==='Offline save'))h[h.length-1]={...h[h.length-1],changes:[...(h[h.length-1].changes||[]),{f:'Offline save',note}]};else if(!h.some(e=>(e.changes||[]).some(c=>c.f==='Offline save'&&c.note===note)))h.push({at:o.at,by:o.by,changes:[{f:'Offline save',note}]});
-     if(clash)h.push({at:up,by:o.by,changes:[{f:'Offline save',note:`replaced a change ${cur.updatedBy||'someone'} made at ${fmtDT(cur.updatedAt)} while this phone had no signal`}]});
-     r.history=h.slice(-200);i>=0?a[i]=r:a.push(r)});return a},(o.msg||'Update items')+' (saved offline)');
+     r.history=h;return r});
+   const ctx={};S.items=await G.mutate(P.items,[],a=>applyRecs(a,recs,o.base,ctx),(o.msg||'Update items')+' (saved offline)');afterSave(ctx)}
    OB.q.shift();await OB.put();sent++;obBar()}
   if(sent)toast(`All uploaded: ${sent} offline save${sent===1?'':'s'} sent`)}
  catch(e){if(manual)toast(netErr(e)?'Still no signal. They\'ll send by themselves.':errMsg(e))}
  finally{OB.busy=false;try{obApplyLocal();renderInv()}catch(e){}obBar()}}
 async function obInit(){OB.q=await OB.get();OB.ready=true;obApplyLocal();obBar();if(OB.q.length&&navigator.onLine)obFlush()}
-window.addEventListener('online',()=>obFlush());window.addEventListener('offline',()=>obBar());obInit();setInterval(()=>{if(OB.q.length&&navigator.onLine)obFlush()},30e3);window.obFlush=obFlush;window.obInit=obInit;
+window.addEventListener('online',()=>{if(S.ready&&S.mode==='github')setMode('Connected');obFlush()});window.addEventListener('offline',()=>{if(S.ready&&S.mode==='github')setMode('Offline · last saved copy','warn');obBar()});obInit();setInterval(()=>{if(OB.q.length&&navigator.onLine)obFlush()},30e3);window.obFlush=obFlush;window.obInit=obInit;
 const canWrite=()=>S.ready&&(S.mode==='claude'?!!db:!!G.cfg);
 
 function photoLink(p){if(!p)return'';if(p.path&&G.cfg)return G.fileURL(p.path);const u=p.url||(p.id?'/_blob/'+p.id:'');if(/^https:\/\//.test(u))return u;if(u.startsWith('/_blob/'))return new URL(u,location.href).href;return''}
@@ -758,7 +804,7 @@ async function initGitHub(){
 async function loadGitHub(){
  setMode('Loading from GitHub…','');
  try{const[a,b,c]=await Promise.all([G.read(P.items,[]),G.read(P.logs,[]),G.read(P.status,{})]);
-  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;if(OB.ready)obApplyLocal();setMode('Connected');renderAll();if(OB.ready&&OB.q.length)obFlush();loadTeam();loadAudits();loadRooms();loadRes();setTimeout(()=>{if(isAdm())loadBugCount(1)},1500)}
+  S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;if(OB.ready)obApplyLocal();setMode(navigator.onLine?'Connected':'Offline · last saved copy',navigator.onLine?undefined:'warn');renderAll();if(OB.ready&&OB.q.length)obFlush();loadTeam();loadAudits();loadRooms();loadRes();setTimeout(()=>{if(isAdm())loadBugCount(1)},1500)}
  catch(e){const bad=/ 40[13] /.test(e.message);setMode(bad?'Access token not working':'Can\'t reach GitHub','warn');toast(bad?'The access token is wrong or has expired. Tap Access token at the bottom of Weekly checks to enter a new one.':'Couldn\'t load the inventory. Check the connection, then tap Refresh.');S.ready=false;renderAll()}
 }
 function openSettings(paste){
@@ -771,7 +817,7 @@ function openSettings(paste){
  $('#gScan',b).onclick=openTokenScan;
  const sp=$('#gShowPaste',b);if(sp)sp.onclick=()=>{$('#gPaste',b).hidden=false;sp.remove();$('#gToken',b).focus()};
  $('#gSave',b).onclick=async()=>{const token=$('#gToken').value.trim();if(!token){$('#gMsg').textContent='Paste the token first.';return}connectToken(token,$('#gMsg'))};
- const f=$('#gForget',b);if(f)f.onclick=()=>{G.cfg=null;try{localStorage.removeItem('avinv.gh')}catch(e){}S.ready=false;S.items=[];S.logs=[];S.status={};closeOv();setMode('Not connected','warn');$('#refreshBtn').hidden=true;renderAll()};
+ const f=$('#gForget',b);if(f)f.onclick=()=>{G.cfg=null;G.cache={};try{localStorage.removeItem('avinv.gh')}catch(e){}try{navigator.serviceWorker&&navigator.serviceWorker.controller&&navigator.serviceWorker.controller.postMessage('forget-data');caches.delete('avinv-data-v1')}catch(e){}S.ready=false;S.items=[];S.logs=[];S.status={};closeOv();setMode('Not connected','warn');$('#refreshBtn').hidden=true;renderAll()};
 }
 async function connectToken(token,msg){msg.textContent='Checking…';
   try{const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(GH_REPO.owner)}/${encodeURIComponent(GH_REPO.repo)}`,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
@@ -807,6 +853,8 @@ let UPD_SEEN='';async function checkUpdate(){if(!/^https?:/.test(location.protoc
  $('#updGo').onclick=()=>{const pending=CHECKS.some(a=>cs[a.id]&&cs[a.id].ini&&cs[a.id].state);if(pending&&!$('#updGo').dataset.sure){$('#updGo').dataset.sure=1;$('#updGo').textContent='Update anyway';b.querySelector('span').textContent='Your unsent weekly checks are saved on this phone and will still be here after updating.';return}location.replace(location.pathname+'?u='+Date.now()+location.hash)};
  $('#updNo').onclick=()=>b.remove()}catch(e){}}
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='rollD')ls.set('avinv.rollOpen',e.target.open)},true);
+/* Offline cache (sw.js): the app opens with no signal on the GitHub Pages link. */
+if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.checkUpdate=checkUpdate;setTimeout(checkUpdate,5000);setInterval(checkUpdate,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 
 /* ---------- inventory log ---------- */
@@ -995,8 +1043,8 @@ async function openPhoto(it,k){const have=SLOTS.filter(([s])=>it.photos&&it.phot
  catch(e){const pv=$('#pv');if(pv)pv.innerHTML='<p style="margin:auto;padding:40px">This photo couldn\'t be loaded. Check the connection, then try again.</p>'}}
 const HF=[['Item type',i=>i.type||''],['Kind',i=>i.subtype||''],['Make',i=>i.makeNA?'N/A':i.make||''],['Model',i=>i.modelNA?'N/A':i.model||''],['Serial number',i=>i.serialNA?'N/A':i.serial||''],['CU asset tag',i=>i.cuTag?i.assetTag||'':''],['Description',i=>i.description||''],['Length',i=>lenStr(i)],['Extension',i=>i.type==='Cable'&&i.ext?'Yes':''],['Building',i=>i.building||''],['Storage / room #',i=>i.room||''],['Condition',i=>condL(i.condition)],["What's wrong",i=>i.issue||''],['Manufacturer tag',i=>i.noItemTag?'None on this item':''],['Kit name',i=>i.kitName||''],['Mic clip on stand',i=>i.clip||''],['Power supply for',i=>i.powerFor||''],['Part of kit',i=>{const k=kitOf(i);return k?k.kitName||'Unnamed kit':''}],['Quantity',i=>isCounted(i)?String(i.qty||1):''],['AV tag',i=>i.avTag?'AV '+i.avTag:''],["Can't be tagged",i=>i.noAvTag?i.noAvTagReason||'Yes':'']];
 function diffItem(a,b){return HF.map(([f,g])=>({f,from:g(a),to:g(b)})).filter(c=>c.from!==c.to)}
-function histHTML(it){const hs=(it.history||[]).map((e,i)=>({e,i})).reverse();if(!hs.length)return'';let adm=false;try{adm=adminOpen()}catch(x){}
- return `<details class="hist" ${hs.length<=3?'open':''}><summary>Edit history (${hs.length})</summary>${!canUndo()||hs.some(({e})=>e.undo)?'':'<p class="note" style="margin:4px 0">Undo appears on changes made from Dec 8, 2026 (evening) on.</p>'}${hs.map(({e,i})=>`<div class="he"><b>${h(fmtDT(e.at))} · ${h(e.by||'?')}${e.undone?' <span class="note">(undone)</span>':''}</b><span>${e.changes.map(c=>c.note?`${h(c.f)} ${h(c.note)}`:`${h(c.f)}: ${h(c.from||'blank')} → ${h(c.to||'blank')}`).join('<br>')}</span>${canUndo()&&e.undo&&!e.undone&&!it.retired?`<button type="button" class="link" data-undo="${i}" style="font-size:13px">Undo this change</button>`:''}</div>`).join('')}</details>`}
+function histHTML(it){const hs=(it.history||[]).map((e,i)=>({e,i})).reverse();if(!hs.length&&!it.histOld)return'';let adm=false;try{adm=adminOpen()}catch(x){}
+ return `<details class="hist" ${hs.length<=3?'open':''}><summary>Edit history (${hs.length+(it.histOld||0)})</summary>${!canUndo()||hs.some(({e})=>e.undo)?'':'<p class="note" style="margin:4px 0">Undo appears on changes made from Dec 8, 2026 (evening) on.</p>'}${hs.map(({e,i})=>`<div class="he"><b>${h(fmtDT(e.at))} · ${h(e.by||'?')}${e.undone?' <span class="note">(undone)</span>':''}</b><span>${e.changes.map(c=>c.note?`${h(c.f)} ${h(c.note)}`:`${h(c.f)}: ${h(c.from||'blank')} → ${h(c.to||'blank')}`).join('<br>')}</span>${canUndo()&&e.undo&&!e.undone&&!it.retired?`<button type="button" class="link" data-undo="${i}" style="font-size:13px">Undo this change</button>`:''}</div>`).join('')}${it.histOld?`<button type="button" class="link" data-oldh="${h(it.id)}" style="font-size:13px;margin-top:6px">Show ${it.histOld} older change${it.histOld===1?'':'s'}</button><div class="oldh"></div>`:''}</details>`}
 /* Admin undo: put back the values an edit replaced. Warns if a later edit touched the same fields. */
 async function undoEdit(id,i){const it=S.items.find(x=>x.id===id);if(!it)return;const H=it.history||[],e=H[i];if(!e||!e.undo||e.undone)return;const keys=Object.keys(e.undo),later=H.slice(i+1).some(x=>x.undo&&Object.keys(x.undo).some(k=>keys.includes(k)));
  const prev={...it,...Object.fromEntries(keys.map(k=>[k,e.undo[k]]))},pv=diffItem(it,prev);
@@ -1461,9 +1509,9 @@ $('#completeBtn').onclick=async()=>{
  if(bad.length){bad.forEach(([a])=>$(`.ck-row[data-id="${a.id}"]`).classList.add('bad'));openOv('Finish these first',`<div class="lg">${bad.map(([a,p])=>`<div class="it"><div class="nm">${h(a.name)} <span class="wkt"></span></div><div class="en">${h(p)}</div></div>`).join('')}</div><div class="actions"><button class="btn" id="bOk">Got it</button></div>`);$('#bOk').onclick=()=>{closeOv();$('.ck-row.bad').scrollIntoView({block:'center'})};return}
  const now=Date.now(),entries=marked.map(a=>{const c=cs[a.id],e={assetId:a.id,name:a.name,cat:a.cat,sub:a.sub,initials:c.ini.trim(),state:c.state,at:c.at,method:c.method||'manual'};
   if(c.state==='out'){e.reason=c.reason;e.reasonLabel=RL[c.reason];if(c.reason==='staged'||c.reason==='inuse'){e.bld=c.bld.trim();e.room=c.room.trim()}if(c.reason==='rented'){e.client=c.client.trim();e.dept=c.dept.trim()}if(['staged','inuse','rented'].includes(c.reason))e.res=c.res;if(c.reason==='unfound')e.areas=c.areas.map(x=>({b:x.b.trim(),r:x.r.trim()}))}if(c.prob)e.problem={cond:c.prob.cond,issue:c.prob.issue.trim()};if(c.fixed)e.fixed=true;return e});
- const log={id:uid(),at:now,week:weekKey(now),entries},statuses={};entries.forEach(e=>{const prev=S.status[e.assetId]&&S.status[e.assetId].problem;statuses[e.assetId]={...e,loggedAt:now,problem:e.problem?{...e.problem,by:e.initials,at:now}:e.fixed?null:(prev||null)}});
+ const log={id:'w'+hashStr(entries.map(e=>[e.assetId,e.at,e.initials,e.state,e.reason||''].join(':')).join('|'))+'-'+entries.length,at:now,week:weekKey(now),entries},statuses={};entries.forEach(e=>{const prev=S.status[e.assetId]&&S.status[e.assetId].problem;statuses[e.assetId]={...e,loggedAt:now,problem:e.problem?{...e.problem,by:e.initials,at:now}:e.fixed?null:(prev||null)}});
  const btn=$('#completeBtn');btn.disabled=true;btn.textContent='Saving…';
- try{await store().submit(log,statuses);marked.forEach(a=>cs[a.id]=blank());saveDraft();renderChecks();try{await feedChecks(entries)}catch(e){}toast(`Logged ${entries.length} item${entries.length===1?'':'s'} to the ${weekLabel(log.week).replace('Week','week')}`)}
+ try{const q=await store().submit(log,statuses);marked.forEach(a=>cs[a.id]=blank());saveDraft();renderChecks();try{await feedChecks(entries)}catch(e){}toast(q&&q.queued?`No signal. ${entries.length} check${entries.length===1?' is':'s are'} saved on this phone and will send by themselves.`:`Logged ${entries.length} item${entries.length===1?'':'s'} to the ${weekLabel(log.week).replace('Week','week')}`)}
  catch(err){toast(netErr(err)?'No signal. Your checks are kept on this phone. Tap Checks complete again when you have signal.':errMsg(err))}finally{btn.disabled=false;btn.textContent='Checks complete'}};
 
 function openLog(){const by={};S.logs.forEach(l=>(by[l.week]=by[l.week]||[]).push(l));const ks=Object.keys(by).sort().reverse();
@@ -2045,11 +2093,12 @@ function findByCU(v){const k=tagKey(v);if(!k)return null;const L=audItems().filt
 const ST_L={place:'Found in place',elsewhere:'Found elsewhere',missing:'Missing'};
 const HOW_L={scan:'Scanned AV tag',barcode:'Scanned CU barcode',typed:'Typed tag number',manual:'Checked by hand',kit:'Checked with its kit'};
 function pillFor(m){if(!m)return'<span class="apill no">Not checked</span>';return m.st==='place'?'<span class="apill ok">✓ Here</span>':m.st==='elsewhere'?`<span class="apill el">Found elsewhere${m.moved?', moved':''}</span>`:'<span class="apill ms">Missing</span>'}
-async function loadAudits(){try{AUD.list=await store().getAudits()||[]}catch(e){AUD.list=[]}AUD.cur=AUD.list.find(a=>!a.closedAt)||null;renderAudit()}
+async function loadAudits(){try{AUD.list=await store().getAudits()||[]}catch(e){AUD.list=[]}AUD.cur=AUD.list.find(a=>!a.closedAt)||null;obApplyAudit();renderAudit()}
 async function audMut(fn,msg){try{AUD.list=await store().auditMutate(fn,msg);AUD.cur=AUD.list.find(a=>!a.closedAt)||null;renderAudit();return true}catch(e){toast(errMsg(e));return false}}
-function markMany(list,msg){if(!ME){signIn();return Promise.resolve(false)}const id=AUD.cur&&AUD.cur.id;
- return audMut(L=>{const a=L.find(x=>x.id===id);if(!a||a.closedAt)throw new Error('This audit has been finished. Get latest to see the current one.');a.marks=a.marks||{};
-  list.forEach(([iid,st,ex])=>{if(!st)delete a.marks[iid];else a.marks[iid]={st,at:Date.now(),by:ME,how:(ex&&ex.how)||'manual',...(ex||{})}});return L},msg||'Audit update')}
+function markMany(list,msg){if(!ME){signIn();return Promise.resolve(false)}const id=AUD.cur&&AUD.cur.id,at=Date.now(),by=ME,marks=list.map(([iid,st,ex])=>[iid,st||null,ex||null,at]);msg=msg||'Audit update';
+ const fn=L=>{const a=L.find(x=>x.id===id);if(!a||a.closedAt)throw new Error('This audit has been finished. Get latest to see the current one.');applyMarks(a,marks,by);return L};
+ const gh=S.mode==='github';if(gh&&(OB.q.length||!navigator.onLine))return obAudit(id,marks,msg);
+ return(async()=>{try{AUD.list=await store().auditMutate(fn,msg);AUD.cur=AUD.list.find(a=>!a.closedAt)||null;renderAudit();return true}catch(e){if(gh&&netErr(e))return obAudit(id,marks,msg);toast(errMsg(e));return false}})()}
 async function moveTo(it,key){const ref=S.items.find(i=>itRk(i)===key)||{},b=ref.building||'',r=ref.room||'';
  const recs=[upd(it,{building:b,room:r},[{f:'Location',note:'found in audit: '+[b,r].filter(Boolean).join(' · ')}])];
  if(it.type===KIT)S.items.filter(m=>m.kitId===it.id).forEach(m=>recs.push(upd(m,{building:b,room:r},[{f:'Location',note:'moved with '+(it.kitName||'the kit')+': '+[b,r].filter(Boolean).join(' · ')}])));
@@ -2691,6 +2740,8 @@ renderShots();renderAll();const pendM=location.hash.match(/^#item-([a-z0-9-]+)$/
 (async()=>{for(let i=0;i<10&&!(window.claude&&typeof window.claude.use==='function');i++)await new Promise(r=>setTimeout(r,100));
  if(window.claude&&typeof window.claude.use==='function')await initClaude();else await initGitHub();
  if(pendingScan&&!(S.mode==='github'&&!G.cfg))openScanner(pendingScan)})();
+/* Test hook, only when the test flag is set: lets automated tests reach internals. */
+if(localStorage.getItem('avinv.test'))window.__avt={get S(){return S},get OB(){return OB},get AUD(){return AUD},saveRecs,upd,markMany,openItem,closeOv,obFlush,renderChecks};
 }
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
