@@ -420,7 +420,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261211.1000';
+const APP_VERSION='20261211.1030';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1927,11 +1927,13 @@ function openAssign(){const T=TEAM.slice(),A=ASG(),hd=`<thead><tr><th class="tff
   const na={...ASG(),[sec]:{...ASG()[sec],[k]:[...cur].sort()}};if(!na[sec][k].length)delete na[sec][k];const nr={...ROLES,assign:na};
   try{await store().setRoles(nr);ROLES=nr;toast(`${t} ${x.checked?'assigned to':'taken off'} ${k.replace(/^[a-z]:/,'').replace('|',' ')}`);applyFeatures();openAssign()}catch(e){toast(errMsg(e));x.checked=!x.checked}})}
 /* Tagging progress: how much of the inventory is tagged and filled in, overall and by building. */
-function rolloutHTML(){const A=S.items.filter(i=>!i.retired&&!i.kitId),tg=A.filter(i=>!isCounted(i)&&!i.noAvTag),done=tg.filter(i=>i.avTag),nd=A.filter(i=>i.needsDetails).length,cnt=A.filter(isCounted).length,st=ls.get('avinv.rollOpen',true);
- if(!A.length)return'';const byB=new Map();tg.forEach(i=>{const B=okBld(i.building)||i.building||'No building';if(!byB.has(B))byB.set(B,[0,0]);const x=byB.get(B);x[1]++;if(i.avTag)x[0]++});const ord=okBlds();
+/* Taggable units: everything except cables and gear marked can't-be-tagged (Too small, Interchangeable…). Tag later counts, and a counted Tag later line counts each unit. Kit contents count too. */
+const tagUnits=i=>i.retired||i.type==='Cable'||(i.noAvTag&&whyKey(i)!==norm(TAG_LATER))?0:i.avTag?1:isCounted(i)?(+i.qty||1):1;
+function rolloutHTML(){const A=S.items.filter(i=>!i.retired),tg=A.filter(i=>tagUnits(i)>0),T=tg.reduce((n,i)=>n+tagUnits(i),0),D=tg.filter(i=>i.avTag).length,nd=A.filter(i=>i.needsDetails).length,no=A.filter(i=>!tagUnits(i)).reduce((n,i)=>n+(isCounted(i)?(+i.qty||1):1),0),st=ls.get('avinv.rollOpen',true);
+ if(!A.length)return'';const byB=new Map();tg.forEach(i=>{const B=okBld(i.building)||i.building||'No building';if(!byB.has(B))byB.set(B,[0,0]);const x=byB.get(B);x[1]+=tagUnits(i);if(i.avTag)x[0]++});const ord=okBlds();
  const rows=[...byB.entries()].sort((a,b)=>{const x=ord.indexOf(a[0]),y=ord.indexOf(b[0]);return((x<0?999:x)-(y<0?999:y))||cmp(a[0],b[0])}).map(([B,[d,n]])=>`<div class="rorow"><span>${h(B)}</span>${pbar(d,n)}<small>${d} of ${n}</small></div>`).join('');
- return`<details class="rsub" id="rollD" ${st?'open':''} style="margin-bottom:12px"><summary>Tagging progress <span class="cntb" style="background:var(--line);color:inherit">${tg.length?Math.round(done.length/tg.length*100):0}%</span></summary>
-  <p style="margin:6px 0"><b>${done.length} of ${tg.length}</b> taggable items have an AV tag ${pbar(done.length,tg.length)}</p><p class="note" style="margin:0 0 6px">${nd} still need details · ${cnt} untagged gear record${cnt===1?'':'s'} (lavs, cables…) counted instead of tagged</p>${rows}</details>`}
+ return`<details class="rsub" id="rollD" ${st?'open':''} style="margin-bottom:12px"><summary>Tagging progress <span class="cntb" style="background:var(--line);color:inherit">${T?Math.round(D/T*100):0}%</span></summary>
+  <p style="margin:6px 0"><b>${D} of ${T}</b> taggable items have an AV tag ${pbar(D,T)}</p><p class="note" style="margin:0 0 6px">Includes Tag later gear and kit contents. Not counted: ${no} cable${no===1?'':'s'} or item${no===1?'':'s'} that can't be tagged (too small, interchangeable…) · ${nd} still need details</p>${rows}</details>`}
 /* Repairs: broken and needs-repair gear, worst first, with who reported it and how long it's been waiting. */
 function repInfo(it){const cur=condL(it.condition);for(let i=(it.history||[]).length-1;i>=0;i--){const e=it.history[i],c=(e.changes||[]).find(x=>/^condition$/i.test(x.f||'')&&condL(x.to)===cur);if(c)return{at:e.at,by:e.by,note:c.note||''};}const t=it.updatedAt||it.createdAt||0;return{at:t>1.5e12?t:0,by:it.updatedBy||it.createdBy||'',note:''}}
 function openRepairs(bsel){const B0=bsel||'',L=S.items.filter(i=>!i.retired&&isBad(i.condition)&&(!B0||(okBld(i.building)||i.building)===B0)).map(i=>({it:i,inf:repInfo(i)})),days=t=>t?Math.floor((Date.now()-t)/864e5):0;
