@@ -412,8 +412,8 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div id="checks"></div>
   <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn ghost" id="clearAll">Clear all</button><button class="btn" id="completeBtn">Checks complete</button></div>
  </div>
- <p style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 4px 0"><button class="link" id="ghBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute);margin-right:6px">Access token</button><button class="link" id="sugBtn" style="font-size:13px;font-weight:500;color:var(--mute);">Suggest an idea</button><button class="link" id="bugBtn" style="font-size:13px;font-weight:500;color:var(--mute);margin:0 auto 0 10px">Report a bug</button><span style="margin-left:auto"></span><button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-right:8px">Admin unlocked · Lock now</button><button class="link" id="adminBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute)">Admin dashboard</button></p>
 </section>
+<div id="appFoot"><p style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 4px 0"><button class="link" id="ghBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute);margin-right:6px">Access token</button><button class="link" id="sugBtn" style="font-size:13px;font-weight:500;color:var(--mute);">Suggest an idea</button><button class="link" id="bugBtn" style="font-size:13px;font-weight:500;color:var(--mute);margin:0 auto 0 10px">Report a bug</button><span style="margin-left:auto"></span><button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-right:8px">Admin unlocked · Lock now</button><button class="link" id="adminBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute)">Admin dashboard</button></p></div>
 </main>
 
 <div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ovTitle"><div class="sh"><button type="button" class="ovb" id="ovBack" hidden>‹ Back</button><h2 id="ovTitle"></h2><button class="x" id="ovX" aria-label="Close">×</button></div><div id="ovBody"></div></div></div>
@@ -431,7 +431,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261211.1500';
+const APP_VERSION='20261212.1310';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -627,9 +627,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)cl
 function setMode(txt,cls='ok'){$('#modeTxt').textContent=txt;$('#mode').className='mode '+cls}
 
 /* ---------- tabs ---------- */
-function showTab(t){if(!['inventory','input','checks','audit','res'].includes(t)||(t==='audit'&&!AUD.cur)||(t==='res'&&!feat('reservations')))t='checks';$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));updatePill();if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}
+function showTab(t){if(!['inventory','input','checks','audit','res'].includes(t)||(t==='audit'&&!AUD.cur)||(t==='res'&&!feat('reservations')))t=defTab();if(t==='checks'&&!ckOn())t='input';$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));updatePill();if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}
 $$('.tabs button').forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);scrollTo(0,0)});
-addEventListener('hashchange',()=>{const m=location.hash.match(/^#item-([a-z0-9-]+)$/i);if(m){showTab('checks');openScanner(m[1]);return}showTab(location.hash.slice(1))});
+addEventListener('hashchange',()=>{const m=location.hash.match(/^#item-([a-z0-9-]+)$/i);if(m){if(!ckOn()){const it=S.items.find(i=>i.id===m[1]||(i.weekly&&i.weekly.id===m[1]));showTab('inventory');if(it)openItem(it.id);return}showTab('checks');openScanner(m[1]);return}showTab(location.hash.slice(1))});
 
 /* ---------- storage: base64 + GitHub ---------- */
 const b64enc=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.length;i+=32768)x+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(x)};
@@ -818,7 +818,7 @@ async function loadGitHub(){
  setMode('Loading from GitHub…','');
  try{const[a,b,c]=await Promise.all([G.read(P.items,[]),G.read(P.logs,[]),G.read(P.status,{})]);
   S.items=a.data;S.logs=b.data;S.status=c.data;S.ready=true;if(OB.ready)obApplyLocal();setMode(navigator.onLine?'Connected':'Offline · last saved copy',navigator.onLine?undefined:'warn');renderAll();if(OB.ready&&OB.q.length)obFlush();loadTeam();loadAudits();loadRooms();loadRes();setTimeout(()=>{if(isAdm())loadBugCount(1)},1500)}
- catch(e){const bad=/ 40[13] /.test(e.message);setMode(bad?'Access token not working':'Can\'t reach GitHub','warn');toast(bad?'The access token is wrong or has expired. Tap Access token at the bottom of Weekly checks to enter a new one.':'Couldn\'t load the inventory. Check the connection, then tap Refresh.');S.ready=false;renderAll()}
+ catch(e){const bad=/ 40[13] /.test(e.message);setMode(bad?'Access token not working':'Can\'t reach GitHub','warn');toast(bad?'The access token is wrong or has expired. Tap Access token at the bottom of the page to enter a new one.':'Couldn\'t load the inventory. Check the connection, then tap Refresh.');S.ready=false;renderAll()}
 }
 function openSettings(paste){
  const b=openOv('Connect this device',`<p style="margin-top:0">Scan the setup code your admin shows you. You only do this once per device.</p>
@@ -970,7 +970,7 @@ function renderInv(){
  const nBad=AC.filter(needsAttn).length,nND=AC.filter(i=>i.needsDetails).length;if(!nND)S.nd=false;
  renderFilters(AC,nRet);
  const L=$('#invList');
- if(!S.ready){$('#invCount').textContent=S.mode==='github'&&!G.cfg?'Enter the access token to load the inventory':'Loading…';L.innerHTML=`<div class="empty"><b>${S.mode==='github'&&!G.cfg?'Not connected yet':'Loading inventory…'}</b>${S.mode==='github'&&!G.cfg?'Tap Access token at the bottom of Weekly checks and paste your token.':''}</div>`;return}
+ if(!S.ready){$('#invCount').textContent=S.mode==='github'&&!G.cfg?'Enter the access token to load the inventory':'Loading…';L.innerHTML=`<div class="empty"><b>${S.mode==='github'&&!G.cfg?'Not connected yet':'Loading inventory…'}</b>${S.mode==='github'&&!G.cfg?'Tap Access token at the bottom of the page and paste your token.':''}</div>`;return}
  const list=filtered();
  {const tot=S.ret?nRet:AC.length,on=filtOn()||!!S.q;$('#fShow').innerHTML=on?`Showing <b>${list.length}</b> of ${tot}${S.ret?' retired':''} item${tot===1?'':'s'} <button type="button" class="link" id="fClr">Clear filters</button>`:`${tot} item${tot===1?'':'s'}`}
  const bl=new Set(S.items.map(i=>i.building).filter(Boolean)).size;
@@ -1356,7 +1356,7 @@ function startEdit(it){resetForm();S.editing=it.id;S.keep={...(it.photos||{})};S
  $('#fNoTag').checked=!!it.noItemTag;$('#fCU').checked=!!it.cuTag;$('#fCUTag').value=it.assetTag||'';$('#cuWrap').hidden=!it.cuTag;$('#formTitle').textContent='Edit item';$('#cancelEdit').hidden=false;$('#saveBtn').textContent='Save changes';syncSub(it.subtype||'');$('#fKitName').value=it.kitName||'';$('#fQty').value=it.qty||1;$('#fNoAV').checked=!!it.noAvTag;$('#fAV').value=it.avTag||'';$('#fAV').disabled=$('#fAVScan').disabled=!!it.noAvTag;$('#fNoAVWhy').value=it.noAvTagReason||'';syncWhySel();$('#fSerDiff').checked=!!it.serialSeparate;$('#fClip').value=it.clip||'';$('#fPwr').value=it.powerFor||'';setTimeout(syncPwr);setTimeout(()=>{$('#clipWrap').hidden=!isComplete(it.subtype)});$('#noAVWrap').hidden=!it.noAvTag;fillKits(it.kitId||'');syncKitUI();renderShots();showTab('input');scrollTo(0,0)}
 $('#cancelEdit').onclick=resetForm;$('#clearForm').onclick=resetForm;
 $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();
- if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'The shared database isn\'t available.');return}
+ if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of the page).':'The shared database isn\'t available.');return}
  if(!ME){signIn(()=>{const f=$('#itemForm');f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))});return}
  const r=formRec(),miss=[];if(!r.type||!r.typeOk)miss.push('item type');if(r.type===KIT&&!r.kitName)miss.push('kit / case name');if(r.type==='Power Supply'&&!r.powerFor)miss.push('what the power supply is for');if(r.type==='Microphone Accessory'&&isComplete(r.subtype)&&!r.clip)miss.push('which mic clip is on it');if(isCounted(r)&&!r.qty)miss.push('how many');if(r.avBad)miss.push('a valid AV tag number (up to 6 digits)');if(r.noAvTag&&!r.noAvTagReason)miss.push("why it can't be tagged");
  if(r.type&&r.type!=='Cable'&&!r.avTag&&!r.noAvTag&&!r.avBad)miss.push('AV tag (or tick Can\'t be tagged)');
@@ -1524,7 +1524,7 @@ $('#clearAll').onclick=()=>{const list=CHECKS.filter(a=>{const c=cs[a.id];return
  const b=openOv('Clear unsent checks?',`<p style="margin-top:0">This clears what's been entered for ${list.length} item${list.length===1?'':'s'} and doesn't send anything to the log:</p><p class="note">${list.map(a=>h(a.name)).join(', ')}</p><div class="actions"><button class="btn ghost" id="caNo">Keep them</button><button class="btn red" id="caYes">Clear all</button></div>`);
  $('#caNo',b).onclick=closeOv;$('#caYes',b).onclick=()=>{CHECKS.forEach(a=>cs[a.id]=blank());saveDraft();renderChecks();closeOv();toast('Cleared. Nothing was sent.')}};
 $('#completeBtn').onclick=async()=>{
- if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'The shared database isn\'t available.');return}
+ if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of the page).':'The shared database isn\'t available.');return}
  const marked=CHECKS.filter(a=>cs[a.id].ini.trim());if(!marked.length&&!CHECKS.some(a=>cs[a.id].prob||cs[a.id].fixed)){toast('Tap the box beside each item you checked first.');return}
  const bad=[...marked.map(a=>[a,problem(cs[a.id])]),...CHECKS.filter(a=>!cs[a.id].ini.trim()&&(cs[a.id].prob||cs[a.id].fixed)).map(a=>[a,'Tap the box to put your initials on it so the problem report is sent'])].filter(x=>x[1]);
  if(bad.length){bad.forEach(([a])=>$(`.ck-row[data-id="${a.id}"]`).classList.add('bad'));openOv('Finish these first',`<div class="lg">${bad.map(([a,p])=>`<div class="it"><div class="nm">${h(a.name)} <span class="wkt"></span></div><div class="en">${h(p)}</div></div>`).join('')}</div><div class="actions"><button class="btn" id="bOk">Got it</button></div>`);$('#bOk').onclick=()=>{closeOv();$('.ck-row.bad').scrollIntoView({block:'center'})};return}
@@ -1628,7 +1628,7 @@ function renderRes(){const L=$('#resList');if(!L)return;const view=ls.get('avinv
  L.innerHTML=(R.length?'':view==='mine'&&(S.res||[]).length?`<div class="empty"><b>None of yours</b>${ME?'You haven\'t made or picked up any reservations. ':'Sign in to see yours. '}Switch to All to see the team's.</div>`:'<div class="empty"><b>No reservations yet</b>Tap New reservation to set gear aside for an event or a loan.</div>')+sec('Overdue',late,true)+sec('Out now',out,true)+sec('Reserved',up,true)+sec('Returned and cancelled',done,false)}
 $('#resSeg').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b)return;ls.set('avinv.resView',b.dataset.rv);renderRes()});
 $('#resList').addEventListener('click',e=>{const b=e.target.closest('[data-res]');if(b)openRes(b.dataset.res)});
-$('#resNew').onclick=()=>{if(S.mode==='github'&&!G.cfg){toast('Enter the access token first (Access token, at the bottom of Weekly checks).');return}if(!ME){signIn(()=>editRes());return}editRes()};
+$('#resNew').onclick=()=>{if(S.mode==='github'&&!G.cfg){toast('Enter the access token first (Access token, at the bottom of the page).');return}if(!ME){signIn(()=>editRes());return}editRes()};
 function editRes(id){const r=id?(S.res||[]).find(x=>x.id===id):null,v=r||{kind:'event'},bsel=(sid,val)=>`<select class="t" id="${sid}"><option value="">—</option>${okBlds().map(B=>`<option value="${h(B)}" ${B===val?'selected':''}>${h(B)}</option>`).join('')}</select>`;
  const c=openOv(r?'Edit reservation':'New reservation',`<form id="rsF"><div class="grid">
   <label class="f">Reservation #<input class="t" id="rsNo" value="${h(v.no||'')}" inputmode="numeric" maxlength="6" placeholder="6 digits" autocomplete="off"></label>
@@ -1792,7 +1792,7 @@ function mvItem(n){if(MV.busy)return;if(!MV.b||Date.now()>MV.until){mvBar();mvSa
   else{mvSay(`Why should ${here} be its home?<div class="mvact" style="flex-direction:column;align-items:stretch"><input class="t" id="mvWhy" placeholder="e.g. It lives here now for the semester"><div style="display:flex;gap:8px"><button type="button" class="btn" id="mvAsk">Send to admin</button><button type="button" class="btn ghost" id="mvAskNo">Cancel</button></div></div>`,'warn');
    $('#mvWhy').focus();$('#mvAskNo').onclick=()=>{mvSay('Cancelled. Nothing was changed.','');fin()};
    $('#mvAsk').onclick=()=>{const why=$('#mvWhy').value.trim();if(!why){$('#mvWhy').focus();return}mvQueue(mvSeen(it,{building:MV.b,room:MV.r,home,homeReq:{b:MV.b,r:MV.r,by:ME,at:Date.now(),reason:why}},[{f:'Location',from:locL(it),to:mvHere(),note:'Out of place. New home requested: '+why}]));MV.n++;mvSay(`Logged here, and an admin will decide on the new home.`,'ok');fin()}}})}
-async function openMove(){if(S.mode==='github'&&!G.cfg){toast('Enter the access token first (Access token, at the bottom of Weekly checks).');return}if(!ME){signIn(()=>openMove());return}
+async function openMove(){if(S.mode==='github'&&!G.cfg){toast('Enter the access token first (Access token, at the bottom of the page).');return}if(!ME){signIn(()=>openMove());return}
  Object.assign(MV,{b:'',r:'',until:0,miss:0,busy:false,n:0});
  const rooms=roomCodeList().filter(r=>roomFromKey(r.key));
  const b=openOv('Scan a room',`<div class="mvroom none" id="mvRoom">Scan the <b>room code</b> first</div><div class="cam" id="scCam"><video id="scV" playsinline muted autoplay></video><div class="aim"></div></div>
@@ -1838,7 +1838,7 @@ const adminOpen=()=>Date.now()<adminUntil;
 const bufB64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
 async function pbk(pw,salt,iter){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
  return bufB64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(atob(salt),c=>c.charCodeAt(0)),iterations:iter},k,256))}
-async function loadAdmin(){if(!canWrite())throw new Error(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'The shared database isn\'t available.');ADMIN=await store().getAdmin();return ADMIN}
+async function loadAdmin(){if(!canWrite())throw new Error(S.mode==='github'?'Enter the access token first (Access token, at the bottom of the page).':'The shared database isn\'t available.');ADMIN=await store().getAdmin();return ADMIN}
 async function checkAdmin(pw){try{const a=ADMIN||await loadAdmin();if(!a||!pw)return false;if(await pbk(pw,a.salt,a.iter)===a.hash){adminUntil=Date.now()+15*60e3;lockState();return true}}catch(e){toast(errMsg(e))}return false}
 async function saveAdmin(pw){const salt=bufB64(crypto.getRandomValues(new Uint8Array(16)));const a={salt,iter:ADMIN_ITER,hash:await pbk(pw,salt,ADMIN_ITER),setAt:Date.now()};await store().setAdmin(a);ADMIN=a;adminUntil=Date.now()+15*60e3;lockState()}
 function pwForm(b,intro,done){b.innerHTML=`<p class="note" style="margin-top:0">${intro}</p><form id="spF" style="display:grid;gap:12px;margin-top:12px"><label class="f">New admin password<input class="t" id="sp1" type="password" autocomplete="new-password" minlength="8"></label><label class="f">Type it again<input class="t" id="sp2" type="password" autocomplete="new-password"></label><p class="note" id="spMsg" role="alert" style="color:var(--red);font-weight:600;margin:0"></p><div class="actions" style="margin-top:0"><button type="button" class="btn ghost" id="spNo">Cancel</button><button class="btn" id="spGo">Save password</button></div></form>`;
@@ -1882,7 +1882,7 @@ function signIn(after){const pending=CHECKS.filter(a=>{const c=cs[a.id];return c
   setMe(v);closeOv();toast('Signed in as '+v);after&&after()}}
 function setMe(v){ME=v;ls.set('avinv.me',v);showMe()}
 /* Test features: admins turn features on per person (roles.json → features: {key:[initials]}). */
-const FEATURES=[['scanroom','Scan a room','Inventory button: scan a room code, then AV tags; count and add untagged gear'],['scantag','Scan tag','Inventory button: scan an AV tag to open its item'],['movesome','Move some','“Move some” on untagged gear (lavs, cables) to move part of a count'],['reservations','Reservations','The Reservations tab: set gear aside for events and loans'],['assign','Assignments','Assign weekly checks and areas to techs; Mine views and progress bars'],['editall','Admin controls','Edit any field, retire / bring back, change tags, undo, weekly checks and the Admin dashboard'],['editblank','Edit blank / incomplete','Fill in missing details only; anything already filled in stays locked']];
+const FEATURES=[['checks','Weekly checks','The Weekly checks tab: the weekly list, Scan items and the checks log. Admins always see it'],['scanroom','Scan a room','Inventory button: scan a room code, then AV tags; count and add untagged gear'],['scantag','Scan tag','Inventory button: scan an AV tag to open its item'],['movesome','Move some','“Move some” on untagged gear (lavs, cables) to move part of a count'],['reservations','Reservations','The Reservations tab: set gear aside for events and loans'],['assign','Assignments','Assign weekly checks and areas to techs; Mine views and progress bars'],['editall','Admin controls','Edit any field, retire / bring back, change tags, undo, weekly checks and the Admin dashboard'],['editblank','Edit blank / incomplete','Fill in missing details only; anything already filled in stays locked']];
 /* Assignments (roles.json → assign: {checks:{'g:<group>'|'c:<checkId>':[ini]}, areas:{'b:<bld>'|'r:<bld>|<room>':[ini]}}). They stick until changed. */
 const ASG=()=>ROLES.assign||{checks:{},areas:{}};
 const ckWho=a=>[...new Set([...(ASG().checks['g:'+a.cat]||[]),...(ASG().checks['c:'+a.id]||[])])];
@@ -1915,9 +1915,11 @@ const feat=k=>!!ME&&((ROLES.features||{})[k]||[]).includes(ME);
 const editLocked=()=>{const F=ROLES.features||{};return!!((F.editall||[]).length||(F.editblank||[]).length)};
 const canEditAll=()=>{if(!editLocked())return true;try{return adminOpen()||feat('editall')}catch(e){return feat('editall')}};const canEditBlank=()=>canEditAll()||feat('editblank');
 const canUndo=()=>{try{return adminOpen()||feat('editall')}catch(e){return feat('editall')}};const isAdm=canUndo;const admOpenNow=()=>{try{return adminOpen()}catch(e){return false}};
-function applyFeatures(){try{lockState()}catch(e){}{const a=$('#mvScan'),b2=$('#invScan');if(a)a.hidden=!feat('scanroom');if(b2)b2.hidden=!feat('scantag')}const on=feat('reservations'),tb=$('.tabs [data-tab=res]');if(tb)tb.hidden=!on;const v=$('#v-res');if(!on&&v&&v.classList.contains('on'))showTab('checks');const as=feat('assign');const cm=$('#ckMineW');if(cm)cm.hidden=!as;const fm=$('#fMineW');if(fm)fm.hidden=!as;if(!as){S.ckMine=false;S.mine=false}try{ckFilter()}catch(e){}try{renderInv()}catch(e){}try{renderAudit()}catch(e){}}
-let ROLES={coord:[],features:{},assign:{checks:{},areas:{}}};const isCoord=()=>!!ME&&((ROLES.coord||[]).includes(ME)||adminOpen());
-async function loadTeam(){try{const r=await store().getRoles();ROLES={coord:[],features:{},...(r||{})};ROLES.assign={checks:{},areas:{},...(ROLES.assign||{})}}catch(e){}try{applyFeatures();renderRes()}catch(e){}try{const t=await store().getTeam();TEAM=Array.isArray(t)?t:[]}catch(e){TEAM=[]}showMe();if(S.ready&&!ME&&$('#ov').hidden&&!pendingScan)signIn()}
+/* Weekly checks roll out per tech: on for techs ticked under Test features, always on for admins. */
+const ckOn=()=>{try{return feat('checks')||isAdm()}catch(e){return feat('checks')}};const defTab=()=>ckOn()?'checks':'input';
+function applyFeatures(){try{lockState()}catch(e){}try{ls.set('avinv.rolesF',ROLES.features||{})}catch(e){}{const on=ckOn(),tb=$('.tabs [data-tab=checks]');if(tb)tb.hidden=!on;const v=$('#v-checks');if(!on&&v&&v.classList.contains('on'))showTab(defTab())}{const a=$('#mvScan'),b2=$('#invScan');if(a)a.hidden=!feat('scanroom');if(b2)b2.hidden=!feat('scantag')}const on=feat('reservations'),tb=$('.tabs [data-tab=res]');if(tb)tb.hidden=!on;const v=$('#v-res');if(!on&&v&&v.classList.contains('on'))showTab(defTab());const as=feat('assign');const cm=$('#ckMineW');if(cm)cm.hidden=!as;const fm=$('#fMineW');if(fm)fm.hidden=!as;if(!as){S.ckMine=false;S.mine=false}try{ckFilter()}catch(e){}try{renderInv()}catch(e){}try{renderAudit()}catch(e){}}
+let ROLES={coord:[],features:{},assign:{checks:{},areas:{}},...(ls.get('avinv.rolesF',null)?{features:ls.get('avinv.rolesF',{})}:{})};const isCoord=()=>!!ME&&((ROLES.coord||[]).includes(ME)||adminOpen());
+async function loadTeam(){try{const r=await store().getRoles();ROLES={coord:[],features:{},...(r||{})};ls.set('avinv.rolesF',ROLES.features||{});ROLES.assign={checks:{},areas:{},...(ROLES.assign||{})}}catch(e){}try{applyFeatures();renderRes()}catch(e){}try{const t=await store().getTeam();TEAM=Array.isArray(t)?t:[]}catch(e){TEAM=[]}showMe();if(S.ready&&!ME&&$('#ov').hidden&&!pendingScan)signIn()}
 function openTeam(){const b=openOv('Team','');const draw=()=>{b.innerHTML=`<p class="note" style="margin-top:0">Techs sign in by tapping their initials. Use first and last initial, no periods.</p>
  ${TEAM.length?`<div class="tmlist">${TEAM.map(t=>`<div class="tmrow"><b>${h(t)}</b><input class="t" data-nm="${h(t)}" value="${h(tName(t))}" placeholder="First name" autocomplete="off" aria-label="First name for ${h(t)}"><button type="button" class="mbt" data-rm="${h(t)}" aria-label="Remove ${h(t)}">Remove</button></div>`).join('')}</div>`:'<em class="note">No one yet</em>'}
  <form class="gate" id="tmF"><label class="f">Add initials<input class="t" id="tmIni" maxlength="3" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"></label><label class="f">First name<input class="t" id="tmName" autocomplete="off" autocapitalize="words" placeholder="e.g. Joe"></label><button class="btn">Add</button><p class="msg" id="tmMsg" role="alert"></p></form>
@@ -2008,7 +2010,7 @@ function editWeekly(id){const it=S.items.find(x=>x.id===id);if(!it)return;const 
   if(await saveRecs([upd(it,{weekly:nw},ch)],nw?(on?'Change':'Add')+' weekly check '+nw.name:'Remove weekly check '+w.name)){toast(nw?(on?'Weekly check saved':nw.name+' is on the weekly checks'):'Taken off the weekly checks');rebuildChecks();try{renderChecks()}catch(e){}NAV.pop();OVCUR={name:'openItem',fn:()=>openItem(id)};openItem(id)}else $('#wkGo',c).disabled=false};
  setTimeout(()=>{try{$('#wkN',c).focus()}catch(e){}},0)}
 async function saveRecs(recs,msg){if(recs.length>1)recs=recs.map(r=>{const H=r.history||[],l=H[H.length-1];return l&&l.undo&&l.at>Date.now()-60000?{...r,history:[...H.slice(0,-1),(({undo,...x})=>x)(l)]}:r});try{const r=await store().saveItems(recs,msg);if(r&&r.queued)toast('Saved on this phone · will upload when you have signal');return true}catch(e){toast(errMsg(e));return false}}
-function ready(){if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'The shared database isn\'t available.');return false}if(!ME){signIn();return false}return true}
+function ready(){if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of the page).':'The shared database isn\'t available.');return false}if(!ME){signIn();return false}return true}
 function extraHTML(it){const k=kitOf(it);let o='';
  if(it.type!=='Cable')o+=`<div class="kitbox"><h4>AV inventory tag</h4><p style="margin:0">${it.avTag?`<span class="tagpill">AV ${h(it.avTag)}</span>${it.tagDamaged?` <span class="warnt">Damaged, flagged by ${h(it.tagDamaged.by||'?')} ${h(fmtDT(it.tagDamaged.at))}. Waiting for a reprint.</span>`:''}`:it.noAvTag?`Can't be tagged: ${h(it.noAvTagReason||'')}`:'No tag linked yet.'}</p>${it.noAvTag?'':`<div class="actions" style="justify-content:flex-start;margin-top:10px">${!it.avTag||isAdm()?`<button type="button" class="btn ghost" id="xTag">${it.avTag?'Change tag':'Link AV tag'}</button>`:''}${it.avTag?(it.tagDamaged?'<button type="button" class="btn ghost" id="xRepl">Tag replaced</button>':'<button type="button" class="btn ghost" id="xDmg">Tag damaged</button>')+(isAdm()?'<button type="button" class="link" id="xUntag">Remove tag</button>':''):''}</div>`}</div>`;
  if(isCounted(it))o+=`<div class="kitbox"><h4>How many are here</h4><form class="srow" id="xQF"><input class="t" id="xQ" inputmode="numeric" value="${h(it.qty||1)}" style="max-width:110px" aria-label="How many"><button class="btn ghost">Update count</button></form></div>`;
@@ -2074,7 +2076,7 @@ function linkTag(it){const go=()=>openTagScan(it.avTag?'Change AV tag':'Link AV 
  if(n===it.avTag){toast('That tag is already linked to this item');openItem(it.id);return}
  if(await saveRecs([upd(it,{avTag:n,noAvTag:false,noAvTagReason:'',tagDamaged:null},[{f:'AV tag',from:it.avTag?'AV '+it.avTag:'',to:'AV '+n}])],'Link AV tag '+n+' to '+nm(it))){toast('Linked AV '+n);openItem(it.id)}else openItem(it.id)});
  if(it.avTag)(isAdm()?(t,f)=>f():adminGate)('Changing a linked AV tag needs admin',go,true);else go()}
-$('#invScan').onclick=()=>{if(S.mode==='github'&&!G.cfg){toast('Enter the access token first (Access token, at the bottom of Weekly checks).');return}
+$('#invScan').onclick=()=>{if(S.mode==='github'&&!G.cfg){toast('Enter the access token first (Access token, at the bottom of the page).');return}
  openTagScan('Find by tag','Scan an AV inventory tag to open its item.',(n,sc)=>{const it=S.items.find(i=>i.avTag===n);if(it){openItem(it.id);if(sc)clearDamaged(it);return}
   const b=openOv('AV '+n,`<p style="margin-top:0">This tag isn't linked to anything yet.</p><div class="actions"><button type="button" class="btn ghost" id="unLink">Link it to an item already logged</button><button type="button" class="btn" id="unNew">Log a new item with it</button></div>`);
   $('#unNew',b).onclick=()=>{if(!ME){signIn();return}closeOv();resetForm();$('#fAV').value=n;showTab('input');scrollTo(0,0)};
@@ -2268,7 +2270,7 @@ async function openAuditAdmin(){await loadAudits();const a=AUD.cur,past=AUD.list
 
 /* ---------- suggestions ---------- */
 const SUG_AREAS=['Weekly checks','Input items','Inventory','Audit','Something else'];
-function openSuggest(){if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'The shared database isn\'t available.');return}
+function openSuggest(){if(!canWrite()){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of the page).':'The shared database isn\'t available.');return}
  const b=openOv('Suggest an idea',`<p class="note" style="margin-top:0">What would make the app better? Admins read every idea.</p>
  <form id="sgF" style="display:grid;gap:12px"><label class="f">Your idea<textarea class="t" id="sgT" rows="4" placeholder="e.g. Let me filter the inventory by condition"></textarea></label>
  <label class="f">Which part of the app? <em>Optional</em><select class="t" id="sgA"><option value="">Pick one…</option>${SUG_AREAS.map(a=>`<option>${a}</option>`).join('')}</select></label>
@@ -2286,7 +2288,7 @@ const BUG_MAX=3;
 function bugLabel(){const n=S.bugsOpen||0,l='Admin dashboard'+(n?` · ${n} bug${n===1?'':'s'}`:'');['#adminBtn','#admTop'].forEach(q=>{const e=$(q);if(e)e.textContent=l})}
 let bugLoadAt=0;function loadBugCount(force){const st=store();if(!st||!st.getBugs||(!force&&Date.now()-bugLoadAt<120000))return;bugLoadAt=Date.now();st.getBugs().then(l=>{S.bugsOpen=(l||[]).filter(x=>x.status!=='fixed').length;bugLabel()}).catch(()=>{})}
 function curTab(){const t=$('nav.tabs [aria-selected=true]');return t?t.textContent.trim():''}
-function openBug(){if(!canWrite()||!store().bugMutate){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of Weekly checks).':'Bug reports need the shared database.');return}
+function openBug(){if(!canWrite()||!store().bugMutate){toast(S.mode==='github'?'Enter the access token first (Access token, at the bottom of the page).':'Bug reports need the shared database.');return}
  if(!ME){signIn(()=>openBug());return}
  const tab=curTab(),pics=[];
  const b=openOv('Report a bug',`<p class="note" style="margin-top:0">Something not working? Tell us what happened. Admins see every report.</p>
@@ -2346,7 +2348,7 @@ async function openBugs(){let l;try{l=await store().getBugs()||[]}catch(e){toast
  const save=async(fn,msg,btn)=>{if(btn)btn.disabled=true;try{l=await store().bugMutate(fn,msg);S.bugsOpen=l.filter(x=>x.status!=='fixed').length;bugLabel();draw()}catch(e){toast(errMsg(e));if(btn)btn.disabled=false}};
  const draw=()=>{const L=l.filter(x=>show==='all'||(show==='open')===(x.status!=='fixed')).sort((a,c)=>c.at-a.at),nO=l.filter(x=>x.status!=='fixed').length;
   b.innerHTML=`<div class="srow" style="gap:8px;margin-bottom:10px">${[['open',`Open (${nO})`],['fixed',`Fixed (${l.length-nO})`],['all','All']].map(([k,t])=>`<button type="button" class="chip${show===k?' on':''}" data-bgs="${k}" aria-pressed="${show===k}">${t}</button>`).join('')}</div>
-  ${L.length?'':`<p class="note">${show==='open'?'No open bug reports. Techs send them with Report a bug, at the bottom of Weekly checks.':'Nothing here.'}</p>`}
+  ${L.length?'':`<p class="note">${show==='open'?'No open bug reports. Techs send them with Report a bug, at the bottom of the page.':'Nothing here.'}</p>`}
   ${L.map(x=>`<div class="ar" style="display:block"><div style="display:flex;gap:8px;align-items:flex-start"><span class="grow">${x.status==='fixed'?'<span class="apill" style="margin:0 6px 0 0">Fixed</span>':''}<span style="white-space:pre-wrap;font-weight:600">${h(x.text)}</span>
    ${x.doing?`<span style="display:block;white-space:pre-wrap;margin-top:4px">Doing: ${h(x.doing)}</span>`:''}
    <small>${h([x.area||x.tab,x.by||'No initials',fmtDT(x.at),devName(x.ua),x.scr,x.ver?'v'+x.ver:''].filter(Boolean).join(' · '))}</small></span></div>
@@ -2363,7 +2365,7 @@ async function openBugs(){let l;try{l=await store().getBugs()||[]}catch(e){toast
 async function openSugs(){let l;try{l=await store().getSugs()||[]}catch(e){toast(errMsg(e));return}
  const seen=+ls.get('avinv.sugSeen',0);ls.set('avinv.sugSeen',Date.now());
  const draw=()=>{const L=l.slice().sort((a,b)=>b.at-a.at),nNew=L.filter(x=>x.at>seen).length;
-  b.innerHTML=`<p class="note" style="margin-top:0">${L.length?`${L.length} idea${L.length===1?'':'s'}${nNew?`, ${nNew} new since you last looked on this device`:''}. Newest first.`:'No ideas yet. Techs send them with Suggest an idea, at the bottom of Weekly checks.'}</p>
+  b.innerHTML=`<p class="note" style="margin-top:0">${L.length?`${L.length} idea${L.length===1?'':'s'}${nNew?`, ${nNew} new since you last looked on this device`:''}. Newest first.`:'No ideas yet. Techs send them with Suggest an idea, at the bottom of the page.'}</p>
   ${L.map(x=>`<div class="ar"><span class="grow">${x.at>seen?'<span class="apill el" style="margin:0 6px 0 0">New</span>':''}<span style="white-space:pre-wrap">${h(x.text)}</span><small>${h([x.area,x.by||'No initials',fmtDT(x.at)].filter(Boolean).join(' · '))}</small></span><span class="mb"><button type="button" class="link" data-sgd="${h(x.id)}">Remove</button></span></div>`).join('')}`;
   $$('[data-sgd]',b).forEach(z=>z.onclick=async()=>{const id=z.dataset.sgd;z.disabled=true;try{l=await store().sugMutate(a=>a.filter(y=>y.id!==id),'Remove suggestion');draw()}catch(e){toast(errMsg(e));z.disabled=false}})};
  const b=openOv('Suggestions','');draw()}
@@ -2764,6 +2766,7 @@ renderShots();renderAll();const pendM=location.hash.match(/^#item-([a-z0-9-]+)$/
 (async()=>{for(let i=0;i<10&&!(window.claude&&typeof window.claude.use==='function');i++)await new Promise(r=>setTimeout(r,100));
  if(window.claude&&typeof window.claude.use==='function')await initClaude();else await initGitHub();
  if(pendingScan&&!(S.mode==='github'&&!G.cfg))openScanner(pendingScan)})();
+try{applyFeatures()}catch(e){}
 /* Test hook, only when the test flag is set: lets automated tests reach internals. */
 if(localStorage.getItem('avinv.test'))window.__avt={get S(){return S},get OB(){return OB},get AUD(){return AUD},saveRecs,upd,markMany,openItem,closeOv,obFlush,renderChecks};
 }

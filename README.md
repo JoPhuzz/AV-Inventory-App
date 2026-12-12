@@ -35,6 +35,10 @@ There are no separate weekly-check stickers any more: any item with an AV tag ca
 - **No double logs.** Each Checks complete has an ID, so tapping it again after a failed save never logs the same checks twice.
 - **Smaller files.** Data files are stored one record per line. Each item keeps its newest 8 history entries; older ones move to `data/history-archive/<year>.json` and load with *Show older changes* on the item's history.
 
+## Rolling out Weekly checks
+
+The Weekly checks tab is a test feature. Techs only see it once they're ticked under **Admin dashboard › Test features › Weekly checks**; admins always see it. Without it, the app opens on Input items, and scanning a weekly-check label opens the item instead. Access token, Suggest an idea, Report a bug and the admin lock are at the bottom of every tab.
+
 ## Check schedules
 
 By default every weekly check is due by **Friday**, and the list resets Saturday morning. Admins can change this under **Admin dashboard › Check schedules**:
@@ -97,11 +101,11 @@ Gear that leaves (surplused, e-waste, lost, stolen, transferred) is **retired**,
 
 ## Suggestions
 
-Techs tap *Suggest an idea* at the bottom of Weekly checks. They can pick which part of the app it's about and can leave their initials off. Ideas are saved in the private data repo (`data/suggestions.json`). Admins read them under *Suggestions* in the Admin dashboard, newest first, with new ones marked.
+Techs tap *Suggest an idea* at the bottom of the page. They can pick which part of the app it's about and can leave their initials off. Ideas are saved in the private data repo (`data/suggestions.json`). Admins read them under *Suggestions* in the Admin dashboard, newest first, with new ones marked.
 
 ## Bug reports
 
-**Report a bug** sits next to Suggest an idea, at the bottom of Weekly checks. Techs describe what went wrong and what they were doing, and can add up to 3 screenshots or photos. Their initials, phone and browser, screen size, the open tab and the app version are sent with it. No patient or confidential information in screenshots.
+**Report a bug** sits next to Suggest an idea, at the bottom of the page. Techs describe what went wrong and what they were doing, and can add up to 3 screenshots or photos. Their initials, phone and browser, screen size, the open tab and the app version are sent with it. No patient or confidential information in screenshots.
 
 Admins see open reports under **Admin dashboard › Bug reports**, and the Admin dashboard button shows the count (e.g. "Admin dashboard · 2 bugs"). Each report has admin notes and Mark fixed / Reopen. Reports are saved to `data/bugs.json` and screenshots to `photos/bugs/` in the private data repo.
 
