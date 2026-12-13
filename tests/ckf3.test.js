@@ -25,5 +25,5 @@ const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1900);
 const tab=()=>!$('.tabs [data-tab=checks]').hidden;const on=id=>$('#'+id).classList.contains('on');const shown=q=>{let e=$(q);while(e&&e!==d.body){if(e.hidden||(e.classList&&e.classList.contains('view')&&!e.classList.contains('on')))return false;e=e.parentElement}return !!e};
- T('admin: tab visible',tab());
+ T('admin not ticked: tab hidden',!tab());
  process.exit(0)})();

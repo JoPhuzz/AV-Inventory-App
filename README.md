@@ -37,7 +37,7 @@ There are no separate weekly-check stickers any more: any item with an AV tag ca
 
 ## Rolling out Weekly checks
 
-The Weekly checks tab is a test feature. Techs only see it once they're ticked under **Admin dashboard › Test features › Weekly checks**; admins always see it. Without it, the app opens on Input items, and scanning a weekly-check label opens the item instead. Access token, Suggest an idea, Report a bug and the admin lock are at the bottom of every tab.
+The Weekly checks tab is a test feature. Only people ticked under **Admin dashboard › Test features › Weekly checks** see it, admins included: Admin controls don't turn it on. Without it, the app opens on Input items, and scanning a weekly-check label opens the item instead. Access token, Suggest an idea, Report a bug and the admin lock are at the bottom of every tab.
 
 ## Check schedules
 

@@ -431,7 +431,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261212.1310';
+const APP_VERSION='20261212.1915';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1882,7 +1882,7 @@ function signIn(after){const pending=CHECKS.filter(a=>{const c=cs[a.id];return c
   setMe(v);closeOv();toast('Signed in as '+v);after&&after()}}
 function setMe(v){ME=v;ls.set('avinv.me',v);showMe()}
 /* Test features: admins turn features on per person (roles.json → features: {key:[initials]}). */
-const FEATURES=[['checks','Weekly checks','The Weekly checks tab: the weekly list, Scan items and the checks log. Admins always see it'],['scanroom','Scan a room','Inventory button: scan a room code, then AV tags; count and add untagged gear'],['scantag','Scan tag','Inventory button: scan an AV tag to open its item'],['movesome','Move some','“Move some” on untagged gear (lavs, cables) to move part of a count'],['reservations','Reservations','The Reservations tab: set gear aside for events and loans'],['assign','Assignments','Assign weekly checks and areas to techs; Mine views and progress bars'],['editall','Admin controls','Edit any field, retire / bring back, change tags, undo, weekly checks and the Admin dashboard'],['editblank','Edit blank / incomplete','Fill in missing details only; anything already filled in stays locked']];
+const FEATURES=[['checks','Weekly checks','The Weekly checks tab: the weekly list, Scan items and the checks log. Separate from Admin controls'],['scanroom','Scan a room','Inventory button: scan a room code, then AV tags; count and add untagged gear'],['scantag','Scan tag','Inventory button: scan an AV tag to open its item'],['movesome','Move some','“Move some” on untagged gear (lavs, cables) to move part of a count'],['reservations','Reservations','The Reservations tab: set gear aside for events and loans'],['assign','Assignments','Assign weekly checks and areas to techs; Mine views and progress bars'],['editall','Admin controls','Edit any field, retire / bring back, change tags, undo, weekly checks and the Admin dashboard'],['editblank','Edit blank / incomplete','Fill in missing details only; anything already filled in stays locked']];
 /* Assignments (roles.json → assign: {checks:{'g:<group>'|'c:<checkId>':[ini]}, areas:{'b:<bld>'|'r:<bld>|<room>':[ini]}}). They stick until changed. */
 const ASG=()=>ROLES.assign||{checks:{},areas:{}};
 const ckWho=a=>[...new Set([...(ASG().checks['g:'+a.cat]||[]),...(ASG().checks['c:'+a.id]||[])])];
@@ -1915,8 +1915,8 @@ const feat=k=>!!ME&&((ROLES.features||{})[k]||[]).includes(ME);
 const editLocked=()=>{const F=ROLES.features||{};return!!((F.editall||[]).length||(F.editblank||[]).length)};
 const canEditAll=()=>{if(!editLocked())return true;try{return adminOpen()||feat('editall')}catch(e){return feat('editall')}};const canEditBlank=()=>canEditAll()||feat('editblank');
 const canUndo=()=>{try{return adminOpen()||feat('editall')}catch(e){return feat('editall')}};const isAdm=canUndo;const admOpenNow=()=>{try{return adminOpen()}catch(e){return false}};
-/* Weekly checks roll out per tech: on for techs ticked under Test features, always on for admins. */
-const ckOn=()=>{try{return feat('checks')||isAdm()}catch(e){return feat('checks')}};const defTab=()=>ckOn()?'checks':'input';
+/* Weekly checks roll out per tech: on only for people ticked under Test features (admins too: it's their choice). */
+const ckOn=()=>feat('checks');const defTab=()=>ckOn()?'checks':'input';
 function applyFeatures(){try{lockState()}catch(e){}try{ls.set('avinv.rolesF',ROLES.features||{})}catch(e){}{const on=ckOn(),tb=$('.tabs [data-tab=checks]');if(tb)tb.hidden=!on;const v=$('#v-checks');if(!on&&v&&v.classList.contains('on'))showTab(defTab())}{const a=$('#mvScan'),b2=$('#invScan');if(a)a.hidden=!feat('scanroom');if(b2)b2.hidden=!feat('scantag')}const on=feat('reservations'),tb=$('.tabs [data-tab=res]');if(tb)tb.hidden=!on;const v=$('#v-res');if(!on&&v&&v.classList.contains('on'))showTab(defTab());const as=feat('assign');const cm=$('#ckMineW');if(cm)cm.hidden=!as;const fm=$('#fMineW');if(fm)fm.hidden=!as;if(!as){S.ckMine=false;S.mine=false}try{ckFilter()}catch(e){}try{renderInv()}catch(e){}try{renderAudit()}catch(e){}}
 let ROLES={coord:[],features:{},assign:{checks:{},areas:{}},...(ls.get('avinv.rolesF',null)?{features:ls.get('avinv.rolesF',{})}:{})};const isCoord=()=>!!ME&&((ROLES.coord||[]).includes(ME)||adminOpen());
 async function loadTeam(){try{const r=await store().getRoles();ROLES={coord:[],features:{},...(r||{})};ls.set('avinv.rolesF',ROLES.features||{});ROLES.assign={checks:{},areas:{},...(ROLES.assign||{})}}catch(e){}try{applyFeatures();renderRes()}catch(e){}try{const t=await store().getTeam();TEAM=Array.isArray(t)?t:[]}catch(e){TEAM=[]}showMe();if(S.ready&&!ME&&$('#ov').hidden&&!pendingScan)signIn()}
