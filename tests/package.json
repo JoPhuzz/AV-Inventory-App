@@ -6,9 +6,11 @@
     "test": "node run.js"
   },
   "devDependencies": {
+    "@zxing/library": "^0.21.3",
+    "fake-indexeddb": "6.2.9",
     "jsdom": "24.1.3",
     "leaflet": "1.9.4",
-    "xlsx": "0.18.5",
-    "fake-indexeddb": "6.2.9"
+    "pngjs": "^7.0.0",
+    "xlsx": "0.18.5"
   }
 }

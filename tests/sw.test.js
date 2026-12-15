@@ -13,7 +13,7 @@ const ctx={self,caches,location:new URL(SCOPE),URL,setTimeout,clearTimeout,Promi
 vm.createContext(ctx);vm.runInContext(src,ctx);
 const ev=(req)=>new Promise(ok=>{let got=null;L.fetch({request:req,respondWith:p=>{got=p}});ok(got)});
 (async()=>{let wt=[];L.install({waitUntil:p=>wt.push(p)});await Promise.all(wt);wt=[];L.activate({waitUntil:p=>wt.push(p)});await Promise.all(wt);
- T('shell cached',store['avinv-app-v1']&&store['avinv-app-v1'].has(SCOPE));T('libs cached',store['avinv-lib-v1'].size===3);
+ T('shell cached',store['avinv-app-v1']&&store['avinv-app-v1'].has(SCOPE));T('libs cached',store['avinv-lib-v2'].size===4);
  const nav={url:SCOPE+'?u=1',method:'GET',mode:'navigate'};
  let r=await (await ev(nav));T('online page from network',r.body==='net:'+SCOPE+'?u=1');
  online=false;r=await (await ev(nav));T('offline page from cache',r&&/^net:|^shell:/.test(r.body));

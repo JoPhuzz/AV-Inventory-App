@@ -3,8 +3,8 @@
    - Scanner, QR and Excel libraries: saved copy first (versioned URLs never change).
    - Inventory data (data/*.json from GitHub): network first, falls back to the last copy this phone downloaded.
    Saves never go through the cache: they need signal, and the app queues them when there is none. */
-const APP='avinv-app-v1',LIB='avinv-lib-v1',DATA='avinv-data-v1';
-const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'];
+const APP='avinv-app-v1',LIB='avinv-lib-v2',DATA='avinv-data-v1';
+const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js','https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'];
 const SHELL=['./','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(Promise.allSettled([
