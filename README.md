@@ -43,6 +43,10 @@ The Weekly checks tab is a test feature. Only people ticked under **Admin dashbo
 
 When you take the **Item tag / Serial #** (or **Serial #**) photo, the app looks for barcodes in it and lists what it finds under the Serial number field. Tap **Serial #** or **Model** next to the right one. Nothing is filled in by itself, and nothing leaves the phone: barcode-shaped areas are found by their stripes and decoded with the open-source ZXing reader (Chrome on Android uses its built-in barcode reader first). Printed text without a barcode isn't read.
 
+## Loose parts (missing their other half)
+
+Tick **Missing its other half** on a receiver, remote or other part whose partner hasn't turned up. Later, when anyone saves gear with the **same make and model**, the app asks *"Is this its other half?"*; **Yes, pair them** clears the flag on both and each item shows **Goes with** the other. The Admin dashboard counts loose parts, and searching *missing other half* lists them. Slide advancers have two kinds: **Presenter (clicker)** and **USB Receiver only**.
+
 ## Check schedules
 
 By default every weekly check is due by **Friday**, and the list resets Saturday morning. Admins can change this under **Admin dashboard › Check schedules**:
