@@ -130,6 +130,7 @@ input.t:disabled{opacity:.5}
 .srow input.t{flex:1}
 .na{display:flex;align-items:center;gap:8px;font-weight:500;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:9px;white-space:nowrap}
 .na input{width:20px;height:20px;accent-color:var(--ink)}
+.na.orph{white-space:normal;align-items:flex-start;padding:12px;min-width:0}.na.orph input{flex:none;margin-top:2px}.na.orph span{min-width:0;overflow-wrap:anywhere}.na.orph em{display:block;font-weight:400;font-style:normal;color:var(--mute);font-size:14px;margin-top:2px}
 fieldset{border:1px solid var(--line);border-radius:10px;padding:14px;margin:0}
 legend{font-family:"Inter Tight";font-weight:700;padding:0 6px}
 .dup{background:var(--redsoft);color:var(--red);border:1px solid var(--red);border-radius:9px;padding:10px 12px;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -362,7 +363,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
     <label class="f" id="cuWrap" hidden style="margin-top:10px">Asset tag number<input class="t" id="fCUTag" autocomplete="off" placeholder="Type the number on the CU tag"></label></div>
    <div class="full dup" id="dupMsg" hidden><span>Already logged</span><span id="dupWhat" style="font-weight:400"></span><span style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="btn" id="dupFill" hidden>Fill that one in</button><button type="button" class="link" id="dupView">View it</button></span></div>
    <label class="f full">Description <em id="descHint">A short description of the item</em><textarea class="t" id="fDesc" rows="2" placeholder="e.g. Wireless handheld mic, black, with clip"></textarea></label>
-   <label class="na full" style="display:inline-flex;align-items:flex-start;gap:8px"><input type="checkbox" id="fOrphan" style="margin-top:3px"> <span>Missing its other half <em style="display:block;font-weight:400;color:var(--mute);font-size:13px">A receiver without its presenter, a remote without its device… The app will ask when someone logs a match.</em></span></label>
+   <label class="na full orph"><input type="checkbox" id="fOrphan"> <span>Missing its other half <em>A receiver without its presenter, a remote without its device… The app will ask when someone logs a match.</em></span></label>
    <label class="f full">Condition <em>What shape is it in right now?</em>
     <select class="t" id="fCond" required><option value="">Select a condition…</option></select></label>
    <label class="f full" id="issueWrap" hidden>What's wrong? <em>Required for Usable, needs repair and Out of service, so the next tech knows</em><textarea class="t" id="fIssue" rows="2" placeholder="e.g. Crackles when the cable moves, battery door missing"></textarea></label>
@@ -433,7 +434,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261215.1510';
+const APP_VERSION='20261215.1600';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
