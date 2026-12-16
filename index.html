@@ -316,7 +316,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
     <div class="fgrid" style="margin-top:6px"><label class="f">I'm in<select class="t" id="nrB"></select></label><label class="f">Room<select class="t" id="nrR" disabled></select></label></div></details>
    <div class="fgrid">
     <label class="f">Building<select class="t" id="fB"></select></label>
-    <label class="f">Area<select class="t" id="fA"></select></label>
+    <label class="f">Room<select class="t" id="fA"></select></label>
     <label class="f">Item type<select class="t" id="fT"></select></label>
     <label class="f" id="fKW" hidden>Kind<select class="t" id="fK"></select></label>
     <label class="f">Condition<select class="t" id="fC"></select></label>
@@ -434,7 +434,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261215.1610';
+const APP_VERSION='20261215.1750';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -878,7 +878,8 @@ window.checkUpdate=checkUpdate;setTimeout(checkUpdate,5000);setInterval(checkUpd
 
 /* ---------- inventory log ---------- */
 const fBk=it=>it.building?okBld(it.building)||it.building:'';
-const fAk=it=>!it.room||unlisted(it)?'unlisted':roomTypeOf(it)||'other';
+/* Room filter key: building|room (rooms of the same building with different spellings, like '#2008', match). */
+const fAk=it=>it.room?(fBk(it)||'__none')+'|'+(it.building?stripBn(it.building,String(it.room)):String(it.room)).replace(/^#/,'').trim().toUpperCase():'';
 /* Search phrases the team uses for the same gear: rewritten before matching. */
 const Q_PHRASES=[[/\b(down ?stage|ds) monitors?\b/g,'confidence monitor'],[/\bdsms?\b/g,'confidence monitor']];
 const qPhr=q=>Q_PHRASES.reduce((x,[re,to])=>x.replace(re,to),q);
@@ -915,9 +916,13 @@ function nearHTML(list){const N=S.near,g=new Map();list.forEach(it=>{const out=n
    return`<div class="nearhd"><span class="nl ${x.out?'no':x.inf.cls}">${h(x.out||x.inf.label)}</span>${h(loc)} <small>${x.items.length} item${x.items.length===1?'':'s'}</small></div>`+grpRows(x.items.sort((a,b)=>cmp(a.type,b.type)||cmp(nm(a),nm(b))),itemRow)}).join('')}
 function renderFilters(AC,nRet){if(!$('#fB'))return;if(!S.type)S.kind='';
  const opt=(v,l,n,cur)=>`<option value="${h(v)}" ${v===cur?'selected':''}>${h(l)}${n!=null?' ('+n+')':''}</option>`,tally=(skip,key)=>{const m={};filtered(skip).forEach(i=>{const k=key(i);m[k]=(m[k]||0)+1});return m};
- const cB=tally('bld',i=>fBk(i)||'__none'),ord=okBlds(),bks=Object.keys(cB).sort((a,b)=>{const x=a==='__none'?1e4:ord.indexOf(a)<0?999:ord.indexOf(a),y=b==='__none'?1e4:ord.indexOf(b)<0?999:ord.indexOf(b);return x-y||cmp(a,b)});if(S.bld&&!bks.includes(S.bld))bks.push(S.bld);
+ const cB=(()=>{const sa=S.area;S.area='';try{return tally('bld',i=>fBk(i)||'__none')}finally{S.area=sa}})(),ord=okBlds(),bks=Object.keys(cB).sort((a,b)=>{const x=a==='__none'?1e4:ord.indexOf(a)<0?999:ord.indexOf(a),y=b==='__none'?1e4:ord.indexOf(b)<0?999:ord.indexOf(b);return x-y||cmp(a,b)});if(S.bld&&!bks.includes(S.bld))bks.push(S.bld);
  $('#fB').innerHTML=opt('','All buildings',null,S.bld)+bks.map(k=>opt(k,k==='__none'?'No building':k+(bldFull(k)?' — '+bldFull(k):''),cB[k]||0,S.bld)).join('');
- const cA=tally('area',fAk);$('#fA').innerHTML=opt('','All areas',null,S.area)+[...ROOM_TYPES.map(t=>[t[0],t[1]]),['unlisted','Not on the room list']].filter(([k])=>cA[k]||S.area===k).map(([k,l])=>opt(k,l,cA[k]||0,S.area)).join('');
+ if(S.area&&!S.area.includes('|'))S.area='';
+  {const cA=tally('area',fAk);delete cA[''];if(S.area&&!(S.area in cA))cA[S.area]=0;const rl=k=>{const[b,r]=k.split('|'),R=findRoom(b,r);return r+(R&&(R.name||R.type)?' · '+(R.name||R.type):'')};
+   const ks=Object.keys(cA).filter(k=>!S.bld||k.startsWith(S.bld+'|')).sort((a,c)=>{const[ab,ar]=a.split('|'),[cb,cr]=c.split('|');return cmp(ab,cb)||ar.localeCompare(cr,undefined,{numeric:true})});
+   let o=opt('','All rooms',null,S.area);if(S.bld)o+=ks.map(k=>opt(k,rl(k),cA[k],S.area)).join('');else{const by={};ks.forEach(k=>{const b=k.split('|')[0];(by[b]=by[b]||[]).push(k)});o+=Object.keys(by).map(b=>`<optgroup label="${h(b==='__none'?'No building':b)}">${by[b].map(k=>opt(k,rl(k),cA[k],S.area)).join('')}</optgroup>`).join('')}
+   $('#fA').innerHTML=o}
  const cT=tally('type',i=>i.type),extra=Object.keys(cT).filter(t=>!TYPES.includes(t));
  $('#fT').innerHTML=opt('','All item types',null,S.type)+[...TYPEGROUPS,...(extra.length?[['Other types',extra]]:[])].map(([g,l])=>{const c=l.filter(t=>cT[t]||S.type===t);return c.length?`<optgroup label="${h(g)}">${c.map(t=>opt(t,t,cT[t]||0,S.type)).join('')}</optgroup>`:''}).join('');
  const cK=S.type?tally('kind',i=>i.subtype||'__none'):{},kk=Object.keys(cK).sort((a,b)=>(a==='__none')-(b==='__none')||cmp(a,b));
@@ -1000,7 +1005,7 @@ function renderInv(){
 }
 {const st=ls.get('avinv.filt',null);if(st)FKEYS.forEach(k=>{if(st[k]!==undefined)S[k]=st[k]});S.nd=!!S.nd;S.attn=!!S.attn;S.nt=!!S.nt;S.ntWhy=S.nt?(S.ntWhy||''):'';S.ret=!!S.ret;S.mine=!!S.mine;
  const f=$('#filt');try{f.open=!!ls.get('avinv.filtOpen',false)}catch(e){}f.addEventListener('toggle',()=>ls.set('avinv.filtOpen',f.open));
- $('#fB').onchange=e=>{S.bld=e.target.value;renderInv()};$('#fA').onchange=e=>{S.area=e.target.value;renderInv()};$('#fT').onchange=e=>{S.type=e.target.value;S.kind='';renderInv()};$('#fK').onchange=e=>{S.kind=e.target.value;renderInv()};
+ $('#fB').onchange=e=>{S.bld=e.target.value;if(S.area&&S.bld&&!S.area.startsWith(S.bld+'|'))S.area='';renderInv()};$('#fA').onchange=e=>{S.area=e.target.value;if(S.area&&!S.bld)S.bld=S.area.split('|')[0];renderInv()};$('#fT').onchange=e=>{S.type=e.target.value;S.kind='';renderInv()};$('#fK').onchange=e=>{S.kind=e.target.value;renderInv()};
  const setNear=(b,r)=>{S.near=b?{b,r:r||'',at:Date.now()}:null;ls.set('avinv.near',S.near);renderInv()};
  $('#nrB').onchange=e=>setNear(e.target.value,'');$('#nrR').onchange=e=>setNear(S.near&&S.near.b,e.target.value);
  setInterval(()=>{if(S.near&&Date.now()-S.near.at>NEAR_TTL){S.near=null;ls.set('avinv.near',null);try{renderInv()}catch(e){}}},60e3);
