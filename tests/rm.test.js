@@ -23,7 +23,7 @@ const item=id=>files['data/inventory.json'].find(x=>x.id===id);const open=id=>{$
 const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);f.readAsText(b)});
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1900);$('[data-tab=inventory]').click();
- T('area filter shows',[...$('#fA').options].some(o=>/Not on the room list \(\d\)/.test(o.textContent)));
+ T('room filter lists rooms',[...$('#fA').options].some(o=>o.value.includes('|')));
  $('[data-view=loc],[data-v=loc]')&&$('[data-view=loc],[data-v=loc]').click();
  const html=$('#invList').textContent;console.log('LOC',html.slice(0,300).replace(/\s+/g,' '));
  open('m2');T('item page room name',/AV Storage Room 2008 \(AV Storage\)/.test($('dl.kv').textContent));d.querySelector('#ov').hidden=true;
@@ -31,7 +31,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  set('#fRoom','9999');T('hint unlisted',/Not on the room list/.test($('#roomHint').textContent));
  set('#fRoom','#2008');set('#fType','Speaker','change');set('#fMake','QSC');set('#fModel','K8');set('#fSerial','Q8');set('#fCond',$('#fCond').options[1].value,'change');pic('front');pic('back');pic('itemtag');sub('#itemForm');await wait(600);
  const q=files['data/inventory.json'].find(i=>i.model==='K8');T('saved clean number',q&&q.room==='2008'&&q.building==='AHSB');
- $('[data-tab=inventory]').click();set('#fA','unlisted','change');await wait(20);T('unlisted filter',!!$('.item[data-id=u1]')&&!$(`.item[data-id="${q.id}"]`));set('#fA','storage','change');T('storage filter',!!$(`.item[data-id="${q.id}"]`)&&!$('.item[data-id=u1]'));set('#fA','','change');
+ $('[data-tab=inventory]').click();{const ko=[...$('#fA').options].find(o=>o.value&&$$('#invList .item').length&&o.value.endsWith('|'+String(q.room).replace(/^#/,'').toUpperCase()));T('pick a room',!!ko);if(ko){set('#fA',ko.value,'change');await wait(20);T('room filter: only that room',!!$(`.item[data-id="${q.id}"]`)&&!$('.item[data-id=u1]'))}}set('#fB','','change');set('#fA','','change');
  $('#adminBtn').click();await wait(50);set('#agPw','password1');sub('#agF');await wait(900);T('needs attention unlisted',/unlisted room/.test($('#admAtt').textContent));
  $('.admt[data-adm=rooms]').click();await wait(50);T('rooms back',$('#ovBack').textContent==='‹ Dashboard');T('in use listed',/NAC · Storage Room, 2nd Floor/.test($('#ovBody').textContent));
  // move NAC entry into an existing room, via the confirm screen
