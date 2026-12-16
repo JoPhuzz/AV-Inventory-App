@@ -47,6 +47,10 @@ When you take the **Item tag / Serial #** (or **Serial #**) photo, the app looks
 
 Tick **Missing its other half** on a receiver, remote or other part whose partner hasn't turned up. Later, when anyone saves gear with the **same make and model**, the app asks *"Is this its other half?"*; **Yes, pair them** clears the flag on both and each item shows **Goes with** the other. The Admin dashboard counts loose parts, and searching *missing other half* lists them. Slide advancers have two kinds: **Presenter (clicker)** and **USB Receiver only**.
 
+## Where to look (missing gear)
+
+When an item is **Unfound** on weekly checks or **Missing** in an audit, its page shows a **Where to look** card: where it was last scanned, where it was staged or in use, its home, where its record says it is, where its kit or other half is, and rooms from its history. Places already searched in an Unfound check are listed separately so nobody looks twice, and **Who to ask** names the last people who scanned, checked or edited it. Unfound rows on Weekly checks have a **Where to look** link.
+
 ## Room sign-offs (admins)
 
 Pick a room with the Inventory **Room** filter. Admins see a sign-off bar: **Mark room complete** saves who, when, and every item and count in the room as its baseline. **What changed** then lists what's **new since**, what's **gone since** (and where it is now), and counted lines whose **count changed**. Re-check a room with *Scan a room* to catch gear that walked off unrecorded, then mark it complete again. **Admin dashboard › Room sign-offs** lists signed-off rooms, oldest first. Saved in `data/room-checks.json`.
