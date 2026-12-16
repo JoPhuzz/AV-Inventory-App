@@ -93,7 +93,8 @@ html,body{overflow-x:clip}.panel{min-width:0}
 .rorow{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:14px}.rorow span{width:110px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rorow small{color:var(--mute)}
 .obbar{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:61;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#78350f;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px #0006;font-size:15px}.obbar span{flex:1;min-width:160px}
 .updbar{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#111827;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px #0006;font-size:15px}.updbar span{flex:1;min-width:160px}.updbar .link{color:#cbd5e1}
-.wkt{font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;vertical-align:middle;white-space:nowrap}.wkt.ok{background:#dcfce7;color:#14532d}.wkt.todo{background:#fef3c7;color:#78350f}.bcbox{margin-top:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font-size:14px}.bcbox .bcr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}.bcbox code{font-size:15px;font-weight:700;background:var(--line);padding:3px 6px;border-radius:6px;word-break:break-all}.bcbox button{min-height:34px}
+.wkt{font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;vertical-align:middle;white-space:nowrap}.wkt.ok{background:#dcfce7;color:#14532d}.wkt.todo{background:#fef3c7;color:#78350f}.rsbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}.rsbar .grow{flex:1;min-width:180px}.rsl{margin:6px 0 12px;padding-left:18px}.rsl li{margin:4px 0}
+.bcbox{margin-top:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font-size:14px}.bcbox .bcr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}.bcbox code{font-size:15px;font-weight:700;background:var(--line);padding:3px 6px;border-radius:6px;word-break:break-all}.bcbox button{min-height:34px}
 .wkt.late{background:#fee2e2;color:#991b1b}.dyc{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:36px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;background:var(--card,#fff)}.dyc input{position:absolute;opacity:0;pointer-events:none}.dyc:has(input:checked){background:#1d4ed8;color:#fff;border-color:#1d4ed8}.dyc:has(input:focus-visible){outline:2px solid #1d4ed8;outline-offset:2px}.schc{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px}.ck-row.wkdone .nm{opacity:.75}
 .pbar{display:inline-block;vertical-align:middle;width:56px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:0 4px 0 6px}.pbar i{display:block;height:100%;background:#16a34a}.pbt{font-size:12px;color:var(--mute);font-weight:500}.asg-g th.tff b{font-size:14px}
 .tfwrap{overflow-x:auto;margin:6px 0 8px;-webkit-overflow-scrolling:touch}.tfgrid{border-collapse:collapse;font-size:14px}.tfgrid th,.tfgrid td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:center;min-width:40px}.tfgrid thead th{font-weight:700;position:sticky;top:0;background:var(--card)}.tfgrid .tff{position:sticky;left:0;background:var(--card);text-align:left;min-width:150px;max-width:190px;z-index:1;padding-right:10px}.tfgrid .tff small{display:block;font-weight:400;color:var(--mute);font-size:12px;line-height:1.3}.tfgrid .tff span{display:block;font-weight:400;font-size:12px;margin-top:2px}.tfgrid input{width:22px;height:22px}
@@ -325,6 +326,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   </details>
   <div class="bar"><p class="fshow" id="fShow"></p>
    <div class="seg" role="group" aria-label="Group by"><button data-g="loc" class="on">By location</button><button data-g="type">By item type</button></div></div>
+  <div id="rsBar" class="rsbar" hidden></div>
   <div id="invList"></div>
  </div>
 </section>
@@ -434,7 +436,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261215.1750';
+const APP_VERSION='20261215.1910';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -721,6 +723,8 @@ const ST={
   sugMutate:(fn,msg)=>G.mutate('data/suggestions.json',[],fn,msg||'Suggestions'),
   async getBugs(){return(await G.read('data/bugs.json',[])).data},
   bugMutate:(fn,msg)=>G.mutate('data/bugs.json',[],fn,msg||'Bug reports'),
+  async getRoomChecks(){return(await G.read('data/room-checks.json',[])).data},
+  roomChecksMutate:(fn,msg)=>G.mutate('data/room-checks.json',[],fn,msg||'Room sign-off'),
   async uploadBugPic(path,blob){const r=await G.put(path,await blobB64(blob),null,'Bug report screenshot');if(!r.ok)throw new Error('GitHub '+r.status+' uploading screenshot');return{path}},
   auditMutate:(fn,msg)=>G.mutate('data/audits.json',[],fn,msg||'Audit'),
   async reserveTags(n,by){let start;await G.mutate('data/tags.json',{next:1,sheets:[]},d=>{start=d.next||1;d.next=start+n;d.sheets=[...(d.sheets||[]),{from:start,to:start+n-1,at:Date.now(),by}];return d},'Reserve AV tag numbers');return start}
@@ -976,7 +980,7 @@ function renderInv(){
  const counts={},AC=S.items.filter(i=>!i.retired),nRet=S.items.length-AC.length;if(!nRet)S.ret=false;(S.ret?S.items.filter(i=>i.retired):AC).forEach(i=>counts[i.type]=(counts[i.type]||0)+1);
  const extra=Object.keys(counts).filter(t=>!TYPES.includes(t));
  const nBad=AC.filter(needsAttn).length,nND=AC.filter(i=>i.needsDetails).length;if(!nND)S.nd=false;
- renderFilters(AC,nRet);
+ renderFilters(AC,nRet);try{rsBar()}catch(e){}
  const L=$('#invList');
  if(!S.ready){$('#invCount').textContent=S.mode==='github'&&!G.cfg?'Enter the access token to load the inventory':'Loading…';L.innerHTML=`<div class="empty"><b>${S.mode==='github'&&!G.cfg?'Not connected yet':'Loading inventory…'}</b>${S.mode==='github'&&!G.cfg?'Tap Access token at the bottom of the page and paste your token.':''}</div>`;return}
  const list=filtered();
@@ -1217,6 +1221,42 @@ function pairAsk(id){const it=S.items.find(x=>x.id===id);if(!it||!$('#ov').hidde
   try{const A=S.items.find(z=>z.id===id),B=S.items.find(z=>z.id===o.id);
    await store().saveItems([upd(A,{orphan:false,pairWith:B.id},[{f:'Paired',note:'goes with '+nm(B)+(B.avTag?' (AV '+B.avTag+')':'')}]),upd(B,{orphan:false,pairWith:A.id},[{f:'Paired',note:'goes with '+nm(A)+(A.avTag?' (AV '+A.avTag+')':'')}])],'Pair '+nm(A)+' with '+nm(B));
    closeOv();toast('Paired. Both items now say what they go with.')}catch(e){x.disabled=false;x.textContent='Yes, pair them';toast(errMsg(e))}}}
+/* ---------- Room sign-offs (admins): mark a room complete, then see what's new, gone or recounted since ---------- */
+let RCHK=null,rcLoading=null;
+function loadRC(force){const st=store();if(!st||!st.getRoomChecks)return Promise.resolve([]);if(RCHK&&!force)return Promise.resolve(RCHK);if(rcLoading&&!force)return rcLoading;
+ rcLoading=st.getRoomChecks().then(l=>{RCHK=l||[];rcLoading=null;return RCHK}).catch(()=>{rcLoading=null;return RCHK||[]});return rcLoading}
+const rcUnits=i=>isCounted(i)?(+i.qty||1):1;
+const rcRoomLabel=k=>{const[b,r]=k.split('|'),R=findRoom(b,r);return(b==='__none'?'':b+' ')+r+(R&&(R.name||R.type)?' · '+(R.name||R.type):'')};
+const rcItems=k=>S.items.filter(i=>!i.retired&&fAk(i)===k);
+const rcLast=k=>(RCHK||[]).filter(x=>x.k===k).sort((a,b)=>b.at-a.at)[0]||null;
+function rcDiff(snap){const now=rcItems(snap.k),was=new Map(snap.items.map(x=>[x.id,x]));const add=[],gone=[],cnt=[];
+ now.forEach(i=>{const w=was.get(i.id);if(!w)add.push(i);else if(rcUnits(i)!==w.q)cnt.push({it:i,from:w.q,to:rcUnits(i)})});
+ snap.items.forEach(w=>{if(!now.some(i=>i.id===w.id)){const i=S.items.find(x=>x.id===w.id);gone.push({w,it:i})}});return{add,gone,cnt}}
+function rsBar(){const bar=$('#rsBar');if(!bar)return;const k=S.area;if(!k||!isAdm()||S.ret||!store().getRoomChecks){bar.hidden=true;return}
+ if(!RCHK){bar.hidden=false;bar.innerHTML='<span class="note">Loading room sign-off…</span>';loadRC().then(()=>{if(S.area===k)rsBar()});return}
+ const last=rcLast(k);let msg;if(last){const d=rcDiff(last),n=d.add.length+d.gone.length+d.cnt.length;msg=`<b>Complete as of ${h(fmtDT(last.at))}</b> · ${h(last.by||'')}${n?` · <b style="color:#92400e">${n} change${n===1?'':'s'} since</b>`:' · no changes since'}`}else msg='<b>Not signed off yet.</b> <span class="note">Mark it complete once everything in this room is logged.</span>';
+ bar.hidden=false;bar.innerHTML=`<span class="grow">Room sign-off: ${msg}</span>${last?'<button type="button" class="btn ghost" id="rsCmp" style="min-height:36px">What changed</button>':''}<button type="button" class="btn" id="rsDo" style="min-height:36px">Mark room complete</button>`;
+ const c=$('#rsCmp',bar);if(c)c.onclick=()=>rcCompare(k);$('#rsDo',bar).onclick=()=>rcMark(k)}
+function rcMark(k){const L=rcItems(k),u=L.reduce((n,i)=>n+rcUnits(i),0),nd=L.filter(i=>i.needsDetails).length;
+ const b=openOv('Mark room complete?',`<p style="margin-top:0"><b>${h(rcRoomLabel(k))}</b>: ${L.length} record${L.length===1?'':'s'} (${u} unit${u===1?'':'s'}) will be saved as everything in this room right now.</p>${nd?`<p class="note">${nd} of them still need details. You can sign off anyway.</p>`:''}<p class="note">Later, <i>What changed</i> compares the room to this list.</p>
+ <label class="f">Note <em>Optional</em><input class="t" id="rcNote" maxlength="200" placeholder="e.g. Shelves B and C still being sorted"></label><p class="note" id="rcMsg" role="alert" style="color:var(--red);font-weight:600"></p>
+ <div class="actions"><button type="button" class="btn ghost" id="rcNo">Cancel</button><button type="button" class="btn" id="rcGo">Mark complete</button></div>`);
+ $('#rcNo',b).onclick=closeOv;$('#rcGo',b).onclick=async()=>{if(!ME){signIn(()=>rcMark(k));return}const g=$('#rcGo',b);g.disabled=true;g.textContent='Saving…';
+  const rec={id:uid(),k,b:k.split('|')[0],r:k.split('|')[1],at:Date.now(),by:ME,note:$('#rcNote',b).value.trim(),items:L.map(i=>({id:i.id,q:rcUnits(i),n:nm(i)+(i.avTag?' · AV '+i.avTag:'')}))};
+  try{RCHK=await store().roomChecksMutate(a=>[...a,rec],'Room sign-off: '+rcRoomLabel(k));closeOv();toast(rcRoomLabel(k)+' marked complete');renderInv()}catch(e){g.disabled=false;g.textContent='Mark complete';$('#rcMsg',b).textContent=errMsg(e)}}}
+function rcCompare(k){const last=rcLast(k);if(!last)return;const d=rcDiff(last),it=i=>`<a href="#" data-rcopen="${h(i.id)}">${h(nm(i))}</a>${i.avTag?' · AV '+h(i.avTag):''}`;
+ const whereNow=i=>!i?'deleted':i.retired?'retired':(locL(i)||'no location');
+ const b=openOv('What changed in '+rcRoomLabel(k),`<p class="note" style="margin-top:0">Since it was marked complete on ${h(fmtDT(last.at))} by ${h(last.by||'?')}${last.note?` (“${h(last.note)}”)`:''}.</p>
+  <h4 class="admh">New since (${d.add.length})</h4>${d.add.length?`<ul class="rsl">${d.add.map(i=>`<li>${it(i)} <span class="note">· ${h(fmtDT(i.createdAt))}${i.createdBy?' by '+h(i.createdBy):''}</span></li>`).join('')}</ul>`:'<p class="note">Nothing new.</p>'}
+  <h4 class="admh">Gone since (${d.gone.length})</h4>${d.gone.length?`<ul class="rsl">${d.gone.map(g=>`<li>${g.it?it(g.it):h(g.w.n)} <span class="note">· now ${h(whereNow(g.it))}</span></li>`).join('')}</ul>`:'<p class="note">Nothing gone.</p>'}
+  <h4 class="admh">Count changed (${d.cnt.length})</h4>${d.cnt.length?`<ul class="rsl">${d.cnt.map(c=>`<li>${it(c.it)} <span class="note">· ${c.from} → ${c.to}</span></li>`).join('')}</ul>`:'<p class="note">No counts changed.</p>'}
+  <p class="note">These come from the records. To catch gear that walked off without anyone noticing, re-check the room with <b>Scan a room</b>, then mark it complete again.</p>
+  <div class="actions"><button type="button" class="btn ghost" id="rcX">Close</button><button type="button" class="btn" id="rcAgain">Mark complete again</button></div>`);
+ $$('[data-rcopen]',b).forEach(a=>a.onclick=e=>{e.preventDefault();openItem(a.dataset.rcopen)});$('#rcX',b).onclick=closeOv;$('#rcAgain',b).onclick=()=>rcMark(k)}
+async function openSignoffs(){await loadRC(true);const last=new Map();(RCHK||[]).forEach(x=>{const c=last.get(x.k);if(!c||x.at>c.at)last.set(x.k,x)});
+ const rows=[...last.values()].sort((a,b)=>a.at-b.at);const b=openOv('Room sign-offs',`<p class="note" style="margin-top:0">Rooms marked complete, oldest first. Open a room's inventory (Inventory › filters › Room) to mark it complete or see what changed.</p>
+  ${rows.length?rows.map(x=>{const d=rcDiff(x),n=d.add.length+d.gone.length+d.cnt.length;return`<div class="ar"><span class="grow"><b>${h(rcRoomLabel(x.k))}</b><small>Complete as of ${h(fmtDT(x.at))} · ${h(x.by||'')} · ${n?n+' change'+(n===1?'':'s')+' since':'no changes since'}</small></span><button type="button" class="btn ghost" data-rcgo="${h(x.k)}" style="min-height:36px">Open room</button></div>`}).join(''):'<p class="note">No rooms signed off yet.</p>'}`);
+ $$('[data-rcgo]',b).forEach(x=>x.onclick=()=>{const k=x.dataset.rcgo;closeOv();S.ret=false;S.bld=k.split('|')[0];S.area=k;showTab('inventory');renderInv();scrollTo(0,0)})}
 function set1(q,v){const e=$(q);e.disabled=false;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}
 async function shrink(file){try{const bm=await createImageBitmap(file),s=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b&&b.size<file.size?b:file),'image/jpeg',.75))}catch(e){return file}}
 const subLabel=t=>t==='Cable'?'':t==='Other'?'What kind of item?':t==='Charging Dock'?'What does it charge?':t==='Rechargeable Battery'?'What is it for?':t==='Remote'?'What kind of remote?':SUBGROUPS[t]?'What kind of '+t.toLowerCase()+'?':/Accessory/.test(t)?'Accessory type':SUBS[t]?'What kind of '+t.toLowerCase()+'?':'';
@@ -2784,7 +2824,7 @@ const ADMIN_TOOLS=[
  ['import','Import from Excel','Bring in old-system gear'],
  ['export','Export to Excel','Download the inventory'],
  ['audit','Yearly audit','Start, finish, finance export'],
- ['rooms','Rooms and buildings list','Add and edit rooms and buildings'],
+ ['rooms','Rooms and buildings list','Add and edit rooms and buildings'],['signoffs','Room sign-offs','Rooms marked complete, and what changed since'],
  ['pins','Building map pins','Mark where each building is'],
  ['storage','Storage','How full the data repo is'],
  ['tags','AV inventory tags','Print, reprint, damaged tags'],
@@ -2796,7 +2836,7 @@ const ADMIN_TOOLS=[
  ['signin','Change sign-in on this device','Fix the initials on this device'],
  ['setupqr','Show token setup code','QR the team scans to connect'],
  ['password','Change admin password','Asks for the current one first']];
-const ADMIN_GROUPS=[['Daily',['activity','subs','sugs','bugs']],['Schedule and Assignments',['sched','assign']],['Rooms and buildings',['rooms','pins','labels']],['Reports and audits',['repairs','export','audit','import','storage']],['AV tags',['tags']],['Team and access',['team','tests','signin','setupqr','password']]];
+const ADMIN_GROUPS=[['Daily',['activity','subs','sugs','bugs']],['Schedule and Assignments',['sched','assign']],['Rooms and buildings',['rooms','signoffs','pins','labels']],['Reports and audits',['repairs','export','audit','import','storage']],['AV tags',['tags']],['Team and access',['team','tests','signin','setupqr','password']]];
 function openAdmin(){loadBugCount();const T=Object.fromEntries(ADMIN_TOOLS.map(x=>[x[0],x])),nRev=reviewCount(),nAct=actNewCount(),nDmg=S.items.filter(i=>i.avTag&&i.tagDamaged&&!i.retired).length;
  const nOOS=S.items.filter(i=>!i.retired&&condL(i.condition)==='Out of service').length,nUnl=unlistedPairs().length,nPB=pendBlds().length,nOOP=S.items.filter(outOfPlace).length,nCD=S.items.filter(i=>i.countDiff&&!i.retired).length,nLate=(S.res||[]).filter(resLate).length;const nBug=S.bugsOpen||0;const badge={bugs:nBug,subs:nRev,activity:nAct,tags:nDmg,rooms:nUnl+nPB};
  const tile=k=>{const[,t,d]=T[k],n=badge[k]||0;return`<button type="button" class="admt" data-adm="${k}"><b>${t}${n?` <span class="cntb">${n}</span>`:''}</b><span>${d}</span></button>`};
@@ -2816,7 +2856,7 @@ function openAdmin(){loadBugCount();const T=Object.fromEntries(ADMIN_TOOLS.map(x
   else if(k==='tagLater'){closeOv();S.nt=true;S.ntWhy=norm(TAG_LATER);S.ret=false;showTab('inventory');renderInv()}
   else if(k==='orphans'){closeOv();S.nt=false;S.ret=false;S.q='missing other half';const q=$('#q');if(q)q.value=S.q;showTab('inventory');renderInv()}
   else if(k==='notTagged'){closeOv();S.nt=true;S.ntWhy='__nt';S.ret=false;showTab('inventory');renderInv()}
-  else if(k==='labels')openLabels();else if(k==='repairs')openRepairs();else if(k==='counts')openCounts();else if(k==='assign')openAssign();else if(k==='tests')openTests();else if(k==='resv'){closeOv();showTab('res');scrollTo(0,0)}else if(k==='oop')openOOP();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='bugs')openBugs();else if(k==='sched')openSched();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
+  else if(k==='labels')openLabels();else if(k==='repairs')openRepairs();else if(k==='counts')openCounts();else if(k==='assign')openAssign();else if(k==='tests')openTests();else if(k==='resv'){closeOv();showTab('res');scrollTo(0,0)}else if(k==='oop')openOOP();else if(k==='pins')openPins();else if(k==='tags')openTagSheets();else if(k==='audit')openAuditAdmin();else if(k==='sugs')openSugs();else if(k==='bugs')openBugs();else if(k==='signoffs')openSignoffs();else if(k==='sched')openSched();else if(k==='import')openImport();else if(k==='subs')openSubs();else if(k==='storage')openStorage();else if(k==='rooms')openRooms();else if(k==='activity')openActivity();else if(k==='team')openTeam();
   else if(k==='signin'){closeOv();signIn()}
   else if(k==='password')adminGate('Change admin password: enter the current one',()=>pwForm(openOv('Change admin password',''),'Choose a new admin password. Everyone who uses admin tools will need the new one.',navDone),true);
   else if(k==='lock'){adminUntil=0;lockState();closeOv();toast('Admin tools locked')}})}

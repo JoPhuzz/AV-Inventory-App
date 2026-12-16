@@ -47,6 +47,10 @@ When you take the **Item tag / Serial #** (or **Serial #**) photo, the app looks
 
 Tick **Missing its other half** on a receiver, remote or other part whose partner hasn't turned up. Later, when anyone saves gear with the **same make and model**, the app asks *"Is this its other half?"*; **Yes, pair them** clears the flag on both and each item shows **Goes with** the other. The Admin dashboard counts loose parts, and searching *missing other half* lists them. Slide advancers have two kinds: **Presenter (clicker)** and **USB Receiver only**.
 
+## Room sign-offs (admins)
+
+Pick a room with the Inventory **Room** filter. Admins see a sign-off bar: **Mark room complete** saves who, when, and every item and count in the room as its baseline. **What changed** then lists what's **new since**, what's **gone since** (and where it is now), and counted lines whose **count changed**. Re-check a room with *Scan a room* to catch gear that walked off unrecorded, then mark it complete again. **Admin dashboard › Room sign-offs** lists signed-off rooms, oldest first. Saved in `data/room-checks.json`.
+
 ## Check schedules
 
 By default every weekly check is due by **Friday**, and the list resets Saturday morning. Admins can change this under **Admin dashboard › Check schedules**:
