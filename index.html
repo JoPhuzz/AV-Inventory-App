@@ -646,7 +646,7 @@ const P={items:'data/inventory.json',logs:'data/weekly-checks.json',status:'data
 /* Each web address has its own data repo. The test site gets a TEST SITE banner. Unknown addresses (the Claude preview) use the default. */
 const SITES={
  'jophuzz.github.io':{owner:'JoPhuzz',repo:'AV-Inventory-System',test:false},
- 'cts-av.github.io':{owner:'CTS-AV',repo:'AV-Inventory-System',test:false}};
+ 'cts-av.github.io':{owner:'CTS-AV',repo:'AV-Inventory-Data',test:false}};
 const SITE=SITES[location.hostname]||{owner:'JoPhuzz',repo:'AV-Inventory-System',test:false};
 const GH_REPO={owner:SITE.owner,repo:SITE.repo,branch:'main'};
 /* One record per line: small files, but GitHub still shows which item changed. */
