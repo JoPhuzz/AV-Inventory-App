@@ -1,4 +1,7 @@
-# AV Inventory App
+# AV Inventory
+
+**Live site for techs:** https://cts-av.github.io/AV-Inventory/ (data: CTS-AV/AV-Inventory-Data).
+**Test site:** https://jophuzz.github.io/AV-Inventory-App/ (practice data: JoPhuzz/AV-Inventory-Test-Data, orange TEST SITE banner). Changes are tried here first, then copied to CTS-AV/AV-Inventory. App
 
 The web app for tracking campus AV gear and running weekly equipment checks. It is published with GitHub Pages.
 

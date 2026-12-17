@@ -437,7 +437,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261217.1410';
+const APP_VERSION='20261217.1440';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -645,9 +645,9 @@ const P={items:'data/inventory.json',logs:'data/weekly-checks.json',status:'data
 // Where the app saves its data. Fixed here on purpose: techs only enter a token. Change these if the data repo moves.
 /* Each web address has its own data repo. The test site gets a TEST SITE banner. Unknown addresses (the Claude preview) use the default. */
 const SITES={
- 'jophuzz.github.io':{owner:'JoPhuzz',repo:'AV-Inventory-System',test:false},
+ 'jophuzz.github.io':{owner:'JoPhuzz',repo:'AV-Inventory-Test-Data',test:true},
  'cts-av.github.io':{owner:'CTS-AV',repo:'AV-Inventory-Data',test:false}};
-const SITE=SITES[location.hostname]||{owner:'JoPhuzz',repo:'AV-Inventory-System',test:false};
+const SITE=SITES[location.hostname]||{owner:'JoPhuzz',repo:'AV-Inventory-Test-Data',test:true};
 const GH_REPO={owner:SITE.owner,repo:SITE.repo,branch:'main'};
 /* One record per line: small files, but GitHub still shows which item changed. */
 /* The last copy of each item seen from GitHub: what a save compares against to find the fields this phone changed. */
