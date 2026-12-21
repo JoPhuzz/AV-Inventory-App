@@ -381,5 +381,8 @@ In the GitHub version, saves made without signal go into an **outbox** on the ph
 
 
 
+## Cable ramps and covers
+Event Supplies › Safety has two kinds: **Cable Ramp** (hard, drive-over) and **Cable Cover (Velcro floor)** (fabric strip). Search "cord cover", "velcro cover", "floor cover" or "cable mat" to jump to the cover.
+
 ## Consumables
 Tape, disposable batteries, markers and erasers, cable ties and Velcro, cleaning supplies and labels get their own **Consumables** type. Log each as a one-time count with a unit (each, rolls, packs, boxes, bags, bottles). No serial, no AV tag, one photo, condition optional. Consumables don't count toward tagging progress. Rechargeable batteries stay under Rechargeable Battery.
