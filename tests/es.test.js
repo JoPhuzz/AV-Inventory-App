@@ -23,7 +23,7 @@ const item=id=>files['data/inventory.json'].find(x=>x.id===id);const open=id=>{$
 const rd=b=>new Promise(r=>{const f=new w.FileReader();f.onload=()=>r(f.result);f.readAsText(b)});
 const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
 (async()=>{await wait(1800);$('[data-tab=input]').click();
- T('in General',[...$('#fType').querySelectorAll('optgroup')].find(g=>g.label==='General').textContent.startsWith('Event Supplies'));
+ T('in General',[...$('#fType').querySelectorAll('optgroup')].find(g=>g.label==='General').textContent.includes('Event Supplies'));
  set('#fType','Event Supplies','change');T('groups',$$('#fSub optgroup').map(g=>g.label).join('|')==='Safety|Cases and transport|Covers');T('make N/A',!$('#makeNAw').hidden);
  set('#fSub','Sandbag','change');await wait(300);T('sandbag counted',$('#fNoAV').checked&&$('#fNoAVWhy').value==='Interchangeable'&&!$('#qtyWrap').hidden);
  $('#clearForm').click();set('#fType','Event Supplies','change');set('#fSub','Case - Hardshell','change');await wait(30);T('case not counted',!$('#fNoAV').checked);

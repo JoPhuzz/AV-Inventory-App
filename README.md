@@ -379,3 +379,7 @@ In the GitHub version, saves made without signal go into an **outbox** on the ph
 - **Tests:** `tests/` holds automated checks that load `index.html` in jsdom and click through the app. Run them with `cd tests && npm install && npm test`, or `node run.js wk res` to run only some. All data in the tests is made up, and nothing in them talks to GitHub.
 - **What's public:** this repo holds only the app code, icons, this README and the tests. All inventory data, photos, the team list, the admin password hash and the access token live in the private data repo, or only on each phone.
 
+
+
+## Consumables
+Tape, disposable batteries, markers and erasers, cable ties and Velcro, cleaning supplies and labels get their own **Consumables** type. Log each as a one-time count with a unit (each, rolls, packs, boxes, bags, bottles). No serial, no AV tag, one photo, condition optional. Consumables don't count toward tagging progress. Rechargeable batteries stay under Rechargeable Battery.
