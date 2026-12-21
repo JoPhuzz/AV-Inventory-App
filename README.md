@@ -392,3 +392,6 @@ USB flash drives, external SSDs/hard drives and SD/microSD cards go under Comput
 
 ## What's missing (other half)
 Ticking **Missing its other half** shows a **What's missing?** dropdown, pre-filled from the item's type (a clicker suggests USB receiver, a Solstice pod suggests Button / dongle, a mic receiver suggests Transmitter), or Other… with a text box. Pairing now also matches loose halves by what each one is missing, with the same make ranked first. Pairing clears the field.
+
+## Whiteboard Camera
+Camera has a **Whiteboard Camera** kind for wall-mounted board cameras such as the Logitech Scribe. Search "whiteboard", "Scribe" or "Kapture".
