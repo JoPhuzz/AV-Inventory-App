@@ -133,7 +133,7 @@ input.t:disabled{opacity:.5}
 .na input{width:20px;height:20px;accent-color:var(--ink)}
 .cons #serialW,.cons #cuWrap,.cons #avWrap,.cons #noAVWrap,.cons #serDiffW{display:none!important}
 .cons #noTagW,.cons .pchk{display:none!important}
-.pchk{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px}.pchkH{margin:0;font-size:13px;color:var(--mute)}.pchk label.na{display:inline-flex}.pchkSub{margin:6px 0 0 28px}
+.pchk{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px}.pchkH{margin:0;font-size:13px;color:var(--mute)}.pchk label.na{display:flex;width:100%;box-sizing:border-box}.pchk .na input{flex:0 0 auto}.pchkSub{margin:6px 0 0 28px}
 .ptips{margin-top:12px;font-size:14px}.ptips summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.ptips ul{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;line-height:1.4}
 .batt #modelW,.batt #mdS{display:none!important}
 .na.orph{white-space:normal;align-items:flex-start;padding:12px;min-width:0}.na.orph input{flex:none;margin-top:2px}.na.orph span{min-width:0;overflow-wrap:anywhere}.na.orph em{display:block;font-weight:400;font-style:normal;color:var(--mute);font-size:14px;margin-top:2px}
@@ -383,16 +383,16 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
     <label class="f">Storage / room #<input class="t" id="fRoom" autocomplete="off" list="roomList" placeholder="Room number, e.g. 2008"><datalist id="roomList"></datalist><small id="roomHint" style="display:block;margin-top:4px;font-weight:600"></small></label></div>
     </fieldset>
    <fieldset class="full"><legend>Pictures</legend>
-    <div class="pchk"><p class="pchkH">Tick any that apply before taking photos:</p>
+    <div class="shots" id="shots"></div>
+    <div class="pchk"><p class="pchkH">Tick any that apply:</p>
     <label class="na" id="noTagW"><input type="checkbox" id="fNoTag"> No manufacturer tag</label>
     <div id="noBackW" hidden><label class="na"><input type="checkbox" id="fNoBack"> Can't get to the back</label>
      <div id="noBackWhyW" hidden class="pchkSub"><select class="t" id="fNoBackSel" aria-label="Why no back photo"><option value="">Why not?</option><option>Wall / ceiling mounted</option><option>Rack mounted</option><option>Too heavy to move</option><option value="__other">Other…</option></select><input class="t" id="fNoBackOther" autocomplete="off" placeholder="Type the reason" hidden style="margin-top:6px"></div></div>
-    <label class="na" id="serDiffW"><input type="checkbox" id="fSerDiff"> The serial # is in a different spot</label></div>
-    <div class="shots" id="shots"></div>
+    <label class="na" id="serDiffW"><input type="checkbox" id="fSerDiff"> Serial # is somewhere else</label></div>
     <details class="ptips"><summary>Photo tips</summary><ul>
      <li>Tap a box to take each photo with the camera. Saved files can't be uploaded.</li>
      <li><b>Item tag + serial #:</b> get the manufacturer's label and the serial number in one shot if you can.</li>
-     <li><b>Serial # somewhere else?</b> Tick <i>The serial # is in a different spot</i> and a second photo box appears for it.</li>
+     <li><b>Serial # somewhere else?</b> Tick <i>Serial # is somewhere else</i> and a second photo box appears for it.</li>
      <li><b>No manufacturer tag?</b> Tick it and that box goes away. You'll still get a Serial # box if the item has a serial number.</li>
      <li><b>Can't get to the back?</b> (wall or rack mounted, too heavy) Tick it and pick why. The Back box goes away.</li>
      <li><b>No serial number</b> (Serial # N/A): the label box is just called <i>Item tag</i>.</li>
@@ -455,7 +455,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261222.1440';
+const APP_VERSION='20261222.1450';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1485,7 +1485,7 @@ let dupT;function checkDup(){clearTimeout(dupT);dupT=setTimeout(()=>{const r=for
 $('#fCUTag').addEventListener('input',syncShots);
 ['fSub','fLenU','fKit'].forEach(id=>$('#'+id).addEventListener('change',checkDup));
 function fillKits(keep){const cur=keep!==undefined?keep:$('#fKit').value,ks=kitsAll();$('#fKit').innerHTML='<option value="">No, it\'s on its own</option>'+ks.map(k=>`<option value="${h(k.id)}">${h(k.kitName||'Unnamed kit')}${k.room?' · '+h(rmL(k.building,k.room)):''}</option>`).join('');$('#fKit').value=ks.some(k=>k.id===cur)?cur:''}
-function syncSerUI(){const show=$('#fType').value!==KIT&&!$('#fNA').checked&&!$('#fNoTag').checked;$('#serDiffW').style.display=show?'inline-flex':'none';if(!show&&!$('#fNoTag').checked)$('#fSerDiff').checked=false;syncShots()}
+function syncSerUI(){const show=$('#fType').value!==KIT&&!$('#fNA').checked&&!$('#fNoTag').checked;$('#serDiffW').style.display=show?'flex':'none';if(!show&&!$('#fNoTag').checked)$('#fSerDiff').checked=false;syncShots()}
 ['fNA','fNoTag','fSerDiff'].forEach(i=>$('#'+i).addEventListener('change',syncSerUI));$('#fExt').addEventListener('change',checkDup);$('#fCond').addEventListener('change',checkDup);$('#fOutlets').addEventListener('input',checkDup);$('#fSerial').addEventListener('input',syncSerUI);
 const isComplete=v=>/^complete stand/i.test(v||'');const clipNote=c=>`Complete stand: pole, base and ${c.toLowerCase()} mic clip attached.`;
 function syncClip(){const v=$('#fType').value==='Microphone Accessory'?subValue('Microphone Accessory'):'';const on=isComplete(v);$('#clipWrap').hidden=!on;if(!on)return;const c=$('#fClip').value,d=$('#fDesc');if(c&&(!d.value.trim()||/^Complete stand: pole, base and \w+ mic clip attached\./.test(d.value))){d.value=d.value.replace(/^Complete stand: pole, base and \w+ mic clip attached\.\s*/,'');d.value=clipNote(c)+(d.value?' '+d.value:'');d.dispatchEvent(new Event('input',{bubbles:true}))}}
