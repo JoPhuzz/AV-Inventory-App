@@ -41,4 +41,6 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  set('#fMake','ProTapes');set('#fModel','Spike');set('#fQty','6');set('#fUnit','rolls','change');set('#fBld','AHSB','change');set('#fRoom','2201');pic('front');await wait(30);sub('#itemForm');await wait(400);
  const t2=files['data/inventory.json'].find(x=>x.type==='Consumables'&&x.unit==='rolls');T('unit saved',!!t2&&t2.qty===6);
  $('[data-tab=inventory]').click();await wait(60);$(`.item[data-id="${t2.id}"]`).click();await wait(60);T('item view shows 6 rolls',/6 rolls/.test(d.body.textContent));
+ $('[data-tab=input]').click();await wait(30);set('#tyQ','eraser');await wait(30);let e=$$('#tyR [data-ty]');T('eraser → Erasers',e[0]&&e[0].dataset.su==='Erasers');
+ set('#tyQ','dry erase marker');await wait(30);e=$$('#tyR [data-ty]');T('marker → Markers',e[0]&&e[0].dataset.su==='Markers');
  process.exit(0)})();
