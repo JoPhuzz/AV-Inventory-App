@@ -457,7 +457,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261222.1520';
+const APP_VERSION='20261222.1545';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -649,7 +649,6 @@ const UPDATES=[
  {at:'2026-12-22T14:57',title:'Photo checkboxes and tips',items:[
   '<b>Can\'t get to the back:</b> for wall-mounted, rack-mounted or heavy gear. Tick it, pick why, and the Back photo box goes away.',
   'The photo checkboxes now sit together in one box under the photos.',
-  'The serial checkbox was getting squeezed off small screens. It\'s fixed and now reads <i>Serial # is somewhere else</i>.',
   'The long photo instructions are now a short <i>Photo tips</i> list you can open when you need it.']},
  {at:'2026-12-21T18:06',title:'Battery sizes',items:[
   'Disposable batteries now ask for a size (AA, AAA, C, D, 9V, coin cells and more). The size shows in the name and you can search by it.']},
@@ -660,12 +659,8 @@ const UPDATES=[
   '<b>Whiteboard Camera</b> kind for cameras like the Logitech Scribe.',
   '<b>What\'s missing?</b> When you tick <i>Missing its other half</i>, pick what\'s missing (receiver, remote, dongle…). The app uses it to match loose halves.',
   'A few existing items were moved into these new types.']},
- {at:'2026-12-17',title:'New home and new tools',items:[
-  'The app moved to the CTS-AV account: <b>cts-av.github.io/AV-Inventory</b>. Set up again with the new link and remove the old icon.',
-  'Filter the inventory by room, and see <i>Where to look</i> suggestions for items that couldn\'t be found.',
-  'The app can read barcodes in label photos and fill in the serial or model number for you.',
-  'New cable ends (IEC C5, C7, C19, C20 and Edison tri-tap) and a Wireless Presentation type (Solstice pods and buttons).',
-  'Weekly checks can now be turned on for each tech.']}
+ {at:'2026-12-17',title:'Barcode reading',items:[
+  'The app can read barcodes in label photos and fill in the serial or model number for you.']}
 ];
 const updAt=u=>new Date(u.at.length>10?u.at:u.at+'T12:00').getTime();
 const UPD_LAST=UPDATES.length?UPDATES[0].at:'';
