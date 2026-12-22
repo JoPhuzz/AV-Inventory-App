@@ -27,7 +27,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  T('link with dot',!!$('#updBtn')&&$('#updBtn').classList.contains('dot'));
  await wait(1000);T('update note shown',!!$('#updNote')&&/App updated/.test($('#updNote').textContent));
  $('#updNote').click();await wait(50);T('note opens list',/What's new/.test($('#ovTitle').textContent)&&$$('#ovBody section.upd').length>=4);
- T('newest first + dated',/Photo checkboxes/.test($$('#ovBody h4')[0].textContent)&&/2026|Dec/.test($('#ovBody').textContent));
+ T('newest first + dated',/What's new and a tidier footer/.test($$('#ovBody h4')[0].textContent)&&/2026|Dec/.test($('#ovBody').textContent));
  T('dot cleared',!$('#updBtn').classList.contains('dot'));
  T('seen stored',!!w.localStorage.getItem('avinv.updSeen'));
  process.exit(0)})();
