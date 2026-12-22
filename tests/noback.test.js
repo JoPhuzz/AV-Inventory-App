@@ -27,7 +27,7 @@ const fill=async(serial)=>{set('#fType','Speaker','change');await wait(20);set('
 (async()=>{await wait(1900);$('[data-tab=input]').click();await wait(30);
  await fill('NB1');T('box shown',!$('#noBackW').hidden);T('reason hidden at first',$('#noBackWhyW').hidden);
  pic('front');pic('itemtag');await wait(30);sub('#itemForm');await wait(300);T('back still required',/back photo/.test(d.body.textContent)&&!files['data/inventory.json'].some(x=>x.serial==='NB1'));
- $('#fNoBack').click();await wait(30);T('reason shows',!$('#noBackWhyW').hidden);T('tile says optional',/Back[^]*Optional/.test($('#shots').textContent));
+ $('#fNoBack').click();await wait(30);T('reason shows',!$('#noBackWhyW').hidden);T('back tile disappears',!$('#shots input[data-slot=back]')&&!/Back/.test($('#shots').textContent));
  sub('#itemForm');await wait(300);T('reason required',/why there's no back photo/.test(d.body.textContent)&&!files['data/inventory.json'].some(x=>x.serial==='NB1'));
  set('#fNoBackSel','Wall / ceiling mounted','change');sub('#itemForm');await wait(500);
  const it=files['data/inventory.json'].find(x=>x.serial==='NB1');T('saved with reason',it&&it.noBack==='Wall / ceiling mounted');
@@ -36,6 +36,7 @@ const fill=async(serial)=>{set('#fType','Speaker','change');await wait(20);set('
  // auto-tick from mounted no-tag reason
  $('[data-tab=input]').click();await wait(30);await fill('NB2');set('#fAV','');if(!$('#fNoAV').checked)$('#fNoAV').click();await wait(20);set('#fNoAVSel','Mounted / hard to reach','change');await wait(30);
  T('auto-ticked',$('#fNoBack').checked&&!$('#noBackWhyW').hidden);
- // taking a back photo hides the box
+ $('#fNoBack').click();await wait(30);T('untick brings back tile',!!$('#shots input[data-slot=back]'));
  pic('back');await wait(40);T('back photo hides box',$('#noBackW').hidden);
+ T('tips collapsed',!$('details.ptips').open&&$$('details.ptips li').length===7);T('checkboxes grouped',!!$('.pchk #fNoTag')&&!!$('.pchk #fNoBack')&&!!$('.pchk #fSerDiff'));
  process.exit(0)})();

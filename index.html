@@ -132,7 +132,9 @@ input.t:disabled{opacity:.5}
 .na{display:flex;align-items:center;gap:8px;font-weight:500;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:9px;white-space:nowrap}
 .na input{width:20px;height:20px;accent-color:var(--ink)}
 .cons #serialW,.cons #cuWrap,.cons #avWrap,.cons #noAVWrap,.cons #serDiffW{display:none!important}
-.cons #noTagW{display:none!important}
+.cons #noTagW,.cons .pchk{display:none!important}
+.pchk{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px}.pchkH{margin:0;font-size:13px;color:var(--mute)}.pchk label.na{display:inline-flex}.pchkSub{margin:6px 0 0 28px}
+.ptips{margin-top:12px;font-size:14px}.ptips summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.ptips ul{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;line-height:1.4}
 .batt #modelW,.batt #mdS{display:none!important}
 .na.orph{white-space:normal;align-items:flex-start;padding:12px;min-width:0}.na.orph input{flex:none;margin-top:2px}.na.orph span{min-width:0;overflow-wrap:anywhere}.na.orph em{display:block;font-weight:400;font-style:normal;color:var(--mute);font-size:14px;margin-top:2px}
 fieldset{border:1px solid var(--line);border-radius:10px;padding:14px;margin:0}
@@ -381,12 +383,21 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
     <label class="f">Storage / room #<input class="t" id="fRoom" autocomplete="off" list="roomList" placeholder="Room number, e.g. 2008"><datalist id="roomList"></datalist><small id="roomHint" style="display:block;margin-top:4px;font-weight:600"></small></label></div>
     </fieldset>
    <fieldset class="full"><legend>Pictures</legend>
-    <label class="na" id="noTagW" style="display:inline-flex;margin-bottom:12px"><input type="checkbox" id="fNoTag"> This item has no manufacturer tag</label>
+    <div class="pchk"><p class="pchkH">Tick any that apply before taking photos:</p>
+    <label class="na" id="noTagW"><input type="checkbox" id="fNoTag"> No manufacturer tag</label>
+    <div id="noBackW" hidden><label class="na"><input type="checkbox" id="fNoBack"> Can't get to the back</label>
+     <div id="noBackWhyW" hidden class="pchkSub"><select class="t" id="fNoBackSel" aria-label="Why no back photo"><option value="">Why not?</option><option>Wall / ceiling mounted</option><option>Rack mounted</option><option>Too heavy to move</option><option value="__other">Other…</option></select><input class="t" id="fNoBackOther" autocomplete="off" placeholder="Type the reason" hidden style="margin-top:6px"></div></div>
+    <label class="na" id="serDiffW"><input type="checkbox" id="fSerDiff"> The serial # is in a different spot</label></div>
     <div class="shots" id="shots"></div>
-    <div id="noBackW" hidden style="margin-top:10px"><label class="na" style="display:inline-flex"><input type="checkbox" id="fNoBack"> Can't get a back photo</label>
-     <div id="noBackWhyW" hidden style="margin-top:6px"><select class="t" id="fNoBackSel" aria-label="Why no back photo"><option value="">Why not?</option><option>Wall / ceiling mounted</option><option>Rack mounted</option><option>Too heavy to move</option><option value="__other">Other…</option></select><input class="t" id="fNoBackOther" autocomplete="off" placeholder="Type the reason" hidden style="margin-top:6px"></div></div>
-    <label class="na" id="serDiffW" style="display:inline-flex;margin-top:12px"><input type="checkbox" id="fSerDiff"> The serial # is in a different spot</label>
-    <p class="note"><b>Item tag + serial #:</b> try to get the manufacturer's label and the serial number in one photo. If the item has no serial number (Serial # N/A), it's just called <b>Item tag</b>. If the serial number is somewhere else on the item, tick <i>The serial # is in a different spot</i> and take a second photo of it. If there's no manufacturer tag, tick the box above. You'll still be asked for a Serial # photo if the item has a serial number. The CU asset tag photo box appears, and is required, once a CU asset tag number is entered. Tap a box to take a photo with the camera. Uploading saved files isn't allowed.</p></fieldset>
+    <details class="ptips"><summary>Photo tips</summary><ul>
+     <li>Tap a box to take each photo with the camera. Saved files can't be uploaded.</li>
+     <li><b>Item tag + serial #:</b> get the manufacturer's label and the serial number in one shot if you can.</li>
+     <li><b>Serial # somewhere else?</b> Tick <i>The serial # is in a different spot</i> and a second photo box appears for it.</li>
+     <li><b>No manufacturer tag?</b> Tick it and that box goes away. You'll still get a Serial # box if the item has a serial number.</li>
+     <li><b>Can't get to the back?</b> (wall or rack mounted, too heavy) Tick it and pick why. The Back box goes away.</li>
+     <li><b>No serial number</b> (Serial # N/A): the label box is just called <i>Item tag</i>.</li>
+     <li><b>CU asset tag:</b> enter the number and a required photo box for the tag appears.</li>
+    </ul></details></fieldset>
    <div class="full" id="avWrap"><label class="f" for="fAV">AV inventory tag <em>Optional for now. Scan the QR tag you stuck on it, or type its number</em></label>
     <div class="srow" style="margin-top:6px"><input class="t" id="fAV" inputmode="numeric" autocomplete="off" placeholder="e.g. 000123" style="flex:1;min-width:0"><button type="button" class="btn ghost" id="fAVScan" style="flex:none;white-space:nowrap">Scan tag</button></div>
     <label class="na" style="display:inline-flex;margin-top:10px"><input type="checkbox" id="fNoAV"> Can't be tagged</label>
@@ -444,7 +455,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261222.1400';
+const APP_VERSION='20261222.1440';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -529,7 +540,7 @@ const KIT='Kit / Road Case';
 const BATT='Batteries (disposable)',BATT_SIZES=['AA','AAA','C','D','9V','CR2032','CR2025','CR2016','CR123A','LR44','A23'];
 const NB_LIST=['Wall / ceiling mounted','Rack mounted','Too heavy to move'];
 const noBackVal=()=>$('#fNoBack').checked&&!S.photos.back&&!S.keep.back?($('#fNoBackSel').value==='__other'?$('#fNoBackOther').value.trim():$('#fNoBackSel').value):'';
-function syncNoBack(){const has=activeSlots().some(([k])=>k==='back'),got=!!(S.photos.back||S.keep.back);$('#noBackW').hidden=!has||got;const on=$('#fNoBack').checked&&!$('#noBackW').hidden;$('#noBackWhyW').hidden=!on;$('#fNoBackOther').hidden=!on||$('#fNoBackSel').value!=='__other'}
+function syncNoBack(){const has=$('#fNoBack').checked||activeSlots().some(([k])=>k==='back'),got=!!(S.photos.back||S.keep.back);$('#noBackW').hidden=!has||got;const on=$('#fNoBack').checked&&!$('#noBackW').hidden;$('#noBackWhyW').hidden=!on;$('#fNoBackOther').hidden=!on||$('#fNoBackSel').value!=='__other'}
 const isBatt=it=>!!it&&it.type==='Consumables'&&it.subtype===BATT;
 const CONS='Consumables',CONS_UNITS=['each','rolls','packs','boxes','bags','bottles'];
 const kitOf=it=>it&&it.kitId?S.items.find(x=>x.id===it.kitId&&x.type===KIT)||null:null;
@@ -1156,7 +1167,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bpick]');if(!t)return;const w=t.closest('.bwrap');if(!w)return;w.innerHTML=bldHTML('',w.dataset.attrs||'',!!w.dataset.admin);const s=w.querySelector('select');s.focus();s.dispatchEvent(new Event('input',{bubbles:true}))});
 function fillBlds(){const w=$('#fBldW');if(!w)return;const el=$('#fBld');if(el&&el.tagName==='INPUT')return;bldRender(w,el?el.value:'','id="fBld"')}
 const needSerPic=()=>$('#fType').value!==KIT&&!$('#fNA').checked&&($('#fNoTag').checked?!!$('#fSerial').value.trim():$('#fSerDiff').checked);
-const activeSlots=()=>SLOTS.filter(([k])=>!($('#fType').value===CONS&&['back','itemtag','serialpic','tag'].includes(k))&&(!isX(k)||S.photos[k]||S.keep[k]||XS.indexOf(k)<(S.xN||0))&&(!/^inside/.test(k)||($('#fType').value===KIT&&(k==='inside'||S.photos[k]||S.keep[k]||INX.indexOf(k)<(S.inX||0))))&&(k!=='itemtag'||(!$('#fNoTag').checked&&$('#fType').value!==KIT))&&(k!=='serialpic'||needSerPic())&&(k!=='tag'||($('#fCU').checked&&$('#fCUTag').value.trim())));
+const activeSlots=()=>SLOTS.filter(([k])=>(k!=='back'||!$('#fNoBack').checked||S.photos.back||S.keep.back)&&!($('#fType').value===CONS&&['back','itemtag','serialpic','tag'].includes(k))&&(!isX(k)||S.photos[k]||S.keep[k]||XS.indexOf(k)<(S.xN||0))&&(!/^inside/.test(k)||($('#fType').value===KIT&&(k==='inside'||S.photos[k]||S.keep[k]||INX.indexOf(k)<(S.inX||0))))&&(k!=='itemtag'||(!$('#fNoTag').checked&&$('#fType').value!==KIT))&&(k!=='serialpic'||needSerPic())&&(k!=='tag'||($('#fCU').checked&&$('#fCUTag').value.trim())));
 let shotKey='';function syncShots(){const k=activeSlots().map(x=>x[0]).join()+($('#fNA').checked?'|na':'')+'|'+($('#fType').value?($('#fType').value===KIT?'kit':'type'):'');if(k!==shotKey)renderShots()}
 function renderShots(){shotKey=activeSlots().map(x=>x[0]).join()+($('#fNA').checked?'|na':'')+'|'+($('#fType').value?($('#fType').value===KIT?'kit':'type'):'');const sepSer=needSerPic();S.caps=S.caps||{};$('#shots').innerHTML=activeSlots().map(([k,l])=>{if(isX(k))l=S.caps[k]||'Extra photo';const tile=shotTile(k,l);return isX(k)?`<div class="xshot">${tile}<input class="t xcap" data-cap="${k}" maxlength="40" placeholder="Label, e.g. Cable bundle" value="${h(S.caps[k]||'')}" ${S.blankOnly&&S.keep[k]&&S.caps[k]?'disabled':''} style="margin-top:6px;min-height:40px;font-size:15px"></div>`:tile}).join('')+extraBtns();try{syncNoBack()}catch(e){}}
 function shotTile(k,l){const sepSer=needSerPic();if(k==='itemtag'&&(sepSer||$('#fNA').checked))l='Item tag';const nf=S.photos[k],old=S.keep[k];
@@ -1490,7 +1501,7 @@ $('#fSub').addEventListener('change',()=>setTimeout(countDefaults));$('#fSub').a
 function syncKitUI(){const t=$('#fType').value,isK=t===KIT,cab=t==='Cable';$('#kitNameWrap').hidden=!isK;['makeW','modelW','serialW'].forEach(i=>$('#'+i).hidden=isK);$('#fNoTag').closest('label').style.display=isK?'none':'inline-flex';if(typeof syncSerUI==='function')syncSerUI();if(typeof syncShots==='function')syncShots();syncQty();$('#avWrap').hidden=cab;
  const ks=!!kitsAll().length&&!isK&&!cab;$('#kitSelWrap').hidden=!ks;if(!ks)$('#fKit').value='';const k=S.items.find(i=>i.id===$('#fKit').value);$('#locGrid').hidden=!!k;$('#kitLocNote').hidden=!k;
  if(k)$('#kitLocNote').textContent=`Location follows the kit: ${locL(k)||'not set yet'}. Change the kit's location to move everything in it.`}
-$('#fType').addEventListener('change',syncKitUI);$('#fType').addEventListener('change',()=>{try{syncQty();syncShots();syncMiss()}catch(e){}});$('#fSub').addEventListener('change',()=>{try{syncMiss()}catch(e){}});function syncBatt(){let b=false;try{b=$('#fType').value===CONS&&subValue(CONS)===BATT}catch(e){}$('#itemForm').classList.toggle('batt',b);$('#battW').hidden=!b;$('#fBattOther').hidden=!b||$('#fBatt').value!=='__other'}$('#fType').addEventListener('change',syncBatt);$('#fSub').addEventListener('change',syncBatt);$('#fBatt').addEventListener('change',()=>{syncBatt();if($('#fBatt').value==='__other')$('#fBattOther').focus()});$('#fOrphan').addEventListener('change',()=>syncMiss());$('#fNoBack').addEventListener('change',()=>{renderShots();if($('#fNoBack').checked)$('#fNoBackSel').focus()});$('#fNoBackSel').addEventListener('change',syncNoBack);$('#fNoAVSel').addEventListener('change',()=>{if($('#fNoAVSel').value==='Mounted / hard to reach'&&!S.photos.back&&!S.keep.back&&!$('#fNoBack').checked){$('#fNoBack').checked=true;renderShots()}});$('#fMiss').addEventListener('change',()=>{const o=$('#fMiss').value==='__other';$('#fMissOther').hidden=!o;if(o)$('#fMissOther').focus()});$('#fKit').addEventListener('change',syncKitUI);
+$('#fType').addEventListener('change',syncKitUI);$('#fType').addEventListener('change',()=>{try{syncQty();syncShots();syncMiss()}catch(e){}});$('#fSub').addEventListener('change',()=>{try{syncMiss()}catch(e){}});function syncBatt(){let b=false;try{b=$('#fType').value===CONS&&subValue(CONS)===BATT}catch(e){}$('#itemForm').classList.toggle('batt',b);$('#battW').hidden=!b;$('#fBattOther').hidden=!b||$('#fBatt').value!=='__other'}$('#fType').addEventListener('change',syncBatt);$('#fSub').addEventListener('change',syncBatt);$('#fBatt').addEventListener('change',()=>{syncBatt();if($('#fBatt').value==='__other')$('#fBattOther').focus()});$('#fOrphan').addEventListener('change',()=>syncMiss());$('#fNoBack').addEventListener('change',()=>{syncShots();renderShots();if($('#fNoBack').checked)$('#fNoBackSel').focus()});$('#fNoBackSel').addEventListener('change',syncNoBack);$('#fNoAVSel').addEventListener('change',()=>{if($('#fNoAVSel').value==='Mounted / hard to reach'&&!S.photos.back&&!S.keep.back&&!$('#fNoBack').checked){$('#fNoBack').checked=true;renderShots()}});$('#fMiss').addEventListener('change',()=>{const o=$('#fMiss').value==='__other';$('#fMissOther').hidden=!o;if(o)$('#fMissOther').focus()});$('#fKit').addEventListener('change',syncKitUI);
 function syncQty(){const cs=$('#fType').value===CONS;$('#itemForm').classList.toggle('cons',cs);$('#fUnitW').hidden=!cs;const on=cs||$('#fType').value==='Cable'||($('#fType').value!==KIT&&$('#fNA').checked&&$('#fNoAV').checked);$('#qtyWrap').hidden=!on;$('#qtyLbl').textContent=$('#fType').value==='Cable'?'Identical cables in the same spot are logged once, with a count':cs?'Count what is on the shelf right now':'No serial number and no tag, so identical ones in the same spot are logged once, with a count'}
 $('#fNA').addEventListener('change',()=>{syncQty();checkDup()});
 $('#fNoAV').onchange=()=>{setTimeout(syncQty);const on=$('#fNoAV').checked;$('#noAVWrap').hidden=!on;$('#fAV').disabled=on;$('#fAVScan').disabled=on;if(on){$('#fAV').value='';syncWhySel();$('#fNoAVSel').focus()}checkDup()};

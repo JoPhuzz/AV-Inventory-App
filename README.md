@@ -399,5 +399,5 @@ Camera has a **Whiteboard Camera** kind for wall-mounted board cameras such as t
 ## Battery size
 Consumables › Batteries (disposable) requires a **Battery size** (AA, AAA, C, D, 9V, CR2032, CR2025, CR2016, CR123A, LR44, A23, or Other…). The size replaces the model field, shows in the name ("Duracell AA batteries") and is searchable. Different sizes in the same spot are separate records.
 
-## No back photo
-Under the photos, **Can't get a back photo** makes the back photo optional for that item. A reason is required: Wall / ceiling mounted, Rack mounted, Too heavy to move, or Other…. Choosing "Mounted / hard to reach" as the no-AV-tag reason ticks it automatically. The item page shows the reason, search "no back photo" finds them, and the Admin dashboard shows a count.
+## Photo checkboxes and tips
+Above the photo boxes, one grouped panel holds the checkboxes that change which photos are asked for: **No manufacturer tag**, **Can't get to the back** (with a required reason: Wall / ceiling mounted, Rack mounted, Too heavy to move, Other…) and **The serial # is in a different spot**. Ticking No manufacturer tag or Can't get to the back removes that photo box. Choosing "Mounted / hard to reach" as the no-AV-tag reason ticks Can't get to the back automatically. The item page shows the reason, search "no back photo" finds them, and the Admin dashboard shows a count. Photo help is a collapsed **Photo tips** list under the boxes.
