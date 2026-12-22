@@ -134,6 +134,7 @@ input.t:disabled{opacity:.5}
 .cons #serialW,.cons #cuWrap,.cons #avWrap,.cons #noAVWrap,.cons #serDiffW{display:none!important}
 .cons #noTagW,.cons .pchk{display:none!important}
 .pchk{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px}.pchkH{margin:0;font-size:13px;color:var(--mute)}.pchk label.na{display:flex;width:100%;box-sizing:border-box}.pchk .na input{flex:0 0 auto}.pchkSub{margin:6px 0 0 28px}
+.footL{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;margin:14px 4px 0;justify-items:center}.footL .link{font-size:14px;font-weight:500;color:var(--mute);min-height:40px;padding:0 8px;width:100%;text-align:center}.footL .link[hidden]{display:none}@media(min-width:640px){.footL{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 22px}.footL .link{width:auto}}.footA{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin:6px 4px 0}.footA:not(:has(:not([hidden]))){display:none}
 .upd{margin:0 0 16px}.upd h4{margin:0 0 2px}.upd .note{margin:0 0 6px}.upd ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;line-height:1.4}#updNote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:10px 16px;font-family:inherit;font-weight:600;font-size:14px;line-height:1.2;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer;max-width:92vw}
 #updBtn.dot::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:5px;vertical-align:middle}
 .ptips{margin-top:12px;font-size:14px}.ptips summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.ptips ul{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;line-height:1.4}
@@ -439,7 +440,8 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn ghost" id="clearAll">Clear all</button><button class="btn" id="completeBtn">Checks complete</button></div>
  </div>
 </section>
-<div id="appFoot"><p style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 4px 0"><button class="link" id="ghBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute);margin-right:6px">Access token</button><button class="link" id="sugBtn" style="font-size:13px;font-weight:500;color:var(--mute);">Suggest an idea</button><button class="link" id="bugBtn" style="font-size:13px;font-weight:500;color:var(--mute);margin:0 0 0 10px">Report a bug</button><button class="link" id="updBtn" style="font-size:13px;font-weight:500;color:var(--mute);margin:0 auto 0 10px">What's new</button><span style="margin-left:auto"></span><button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-right:8px">Admin unlocked · Lock now</button><button class="link" id="adminBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute)">Admin dashboard</button></p></div>
+<div id="appFoot"><nav class="footL" aria-label="Help and feedback"><button class="link" id="updBtn">What's new</button><button class="link" id="bugBtn">Report a bug</button><button class="link" id="sugBtn">Suggest an idea</button><button class="link" id="ghBtn" hidden>Access token</button></nav>
+<p class="footA"><button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px">Admin unlocked · Lock now</button><button class="link" id="adminBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute)">Admin dashboard</button></p></div>
 </main>
 
 <div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ovTitle"><div class="sh"><button type="button" class="ovb" id="ovBack" hidden>‹ Back</button><h2 id="ovTitle"></h2><button class="x" id="ovX" aria-label="Close">×</button></div><div id="ovBody"></div></div></div>
@@ -457,7 +459,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261222.1545';
+const APP_VERSION='20261222.1550';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
