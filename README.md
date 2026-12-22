@@ -401,3 +401,6 @@ Consumables › Batteries (disposable) requires a **Battery size** (AA, AAA, C, 
 
 ## Photo checkboxes and tips
 Below the photo boxes, one grouped panel holds the checkboxes that change which photos are asked for: **No manufacturer tag**, **Can't get to the back** (with a required reason: Wall / ceiling mounted, Rack mounted, Too heavy to move, Other…) and **Serial # is somewhere else**. Ticking No manufacturer tag or Can't get to the back removes that photo box. Choosing "Mounted / hard to reach" as the no-AV-tag reason ticks Can't get to the back automatically. The item page shows the reason, search "no back photo" finds them, and the Admin dashboard shows a count. Photo help is a collapsed **Photo tips** list under the boxes.
+
+## What's new
+The footer has a **What's new** link with plain-language, dated notes for each shipped update, newest first. A red dot shows until you open it, and a small "App updated" banner appears once after each update. Entries live in the `UPDATES` list in index.html and are added at every ship.

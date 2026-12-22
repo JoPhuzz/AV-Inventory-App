@@ -134,6 +134,8 @@ input.t:disabled{opacity:.5}
 .cons #serialW,.cons #cuWrap,.cons #avWrap,.cons #noAVWrap,.cons #serDiffW{display:none!important}
 .cons #noTagW,.cons .pchk{display:none!important}
 .pchk{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px}.pchkH{margin:0;font-size:13px;color:var(--mute)}.pchk label.na{display:flex;width:100%;box-sizing:border-box}.pchk .na input{flex:0 0 auto}.pchkSub{margin:6px 0 0 28px}
+.upd{margin:0 0 16px}.upd h4{margin:0 0 2px}.upd .note{margin:0 0 6px}.upd ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;line-height:1.4}#updNote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:10px 16px;font-family:inherit;font-weight:600;font-size:14px;line-height:1.2;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer;max-width:92vw}
+#updBtn.dot::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:5px;vertical-align:middle}
 .ptips{margin-top:12px;font-size:14px}.ptips summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.ptips ul{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;line-height:1.4}
 .batt #modelW,.batt #mdS{display:none!important}
 .na.orph{white-space:normal;align-items:flex-start;padding:12px;min-width:0}.na.orph input{flex:none;margin-top:2px}.na.orph span{min-width:0;overflow-wrap:anywhere}.na.orph em{display:block;font-weight:400;font-style:normal;color:var(--mute);font-size:14px;margin-top:2px}
@@ -437,7 +439,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500;over
   <div class="complete"><p id="ckSummary">No items checked yet</p><button class="btn ghost" id="clearAll">Clear all</button><button class="btn" id="completeBtn">Checks complete</button></div>
  </div>
 </section>
-<div id="appFoot"><p style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 4px 0"><button class="link" id="ghBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute);margin-right:6px">Access token</button><button class="link" id="sugBtn" style="font-size:13px;font-weight:500;color:var(--mute);">Suggest an idea</button><button class="link" id="bugBtn" style="font-size:13px;font-weight:500;color:var(--mute);margin:0 auto 0 10px">Report a bug</button><span style="margin-left:auto"></span><button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-right:8px">Admin unlocked · Lock now</button><button class="link" id="adminBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute)">Admin dashboard</button></p></div>
+<div id="appFoot"><p style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 4px 0"><button class="link" id="ghBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute);margin-right:6px">Access token</button><button class="link" id="sugBtn" style="font-size:13px;font-weight:500;color:var(--mute);">Suggest an idea</button><button class="link" id="bugBtn" style="font-size:13px;font-weight:500;color:var(--mute);margin:0 0 0 10px">Report a bug</button><button class="link" id="updBtn" style="font-size:13px;font-weight:500;color:var(--mute);margin:0 auto 0 10px">What's new</button><span style="margin-left:auto"></span><button class="btn ghost" id="lockBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px;margin-right:8px">Admin unlocked · Lock now</button><button class="link" id="adminBtn" hidden style="font-size:13px;font-weight:500;color:var(--mute)">Admin dashboard</button></p></div>
 </main>
 
 <div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ovTitle"><div class="sh"><button type="button" class="ovb" id="ovBack" hidden>‹ Back</button><h2 id="ovTitle"></h2><button class="x" id="ovX" aria-label="Close">×</button></div><div id="ovBody"></div></div></div>
@@ -455,7 +457,7 @@ const SYN={};SYN_GROUPS.forEach(g=>g.forEach(w=>SYN[w]=g));
 const singular=t=>t.length>3&&/ies$/.test(t)?t.slice(0,-3)+'y':t.length>3&&/[^s]s$/.test(t)?t.slice(0,-1):t;
 function hasTok(hay,t){if(hay.includes(t))return true;const alts=new Set([...(SYN[t]||[]),...(SYN[singular(t)]||[]),singular(t)]);for(const a of alts)if(a&&hay.includes(a))return true;return false}
 /* App version: bumped on every release. Phones compare it with the published copy and offer to update. */
-const APP_VERSION='20261222.1450';
+const APP_VERSION='20261222.1520';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -642,6 +644,38 @@ const S={mode:null,ready:false,loaded:false,items:[],logs:[],status:{},q:'',type
 /* ---------- UI helpers ---------- */
 let tt;function toast(m){const t=$('#toast');try{placeTop()}catch(e){}t.textContent=m;t.hidden=true;void t.offsetWidth;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
 $('#toast').onclick=()=>{$('#toast').hidden=true};
+/* ---------- What's new: plain-language notes for each shipped update (newest first). Add an entry with every ship. ---------- */
+const UPDATES=[
+ {at:'2026-12-22T14:57',title:'Photo checkboxes and tips',items:[
+  '<b>Can\'t get to the back:</b> for wall-mounted, rack-mounted or heavy gear. Tick it, pick why, and the Back photo box goes away.',
+  'The photo checkboxes now sit together in one box under the photos.',
+  'The serial checkbox was getting squeezed off small screens. It\'s fixed and now reads <i>Serial # is somewhere else</i>.',
+  'The long photo instructions are now a short <i>Photo tips</i> list you can open when you need it.']},
+ {at:'2026-12-21T18:06',title:'Battery sizes',items:[
+  'Disposable batteries now ask for a size (AA, AAA, C, D, 9V, coin cells and more). The size shows in the name and you can search by it.']},
+ {at:'2026-12-21T15:27',title:'New item types and smarter pairing',items:[
+  '<b>Consumables:</b> tape, disposable batteries, markers, cable ties, cleaning supplies and labels. Log a count and a unit (rolls, packs, boxes…). No serial, no AV tag, one photo.',
+  '<b>Storage Media:</b> USB flash drives, external SSDs and SD cards.',
+  '<b>Cable Ramp</b> and <b>Cable Cover (Velcro floor)</b> are now separate kinds under Event Supplies.',
+  '<b>Whiteboard Camera</b> kind for cameras like the Logitech Scribe.',
+  '<b>What\'s missing?</b> When you tick <i>Missing its other half</i>, pick what\'s missing (receiver, remote, dongle…). The app uses it to match loose halves.',
+  'A few existing items were moved into these new types.']},
+ {at:'2026-12-17',title:'New home and new tools',items:[
+  'The app moved to the CTS-AV account: <b>cts-av.github.io/AV-Inventory</b>. Set up again with the new link and remove the old icon.',
+  'Filter the inventory by room, and see <i>Where to look</i> suggestions for items that couldn\'t be found.',
+  'The app can read barcodes in label photos and fill in the serial or model number for you.',
+  'New cable ends (IEC C5, C7, C19, C20 and Edison tri-tap) and a Wireless Presentation type (Solstice pods and buttons).',
+  'Weekly checks can now be turned on for each tech.']}
+];
+const updAt=u=>new Date(u.at.length>10?u.at:u.at+'T12:00').getTime();
+const UPD_LAST=UPDATES.length?UPDATES[0].at:'';
+const updUnseen=()=>!!UPD_LAST&&ls.get('avinv.updSeen','')!==UPD_LAST;
+function updDot(){const b=$('#updBtn');if(b)b.classList.toggle('dot',updUnseen())}
+function openUpdates(){ls.set('avinv.updSeen',UPD_LAST);updDot();
+ openOv("What's new",UPDATES.map(u=>`<section class="upd"><h4>${h(u.title)}</h4><p class="note">${h(u.at.length>10?fmtDT(updAt(u)):new Date(updAt(u)).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))}</p><ul>${u.items.map(x=>`<li>${x}</li>`).join('')}</ul></section>`).join('')+'<p class="note">Notes are added each time an update goes out.</p>')}
+$('#updBtn').onclick=openUpdates;updDot();
+setTimeout(()=>{if(!updUnseen())return;const n=document.createElement('button');n.type='button';n.id='updNote';n.textContent="App updated · tap to see what's new";document.body.appendChild(n);const bye=()=>n.remove();n.onclick=()=>{bye();openUpdates()};setTimeout(bye,9000)},2500);
+
 function openOv(title,html){stopScan();stopCam();$('#ovTitle').textContent=title;$('#ovBody').innerHTML=html;$('#ov').hidden=false;document.body.style.overflow='hidden';return $('#ovBody')}
 function closeOv(){try{if(MV.q.size){mvFlush().then(ok=>{if(ok)toast('Room scans saved')})}MV.b='';MV.r=''}catch(e){}stopScan();stopCam();$('#ov').hidden=true;document.body.style.overflow='';NAV.length=0;OVCUR=null;navBtn()}
 /* back navigation inside the overlay: tools opened from the dashboard (or from each other) stack, Back returns, × closes all */
