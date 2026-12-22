@@ -30,7 +30,7 @@ const T=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
  T('qty + unit shown',!$('#qtyWrap').hidden&&!$('#fUnitW').hidden);
  T('serial/AV tag hidden',w.getComputedStyle($('#serialW')).display==='none'&&w.getComputedStyle($('#avWrap')).display==='none');
  const slots=$$('#shots input[data-slot]').map(i=>i.dataset.slot);T('front photo only',slots.join()==='front');
- set('#fMake','Duracell');set('#fModel','AA');set('#fQty','48');set('#fUnit','each','change');
+ set('#fMake','Duracell');set('#fBatt','AA','change');set('#fQty','48');set('#fUnit','each','change');
  set('#fBld','AHSB','change');set('#fRoom','2008');pic('front');await wait(30);
  sub('#itemForm');await wait(400);
  const it=files['data/inventory.json'].find(x=>x.type==='Consumables');
